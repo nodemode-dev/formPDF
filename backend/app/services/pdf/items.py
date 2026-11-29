@@ -536,11 +536,11 @@ def _norm_paras(v, font: dict) -> list[dict]:
         v = [{"runs": [{"t": line}]} for line in v.replace("\r\n", "\n").split("\n")]
     out = []
     total = 0
-    for p in v or []:
+    for p in v if isinstance(v, (list, tuple)) else []:
         if not isinstance(p, dict):
             continue
         runs = []
-        for r in p.get("runs") or []:
+        for r in p.get("runs") if isinstance(p.get("runs"), (list, tuple)) else []:
             if not isinstance(r, dict):
                 continue
             t = str(r.get("t") if r.get("t") is not None else r.get("text") or "").replace("\n", " ")[: MAX_TEXT - total]

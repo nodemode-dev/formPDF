@@ -43,3 +43,15 @@ def test_text_items_read_from_a_file_come_back_with_clean_paragraphs(tmp_path):
     assert text["font"]["color"] == "#111111"
     assert isinstance(text["font"]["lineHeight"], float)
     assert odd not in json.dumps(text)
+
+
+def test_text_items_with_odd_paragraph_values_still_read(tmp_path):
+    from app.services.pdf import items
+
+    base = {"v": 1, "kind": "text", "page": 1, "x": 10, "y": 10, "w": 100, "h": 20, "rot": 0}
+    path = _with_item(tmp_path, {**base, "id": "a1", "paras": 5})
+    _, got = items.read(path, args={"items_only": True})
+    assert got["items"][0]["paras"] == [{"align": "left", "list": "none", "level": 0, "runs": [{"t": ""}]}]
+    path = _with_item(tmp_path, {**base, "id": "a2", "paras": [{"runs": 5}]})
+    _, got = items.read(path, args={"items_only": True})
+    assert got["items"][0]["paras"][0]["runs"] == [{"t": ""}]
