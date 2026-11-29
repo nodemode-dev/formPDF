@@ -26,7 +26,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 PROGRAMS: dict = {
     "claude": {"title": "Claude Code", "names": ("claude",), "setting": "claudeBin",
                "install": "curl -fsSL https://claude.ai/install.sh | bash", "install_windows": "irm https://claude.ai/install.ps1 | iex",
@@ -45,6 +45,10 @@ WINDOWS_ENDINGS = (".exe", ".cmd", ".bat")
 MARK = "__FORM_AGENT_LOOKUP__"
 HOW = {"setting": "your setting", "override": "the development override", "path": "the engine's PATH", "folder": "a known install folder", "shell": "your shell's PATH"}
 RETRY_SECONDS = 60.0
+CONTROL = re.compile(r"[\x00-\x1f\x7f]")
+CMD_SPECIAL = frozenset("&|<>^()!")
+SHIM = re.compile(r'"%(?:~dp0|dp0%)\\([^"%\r\n]+)"\s+%\*')
+SCRIPTS = (".js", ".mjs", ".cjs")
 
 _lock = threading.RLock()
 _shell: dict = {}
@@ -359,13 +363,63 @@ def _quote(word: str, fish: bool) -> str:
     return "'" + word.replace("'", "'\"'\"'") + "'"
 
 
+class Refused(OSError):
+    pass
+
+
+def shim_target(path: str | os.PathLike, env: dict | None = None) -> list[str] | None:
+    """The program an npm .cmd shim starts (node and the script beside the shim, or an .exe), so it can run without the
+    command interpreter; None when the file is not such a shim or what it names is not inside its folder."""
+    env = os.environ if env is None else env
+    shim = Path(path)
+    try:
+        text = shim.read_text(encoding="utf-8", errors="replace")[:20000]
+        base = shim.parent.resolve()
+    except OSError:
+        return None
+    hits = SHIM.findall(text)
+    if not hits:
+        return None
+    try:
+        target = base.joinpath(*[part for part in re.split(r"[\\/]", hits[-1]) if part]).resolve()
+    except (OSError, ValueError):
+        return None
+    if base not in target.parents or not target.is_file():
+        return None
+    if target.suffix.lower() == ".exe":
+        return [str(target)]
+    if target.suffix.lower() not in SCRIPTS:
+        return None
+    node = base / "node.exe"
+    found = str(node) if node.is_file() else shutil.which("node", path=env.get("PATH") or None)
+    return [found, str(target)] if found else None
+
+
+def cmd_words(words: list[str]) -> list[str]:
+    """The words for cmd.exe /c, refused when the command interpreter would read any of them as more than text: control
+    characters, percent signs and double quotes always, and its special characters in a word that is not quoted."""
+    for word in words:
+        if CONTROL.search(word) or "%" in word or '"' in word:
+            raise Refused(f"This cannot be passed to the Windows command interpreter: {word[:80]!r}")
+        quoted = not word or " " in word or "\t" in word
+        if not quoted and any(ch in CMD_SPECIAL for ch in word):
+            raise Refused(f"This cannot be passed to the Windows command interpreter: {word[:80]!r}")
+    return words
+
+
 def start_argv(cmd: list, env: dict | None = None, platform: str | None = None) -> list[str]:
     """How a program is started, the same for a tab, Chat and a check: through the person's login shell on macOS and Linux
-    (exec, so the process is the program), directly on Windows with the command interpreter in front of a .cmd or .bat."""
+    (exec, so the process is the program), directly on Windows. An npm .cmd shim runs as the node script it names; any
+    other .cmd or .bat goes through the command interpreter with words it reads only as text."""
     words = [str(c) for c in cmd]
     env = os.environ if env is None else env
     if windows(platform):
-        return [env.get("COMSPEC") or "cmd.exe", "/c", *words] if words[0].lower().endswith((".cmd", ".bat")) else words
+        if not words[0].lower().endswith((".cmd", ".bat")):
+            return words
+        direct = shim_target(words[0], env) if words[0].lower().endswith(".cmd") else None
+        if direct:
+            return [*direct, *words[1:]]
+        return [env.get("COMSPEC") or "cmd.exe", "/c", *cmd_words(words)]
     shell = login_shell(env, platform)
     fish = Path(shell).name == "fish"
     return [shell, "-l", "-c", "exec " + " ".join(_quote(w, fish) for w in words)]

@@ -8,7 +8,7 @@ from pydantic import BaseModel
 
 from app.core import window_key
 from app.routers.live import local_origin
-from app.services import agent_programs, chat, claude_code, events, terminal
+from app.services import agent_lookup, agent_programs, chat, claude_code, events, terminal
 from app.services.claude_code import AgentError
 
 router = APIRouter(tags=["agent-dock"])
@@ -68,6 +68,8 @@ def _agent(fn, *args, **kw):
         return fn(*args, **kw)
     except AgentError as e:
         raise HTTPException(e.status, str(e)) from None
+    except agent_lookup.Refused as e:
+        raise HTTPException(400, str(e)) from None
 
 
 @router.get("/api/terminals")
