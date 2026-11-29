@@ -1,4 +1,5 @@
 export const ko: Record<string, string> = {
+"The Claude Code folder and first message are now protected from changes made outside formpdf. Yours were saved before that, so Agent access is back to Ask this once. Check them in Preferences > Plugins > Outside Agents, then set Agent access again.": "Claude Code 폴더와 첫 메시지는 이제 formpdf 밖에서 이루어진 변경으로부터 보호됩니다. 기존 설정이 그 전에 저장되었으므로 에이전트 접근이 이번 한 번 '질문'으로 되돌아갔습니다. 환경설정 > 플러그인 > 외부 에이전트에서 확인한 뒤 에이전트 접근을 다시 설정하세요.",
 "The saved agent permission was changed outside formpdf, so it is back to Ask.": "저장된 에이전트 권한이 formpdf 밖에서 변경되어 '질문'으로 되돌아갔습니다.",
 "Apply or clear the redaction marks first.": "먼저 가림 처리 표시를 적용하거나 지우세요.",
 "The pages changed, so redaction marks that could not follow them were removed. Mark those areas again.": "페이지가 바뀌어 따라갈 수 없는 가림 처리 표시를 제거했습니다. 해당 영역을 다시 표시하세요.",

@@ -1,4 +1,5 @@
 export const ja: Record<string, string> = {
+"The Claude Code folder and first message are now protected from changes made outside formpdf. Yours were saved before that, so Agent access is back to Ask this once. Check them in Preferences > Plugins > Outside Agents, then set Agent access again.": "Claude Code フォルダと最初のメッセージは、formpdf の外での変更から保護されるようになりました。お使いの設定はそれより前に保存されていたため、エージェントのアクセスは今回だけ「質問」に戻りました。環境設定 > プラグイン > 外部エージェント で確認してから、エージェントのアクセスをもう一度設定してください。",
 "The saved agent permission was changed outside formpdf, so it is back to Ask.": "保存されていたエージェントの権限が formpdf の外で変更されたため、「質問」に戻りました。",
 "Apply or clear the redaction marks first.": "先に墨消しマークを適用するか、クリアしてください。",
 "The pages changed, so redaction marks that could not follow them were removed. Mark those areas again.": "ページが変更されたため、追従できなかった墨消しマークを削除しました。その領域をもう一度マークしてください。",

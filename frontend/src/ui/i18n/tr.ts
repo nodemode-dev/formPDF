@@ -1,4 +1,5 @@
 export const tr: Record<string, string> = {
+"The Claude Code folder and first message are now protected from changes made outside formpdf. Yours were saved before that, so Agent access is back to Ask this once. Check them in Preferences > Plugins > Outside Agents, then set Agent access again.": "Claude Code klasörü ve ilk mesaj artık formpdf dışında yapılan değişikliklere karşı korunuyor. Sizinkiler bundan önce kaydedildiği için aracı erişimi bu seferlik yeniden Sor olarak ayarlandı. Bunları Tercihler > Eklentiler > Dış aracılar bölümünde kontrol edin ve aracı erişimini yeniden seçin.",
 "The saved agent permission was changed outside formpdf, so it is back to Ask.": "Kaydedilen aracı izni formpdf dışında değiştirildi, bu yüzden yeniden Sor olarak ayarlandı.",
 "Apply or clear the redaction marks first.": "Önce karartma işaretlerini uygulayın veya temizleyin.",
 "The pages changed, so redaction marks that could not follow them were removed. Mark those areas again.": "Sayfalar değişti, bu yüzden onları izleyemeyen karartma işaretleri kaldırıldı. Bu alanları yeniden işaretleyin.",

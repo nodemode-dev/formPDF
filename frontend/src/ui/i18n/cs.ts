@@ -1,4 +1,5 @@
 export const cs: Record<string, string> = {
+"The Claude Code folder and first message are now protected from changes made outside formpdf. Yours were saved before that, so Agent access is back to Ask this once. Check them in Preferences > Plugins > Outside Agents, then set Agent access again.": "Složka Claude Code a první zpráva jsou nyní chráněny před změnami provedenými mimo formpdf. Vaše byly uloženy dříve, proto je přístup agentů tentokrát zpět na Zeptat se. Zkontrolujte je v Předvolby > Zásuvné moduly > Externí agenti a znovu nastavte přístup agentů.",
 "The saved agent permission was changed outside formpdf, so it is back to Ask.": "Uložené oprávnění agentů bylo změněno mimo formpdf, proto je zpět na Zeptat se.",
 "Apply or clear the redaction marks first.": "Nejprve použijte nebo vymažte značky začernění.",
 "The pages changed, so redaction marks that could not follow them were removed. Mark those areas again.": "Stránky se změnily, proto byly odstraněny značky začernění, které je nemohly následovat. Označte tyto oblasti znovu.",

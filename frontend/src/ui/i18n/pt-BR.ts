@@ -1,4 +1,5 @@
 export const ptBR: Record<string, string> = {
+"The Claude Code folder and first message are now protected from changes made outside formpdf. Yours were saved before that, so Agent access is back to Ask this once. Check them in Preferences > Plugins > Outside Agents, then set Agent access again.": "A pasta do Claude Code e a primeira mensagem agora estão protegidas contra alterações feitas fora do formpdf. As suas foram salvas antes disso, então o Acesso de agentes voltou para Perguntar desta vez. Confira-as em Preferências > Plug-ins > Agentes externos e escolha o Acesso de agentes novamente.",
 "The saved agent permission was changed outside formpdf, so it is back to Ask.": "A permissão de agentes salva foi alterada fora do formpdf, então voltou para Perguntar.",
 "Apply or clear the redaction marks first.": "Primeiro aplique ou limpe as marcas de remoção.",
 "The pages changed, so redaction marks that could not follow them were removed. Mark those areas again.": "As páginas mudaram, então as marcas de remoção que não puderam acompanhá-las foram retiradas. Marque essas áreas novamente.",

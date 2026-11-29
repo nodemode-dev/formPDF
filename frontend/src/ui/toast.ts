@@ -2,10 +2,10 @@ import { el } from './dom';
 
 const timers = new WeakMap<Element, number>();
 
-export function toast(text: string, kind: 'info' | 'error' = 'info'): void {
+export function toast(text: string, kind: 'info' | 'error' = 'info', hold?: number): void {
   const root = document.getElementById('toast-root');
   if (!root) return;
-  const ms = kind === 'error' ? 6000 : 3600, cls = `fs-toast${kind === 'error' ? ' is-error' : ''}`;
+  const ms = hold ?? (kind === 'error' ? 6000 : 3600), cls = `fs-toast${kind === 'error' ? ' is-error' : ''}`;
   const same = Array.from(root.children).find((n) => n.textContent === text && n.className === cls);
   if (same && !(same as HTMLElement).dataset.gone) {
     window.clearTimeout(timers.get(same));

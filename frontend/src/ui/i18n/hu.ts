@@ -1,4 +1,5 @@
 export const hu: Record<string, string> = {
+"The Claude Code folder and first message are now protected from changes made outside formpdf. Yours were saved before that, so Agent access is back to Ask this once. Check them in Preferences > Plugins > Outside Agents, then set Agent access again.": "A Claude Code mappa és az első üzenet mostantól védett a formpdf-en kívül végzett módosításokkal szemben. Az Ön beállításai ezelőtt lettek mentve, ezért az ügynökhozzáférés ezúttal visszaállt a Kérdezés értékre. Ellenőrizze őket itt: Beállítások > Bővítmények > Külső ügynökök, majd állítsa be újra az ügynökhozzáférést.",
 "The saved agent permission was changed outside formpdf, so it is back to Ask.": "A mentett ügynökengedélyt a formpdf-en kívül módosították, ezért visszaállt a Kérdezés értékre.",
 "Apply or clear the redaction marks first.": "Előbb alkalmazza vagy törölje a kitakarási jelöléseket.",
 "The pages changed, so redaction marks that could not follow them were removed. Mark those areas again.": "Az oldalak megváltoztak, ezért a kitakarási jelölések, amelyek nem tudták követni őket, törlődtek. Jelölje meg újra ezeket a területeket.",
