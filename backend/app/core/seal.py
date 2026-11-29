@@ -94,14 +94,15 @@ def upgraded() -> bool:
     return _CACHE["shape"]
 
 
-def mark_upgraded() -> None:
+def mark_upgraded() -> bool:
+    _CACHE["shape"] = True
     try:
         import keyring
 
         keyring.set_password(SERVICE, SHAPE_ACCOUNT, SHAPE)
+        return keyring.get_password(SERVICE, SHAPE_ACCOUNT) == SHAPE
     except Exception:
-        pass
-    _CACHE["shape"] = True
+        return False
 
 
 def _ask_once(stored: dict) -> dict:

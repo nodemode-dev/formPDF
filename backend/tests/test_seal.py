@@ -234,6 +234,29 @@ def test_blocked_stays_blocked_through_the_one_time_reset_without_a_note(client,
     assert s["seal"] == "ok" and s["outsideAgents"] == "blocked" and s["claudeFolder"] == "/work/pdfs" and not s.get("sealNote")
 
 
+def test_the_one_time_update_waits_until_the_keychain_can_record_it(client, keychain, monkeypatch):
+    from app.core import config, seal
+
+    config.settings_path().write_text("{}", encoding="utf-8")
+    client.post("/api/settings", json={"outsideAgents": "ask"}, headers=window_headers())
+    keychain.items.pop((seal.SERVICE, seal.SHAPE_ACCOUNT), None)
+    seal.reset()
+    plain = keychain.set_password
+
+    def refuse_shape(service, username, password):
+        if username == seal.SHAPE_ACCOUNT:
+            raise RuntimeError("keychain item could not be written")
+        plain(service, username, password)
+
+    monkeypatch.setattr(keychain, "set_password", refuse_shape)
+    _hand_edit(claudeFirstMessage="written by another program")
+    s = client.get("/api/settings").json()
+    assert s["sealBroken"] is True and s["claudeFirstMessage"] == "" and not s.get("sealNote")
+    seal.reset()
+    s = client.get("/api/settings").json()
+    assert s["sealBroken"] is True and s["claudeFirstMessage"] == ""
+
+
 def test_a_folder_saved_with_access_never_set_is_kept_and_sealed(client, keychain):
     from app.core import config
 

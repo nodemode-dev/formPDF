@@ -125,13 +125,13 @@ def _upgraded_settings() -> dict:
     if seal.upgraded():
         return stored
     fresh = seal.upgrade(stored)
-    if fresh is not None:
-        try:
-            _store(fresh)
-        except OSError:
-            return stored
-    seal.mark_upgraded()
-    return stored if fresh is None else fresh
+    if not seal.mark_upgraded() or fresh is None:
+        return stored
+    try:
+        _store(fresh)
+    except OSError:
+        return stored
+    return fresh
 
 
 def read_settings() -> dict:
