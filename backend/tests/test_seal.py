@@ -196,6 +196,14 @@ def test_a_plugin_turned_on_in_the_window_is_on(client, keychain):
     r = client.post("/api/plugins/allowed-one", json={"allowed": True}, headers=window_headers())
     assert r.status_code == 200, r.text
     assert _plugin_state("allowed-one") == "on"
-    stored = _stored()["plugins"]["allowed-one"]
-    _hand_edit(plugins={"allowed-one": {**stored, "hash": stored["hash"]}, "copied": {**stored}})
+    assert _stored()["plugins"]["allowed-one"]["seal"]
+
+
+def test_a_plugin_mark_does_not_carry_over_to_another_plugin(client, keychain):
+    _plugin("allowed-one")
+    other = _plugin("other-one")
+    client.post("/api/plugins/allowed-one", json={"allowed": True}, headers=window_headers())
+    stored = _stored()["plugins"]
+    _hand_edit(plugins={**stored, "other-one": {"allowed": True, "hash": other["hash"], "seal": stored["allowed-one"]["seal"]}})
     assert _plugin_state("allowed-one") == "on"
+    assert _plugin_state("other-one") == "off"
