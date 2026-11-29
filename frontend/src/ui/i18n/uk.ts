@@ -2413,5 +2413,10 @@ export const uk: Record<string, string> = {
 "View PDF": "Перегляд PDF",
 "View only": "Лише перегляд",
 "View only: hide the editing tools": "Лише перегляд: приховати інструменти редагування",
-"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "Режим перегляду. Виділіть текст, щоб скопіювати його, Ctrl або Cmd+F для пошуку. Правка знову показує інструменти."
+"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "Режим перегляду. Виділіть текст, щоб скопіювати його, Ctrl або Cmd+F для пошуку. Правка знову показує інструменти.",
+"About": "Про програму",
+"Third-Party Notices": "Повідомлення третіх сторін",
+"The full licence texts of the open source software inside formpdf.": "Повні тексти ліцензій програм із відкритим кодом, що входять до formpdf.",
+"Show the notices": "Показати повідомлення",
+"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "Не вдалося завантажити повідомлення. Той самий текст міститься у файлі THIRD-PARTY-NOTICES.txt поруч із програмою."
 };

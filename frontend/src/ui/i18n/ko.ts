@@ -2413,5 +2413,10 @@ export const ko: Record<string, string> = {
 "View PDF": "PDF 보기",
 "View only": "보기 전용",
 "View only: hide the editing tools": "보기 전용: 편집 도구 숨기기",
-"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "보는 중입니다. 텍스트를 선택해 복사하고, Ctrl 또는 Cmd+F로 찾으세요. 편집을 누르면 도구가 다시 표시됩니다."
+"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "보는 중입니다. 텍스트를 선택해 복사하고, Ctrl 또는 Cmd+F로 찾으세요. 편집을 누르면 도구가 다시 표시됩니다.",
+"About": "정보",
+"Third-Party Notices": "타사 고지",
+"The full licence texts of the open source software inside formpdf.": "formpdf에 포함된 오픈 소스 소프트웨어의 전체 라이선스 텍스트입니다.",
+"Show the notices": "고지 보기",
+"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "고지를 불러오지 못했습니다. 앱 옆의 THIRD-PARTY-NOTICES.txt에 같은 내용이 있습니다."
 };

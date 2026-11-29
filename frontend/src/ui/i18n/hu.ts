@@ -2413,5 +2413,10 @@ export const hu: Record<string, string> = {
 "View PDF": "PDF megtekintése",
 "View only": "Csak megtekintés",
 "View only: hide the editing tools": "Csak megtekintés: a szerkesztőeszközök elrejtése",
-"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "Megtekintés. Jelölje ki a szöveget a másoláshoz, kereséshez Ctrl vagy Cmd+F. A Szerkesztés újra megjeleníti az eszközöket."
+"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "Megtekintés. Jelölje ki a szöveget a másoláshoz, kereséshez Ctrl vagy Cmd+F. A Szerkesztés újra megjeleníti az eszközöket.",
+"About": "Névjegy",
+"Third-Party Notices": "Harmadik féltől származó közlemények",
+"The full licence texts of the open source software inside formpdf.": "A formpdf részét képező nyílt forráskódú szoftverek teljes licencszövegei.",
+"Show the notices": "Közlemények megjelenítése",
+"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "A közleményeket nem sikerült betölteni. Ugyanezt a szöveget tartalmazza az alkalmazás mellett található THIRD-PARTY-NOTICES.txt."
 };

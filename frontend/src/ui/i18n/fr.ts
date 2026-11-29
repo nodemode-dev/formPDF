@@ -2413,5 +2413,10 @@ export const fr: Record<string, string> = {
 "View PDF": "Afficher le PDF",
 "View only": "Lecture seule",
 "View only: hide the editing tools": "Lecture seule : masquer les outils de modification",
-"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "Lecture en cours. Sélectionnez du texte pour le copier, Ctrl ou Cmd+F pour rechercher. Modifier réaffiche les outils."
+"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "Lecture en cours. Sélectionnez du texte pour le copier, Ctrl ou Cmd+F pour rechercher. Modifier réaffiche les outils.",
+"About": "À propos",
+"Third-Party Notices": "Mentions de tiers",
+"The full licence texts of the open source software inside formpdf.": "Les textes complets des licences des logiciels libres inclus dans formpdf.",
+"Show the notices": "Afficher les mentions",
+"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "Impossible de charger les mentions. THIRD-PARTY-NOTICES.txt, à côté de l’application, contient le même texte."
 };

@@ -2413,5 +2413,10 @@ export const nl: Record<string, string> = {
 "View PDF": "PDF bekijken",
 "View only": "Alleen weergave",
 "View only: hide the editing tools": "Alleen weergave: verberg de bewerkingsgereedschappen",
-"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "Weergavemodus. Selecteer tekst om te kopiëren, Ctrl of Cmd+F om te zoeken. Bewerken toont de gereedschappen weer."
+"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "Weergavemodus. Selecteer tekst om te kopiëren, Ctrl of Cmd+F om te zoeken. Bewerken toont de gereedschappen weer.",
+"About": "Over",
+"Third-Party Notices": "Kennisgevingen van derden",
+"The full licence texts of the open source software inside formpdf.": "De volledige licentieteksten van de opensourcesoftware in formpdf.",
+"Show the notices": "Kennisgevingen tonen",
+"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "De kennisgevingen konden niet worden geladen. THIRD-PARTY-NOTICES.txt naast de app bevat dezelfde tekst."
 };

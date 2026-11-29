@@ -2413,5 +2413,10 @@ export const da: Record<string, string> = {
 "View PDF": "Vis PDF",
 "View only": "Kun visning",
 "View only: hide the editing tools": "Kun visning: skjul redigeringsværktøjerne",
-"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "Visning. Markér tekst for at kopiere den, Ctrl eller Cmd+F for at søge. Rediger viser værktøjerne igen."
+"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "Visning. Markér tekst for at kopiere den, Ctrl eller Cmd+F for at søge. Rediger viser værktøjerne igen.",
+"About": "Om",
+"Third-Party Notices": "Tredjepartsmeddelelser",
+"The full licence texts of the open source software inside formpdf.": "De fulde licenstekster for den open source-software, der indgår i formpdf.",
+"Show the notices": "Vis meddelelserne",
+"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "Meddelelserne kunne ikke indlæses. THIRD-PARTY-NOTICES.txt ved siden af appen indeholder den samme tekst."
 };

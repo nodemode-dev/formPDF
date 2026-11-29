@@ -2,6 +2,8 @@
 
 formpdf is licensed under the Apache License 2.0 (see `LICENSE`). It includes or depends on the following works.
 
+This file is the human ledger: what each component is and why it is there. `THIRD-PARTY-NOTICES.txt` holds the full licence texts (copyright lines, conditions and disclaimers) of everything the app ships: the Python runtime and the PyInstaller bootloader, the Python packages frozen into the engine (text recognition included), the engine's fonts and dictionary, the JavaScript packages built into the window and the Rust crates in the desktop shell. `python3 setup/notices.py` writes it and `python3 setup/notices.py --check` (run in CI) fails when it no longer covers what ships. It ships beside this file in every installer and inside the frozen engine, and Preferences > About shows it.
+
 ## Included in this repository
 
 | Work | License | Where |

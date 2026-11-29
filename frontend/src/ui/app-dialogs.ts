@@ -4,10 +4,11 @@ import { VERSION } from '../version';
 import { brandMark } from './brand';
 import { formatKeys, type Command, type Commands } from './commands';
 import { confirmAction, Dialog } from './dialogs';
-import { language, languages, setLanguage } from './i18n';
+import { language, languages, setLanguage, t } from './i18n';
 import { isLang } from './i18n/langs';
 import { el, escapeHtml, patchList, q, setChecked, setClass, setDisabled, setHidden, setHtml, setText, setValue } from './dom';
 import { icon } from './icons';
+import { keyHeaders } from '../io/window-key';
 import { STORAGE_KEY, THEMES, readChoice, setAccent, setTheme, themeSwatchesHtml } from './themes';
 import { toast } from './toast';
 
@@ -35,7 +36,7 @@ const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 const setAttr = (node: Element, name: string, value: string): void => { if (node.getAttribute(name) !== value) node.setAttribute(name, value); };
 const RAIL_KEY = 'formpdf.prefsRailCollapsed';
 const KEY_PREFIXES = ['formpdf.', 'fs-'];
-const RAIL_ICONS: Record<string, string> = { General: 'pfGeneral', Interface: 'pfInterface', 'Units & Rulers': 'pfUnits', Type: 'pfType', 'File Handling': 'pfFile', Plugins: 'pfPlugins', AI: 'pfAssistant' };
+const RAIL_ICONS: Record<string, string> = { General: 'pfGeneral', Interface: 'pfInterface', 'Units & Rulers': 'pfUnits', Type: 'pfType', 'File Handling': 'pfFile', Plugins: 'pfPlugins', AI: 'pfAssistant', About: 'pfAbout' };
 const ACCENTS = ['#f97316', '#ef4444', '#ec4899', '#a855f7', '#6366f1', '#3b82f6', '#14b8a6', '#22c55e', '#eab308'];
 
 async function copyText(text: string): Promise<boolean> {
@@ -182,6 +183,7 @@ class PreferencesDialog extends Dialog {
     this.add('File Handling', ...inSection('File Handling'));
     this.add('Plugins', ...inSection('Plugins'));
     this.add('AI', ...inSection('AI'));
+    this.add('About', this.noticesGroup());
     this.buildShell();
     this.themes = q(box, '.fs-dlg-themes');
     this.themeName = q(box, '.fs-dlg-theme-name');
@@ -285,6 +287,21 @@ class PreferencesDialog extends Dialog {
   private storageGroup(): HTMLElement {
     const g = el('<section class="fs-prefs-group"><h3 class="fs-prefs-label">Settings Storage</h3><div class="fs-prefs-line"></div><p class="fs-note">Documents, batch results and the engine’s stores live in this folder. The window’s own preferences stay in the browser or app storage.</p></section>');
     q(g, '.fs-prefs-line').appendChild(this.dataDir);
+    return g;
+  }
+
+  private noticesGroup(): HTMLElement {
+    const g = el('<section class="fs-prefs-group"><h3 class="fs-prefs-label">Third-Party Notices</h3><p class="fs-note">The full licence texts of the open source software inside formpdf.</p><details class="fs-prefs-notices"><summary>Show the notices</summary><pre class="fs-prefs-notices-text" tabindex="0" data-no-i18n></pre></details></section>');
+    const box = q<HTMLDetailsElement>(g, 'details');
+    const text = q(g, 'pre');
+    let asked = false;
+    box.addEventListener('toggle', () => {
+      if (!box.open || asked) return;
+      asked = true;
+      void fetch('/api/notices', { headers: keyHeaders() })
+        .then((res) => (res.ok ? res.text() : Promise.reject(new Error(res.statusText))))
+        .then((body) => setText(text, body), () => { asked = false; setText(text, t('The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.')); });
+    });
     return g;
   }
 

@@ -2413,5 +2413,10 @@ export const sv: Record<string, string> = {
 "View PDF": "Visa PDF",
 "View only": "Endast visning",
 "View only: hide the editing tools": "Endast visning: dölj redigeringsverktygen",
-"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "Visning. Markera text för att kopiera den, Ctrl eller Cmd+F för att söka. Redigera visar verktygen igen."
+"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "Visning. Markera text för att kopiera den, Ctrl eller Cmd+F för att söka. Redigera visar verktygen igen.",
+"About": "Om",
+"Third-Party Notices": "Meddelanden från tredje part",
+"The full licence texts of the open source software inside formpdf.": "De fullständiga licenstexterna för programvaran med öppen källkod i formpdf.",
+"Show the notices": "Visa meddelandena",
+"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "Meddelandena kunde inte läsas in. THIRD-PARTY-NOTICES.txt bredvid appen innehåller samma text."
 };

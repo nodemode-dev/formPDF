@@ -932,3 +932,24 @@ The family's copies of `agent_lookup.py` had drifted into several different 1.0.
 - Two tests in tests/test_agent_start.py were dropped because they held 1.0.2's own shim rules: a shim naming a script with `..` (1.1.0 follows any script the shim's line names that exists) and an npm `_prog` line naming an `.exe` (1.1.0 follows only the `"%dp0%\x.exe" %*` form). tests/test_agent_lookup_windows.py is FormVis's test for 1.1.0, unchanged, and a new test holds the dock's 400.
 
 Ran: `shasum -a 256` on the copy; tests/test_agent_start.py, tests/test_agent_lookup_windows.py and tests/test_agent_manifest.py on macOS. Not run: Windows itself.
+
+## 138. The full licence texts of what ships, generated and checked · after _v0.66.0, unreleased, logged 2026-11-29 (setup/notices.py new; setup/notices_crates.py new; THIRD-PARTY-NOTICES.txt new; core/config.py NOTICES_NAME, notices_path; routers/system.py NOTICES_CAP, notices; setup/freeze_backend, freeze_backend.bat --add-data; src-tauri/tauri.conf.json bundle.resources; .github/workflows/ci.yml test job; tests/test_notices.py new)
+
+kind: feat · logged: unreleased · 2026-11-29
+
+NOTICE.md names each component and why it is there, but the app did not carry the full licence texts most of those licences ask for. THIRD-PARTY-NOTICES.txt at the repository root now holds them, written by `python3 setup/notices.py` on FormDAM's model:
+
+- Python: the names in requirements.txt, requirements_macos.txt and requirements_ocr.txt (the release engine bundles text recognition) and everything they require, with the extras a requirement names followed (`uvicorn[standard]` brings uvloop, httptools, watchfiles, websockets and python-dotenv) and other extras left out. Markers are evaluated with packaging for macOS, Linux and Windows at Python 3.12 and the union is taken. Each package gets every licence, copying, notice, authors, copyright or third-party file its distribution lists, files under a licenses folder included. A package not installed where the file is written keeps its section from the previous file and is named on stderr, so writing on one system does not drop another's packages.
+- Runtime: the interpreter's LICENSE.txt, and PyInstaller's COPYING.txt for the bootloader that is the frozen engine's stub (version from requirements_desktop.txt).
+- Data: the OFL texts of the engine's Inter, Noto Serif, JetBrains Mono and Liberation fonts and the en_US dictionary's README with its notices, read from backend/app.
+- JavaScript: the packages package-lock.json marks neither dev nor optional (the optional ones are pdf.js's Node-only canvas builds, never in the window), with their licence files from node_modules (npm ci first); for pdfjs-dist also the CMap, Foxit font and wasm decoder licences, with a note that its Liberation files are not shipped.
+- Rust: every crate Cargo.lock reaches from the formpdf crate, with licence, repository and licence files from `cargo metadata --locked` or, when cargo cannot answer, from the crate's Cargo.toml in the registry cache. A crate that publishes no licence file is listed with its SPDX licence and repository and a note.
+- formpdf downloads no binaries, so there is no binary section.
+
+Identical texts are printed once at the end and referred to by number. Written twice in the same environment the file is byte-identical.
+
+`python3 setup/notices.py --check` runs in the CI test job and fails when a pinned requirement's version differs from the listed one, a shipped Python package installed there has no section, the npm or crate list differs from the lock files in either direction, a font or dictionary notice differs from its file, the PyInstaller version differs from its pin, or the runtime is missing. It needs no cargo, node_modules or network. Unpinned packages are checked by name only; regenerate before a release.
+
+The file ships beside LICENSE and NOTICE.md in every installer (bundle.resources) and is frozen into the engine (--add-data), which serves it as text from GET /api/notices (404 when a build lacks it, capped at 16 MiB) for Preferences > About.
+
+Ran: the generator twice (byte-identical), `--check` with the engine venv and with the system Python, tests/test_notices.py. Written on macOS with the OCR packages, PyInstaller and the Windows and Linux only packages (pywinpty, pywin32-ctypes, colorama, tzdata, jeepney, SecretStorage) installed into a scratch folder for the run and removed after.

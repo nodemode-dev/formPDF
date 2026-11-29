@@ -2413,5 +2413,10 @@ export const th: Record<string, string> = {
 "View PDF": "ดู PDF",
 "View only": "ดูอย่างเดียว",
 "View only: hide the editing tools": "ดูอย่างเดียว: ซ่อนเครื่องมือแก้ไข",
-"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "กำลังดู เลือกข้อความเพื่อคัดลอก กด Ctrl หรือ Cmd+F เพื่อค้นหา แก้ไขจะแสดงเครื่องมืออีกครั้ง"
+"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "กำลังดู เลือกข้อความเพื่อคัดลอก กด Ctrl หรือ Cmd+F เพื่อค้นหา แก้ไขจะแสดงเครื่องมืออีกครั้ง",
+"About": "เกี่ยวกับ",
+"Third-Party Notices": "ประกาศของบุคคลที่สาม",
+"The full licence texts of the open source software inside formpdf.": "ข้อความสัญญาอนุญาตฉบับเต็มของซอฟต์แวร์โอเพนซอร์สที่อยู่ใน formpdf",
+"Show the notices": "แสดงประกาศ",
+"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "โหลดประกาศไม่ได้ THIRD-PARTY-NOTICES.txt ที่อยู่ข้างแอปมีข้อความเดียวกัน"
 };

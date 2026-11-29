@@ -2413,5 +2413,10 @@ export const ptBR: Record<string, string> = {
 "View PDF": "Ver PDF",
 "View only": "Somente visualização",
 "View only: hide the editing tools": "Somente visualização: ocultar as ferramentas de edição",
-"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "Visualizando. Selecione o texto para copiá-lo, Ctrl ou Cmd+F para localizar. Editar mostra as ferramentas novamente."
+"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "Visualizando. Selecione o texto para copiá-lo, Ctrl ou Cmd+F para localizar. Editar mostra as ferramentas novamente.",
+"About": "Sobre",
+"Third-Party Notices": "Avisos de terceiros",
+"The full licence texts of the open source software inside formpdf.": "Os textos completos das licenças do software de código aberto incluído no formpdf.",
+"Show the notices": "Mostrar os avisos",
+"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "Não foi possível carregar os avisos. THIRD-PARTY-NOTICES.txt, ao lado do aplicativo, contém o mesmo texto."
 };

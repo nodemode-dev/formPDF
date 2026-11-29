@@ -2413,5 +2413,10 @@ export const tr: Record<string, string> = {
 "View PDF": "PDF'yi görüntüle",
 "View only": "Salt görüntüleme",
 "View only: hide the editing tools": "Salt görüntüleme: düzenleme araçlarını gizle",
-"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "Görüntüleme modu. Kopyalamak için metni seçin, aramak için Ctrl veya Cmd+F kullanın. Düzenle araçları yeniden gösterir."
+"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "Görüntüleme modu. Kopyalamak için metni seçin, aramak için Ctrl veya Cmd+F kullanın. Düzenle araçları yeniden gösterir.",
+"About": "Hakkında",
+"Third-Party Notices": "Üçüncü taraf bildirimleri",
+"The full licence texts of the open source software inside formpdf.": "formpdf içindeki açık kaynak yazılımların tam lisans metinleri.",
+"Show the notices": "Bildirimleri göster",
+"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "Bildirimler yüklenemedi. Uygulamanın yanındaki THIRD-PARTY-NOTICES.txt aynı metni içerir."
 };

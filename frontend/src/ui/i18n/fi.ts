@@ -2413,5 +2413,10 @@ export const fi: Record<string, string> = {
 "View PDF": "Näytä PDF",
 "View only": "Vain katselu",
 "View only: hide the editing tools": "Vain katselu: piilota muokkaustyökalut",
-"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "Katselutila. Valitse teksti kopioidaksesi sen, hae painamalla Ctrl tai Cmd+F. Muokkaa näyttää työkalut uudelleen."
+"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "Katselutila. Valitse teksti kopioidaksesi sen, hae painamalla Ctrl tai Cmd+F. Muokkaa näyttää työkalut uudelleen.",
+"About": "Tietoja",
+"Third-Party Notices": "Kolmansien osapuolten ilmoitukset",
+"The full licence texts of the open source software inside formpdf.": "formpdf:n sisältämän avoimen lähdekoodin ohjelmiston täydelliset lisenssitekstit.",
+"Show the notices": "Näytä ilmoitukset",
+"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "Ilmoituksia ei voitu ladata. Sovelluksen vieressä oleva THIRD-PARTY-NOTICES.txt sisältää saman tekstin."
 };

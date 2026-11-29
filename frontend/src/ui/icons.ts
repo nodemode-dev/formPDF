@@ -66,6 +66,7 @@ export const ICONS: Record<string, string> = {
   pfFile: L('<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>'),
   pfPlugins: L('<path d="M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0z"/><path d="M12 18v3"/>'),
   pfAssistant: L('<path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4.5 3.5V17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M8 10h8M8 13h5"/>'),
+  pfAbout: L('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'),
   pfFold: L('<path d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/>'),
   capMin: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 11h12v2H6z"/></svg>`,
   capMax: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h12v12H6V6zm2 2v8h8V8H8z"/></svg>`,

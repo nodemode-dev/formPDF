@@ -2413,5 +2413,10 @@ export const zhTW: Record<string, string> = {
 "View PDF": "檢視 PDF",
 "View only": "僅檢視",
 "View only: hide the editing tools": "僅檢視：隱藏編輯工具",
-"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "檢視中。選取文字即可複製，按 Ctrl 或 Cmd+F 尋找。點選「編輯」可重新顯示工具。"
+"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "檢視中。選取文字即可複製，按 Ctrl 或 Cmd+F 尋找。點選「編輯」可重新顯示工具。",
+"About": "關於",
+"Third-Party Notices": "第三方聲明",
+"The full licence texts of the open source software inside formpdf.": "formpdf 所含開放原始碼軟體的完整授權條款文字。",
+"Show the notices": "顯示聲明",
+"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "無法載入聲明。應用程式旁的 THIRD-PARTY-NOTICES.txt 包含相同的文字。"
 };

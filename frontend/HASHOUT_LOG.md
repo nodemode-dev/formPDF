@@ -963,3 +963,9 @@ Added with FormVis's values, because FormPDF had no such token: `--z-under` -1, 
 
 Seen: the built window of the tree before and after, each with its own engine, in Studio Dark, Light and AMOLED Black at 1440x900: Start, the Pages and search demo in the viewer (the page and the page list), the File menu open, and Preferences. The computed value of all 165 names on the root and on the workbench, before and after: the only differences are the 21 new names (empty before). `--text-muted` reads #717072 in Studio Dark, #8b887a in Light and #858585 in AMOLED Black, before and after. Pixel differences: 0 in 10 of the 12 pairs; Studio Dark File menu 187 pixels (a small red count badge drawn over the Print tab in one run only) and AMOLED Black Preferences 3071 pixels (the blurred glow behind the dialog's backdrop at the top): both are timing in the window behind, no colour of a token. No console error in either run.
 
+
+## 137. Preferences > About shows the third-party notices · after _v0.66.0, unreleased, logged 2026-11-29 (ui/app-dialogs.ts RAIL_ICONS, noticesGroup; ui/icons.ts pfAbout; styles/app-dialogs.css .fs-prefs-notices; ui/i18n/*.ts)
+
+kind: feat · logged: unreleased · 2026-11-29
+
+Preferences has an About section with one group, Third-Party Notices: a line saying what it is and a closed "Show the notices" disclosure. Opening it the first time fetches GET /api/notices with the window key and puts the text in a scrolling monospace block (`data-no-i18n`, so the page translator never walks the licence texts). A failed fetch says so and names THIRD-PARTY-NOTICES.txt beside the app, and the next opening tries again. Nothing is fetched until the disclosure is opened, and the block is filled in place, never rebuilt. The five new English strings are in every language table; `setup/i18n.py parity` is unchanged at 104 missing per language.
