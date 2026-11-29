@@ -26,14 +26,14 @@ export async function loadFonts(family: string): Promise<void> {
 }
 
 function runHtml(r: Run): string {
-  let h = escapeHtml(r.t);
+  let h = escapeHtml(String(r.t ?? ''));
   if (r.sup) h = `<sup>${h}</sup>`;
   if (r.sub) h = `<sub>${h}</sub>`;
   if (r.s) h = `<strike>${h}</strike>`;
   if (r.u) h = `<u>${h}</u>`;
   if (r.i) h = `<i>${h}</i>`;
   if (r.b) h = `<b>${h}</b>`;
-  if (r.color) h = `<font color="${escapeHtml(r.color)}">${h}</font>`;
+  if (r.color) h = `<font color="${escapeHtml(String(r.color))}">${h}</font>`;
   return h;
 }
 
@@ -46,8 +46,8 @@ function whole(v: unknown, lo: number, hi: number, fallback: number): number {
 }
 
 export function parasHtml(paras: Para[]): string {
-  return paras.map((p) => {
-    const body = (Array.isArray(p.runs) ? p.runs : []).map(runHtml).join('') || '<br>';
+  return (Array.isArray(paras) ? paras : []).filter((p) => p && typeof p === 'object').map((p) => {
+    const body = (Array.isArray(p.runs) ? p.runs : []).filter((r) => r && typeof r === 'object').map(runHtml).join('') || '<br>';
     const align = ALIGNS.includes(p.align) ? p.align : 'left';
     const list = LISTS.includes(p.list) ? p.list : 'none';
     const level = whole(p.level, 0, 6, 0);
