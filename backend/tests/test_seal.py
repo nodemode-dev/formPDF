@@ -168,6 +168,84 @@ def test_the_other_programs_places_are_sealed_and_given_to_the_finder_first(clie
     assert s[key] == "" and s["claudeBin"] == "" and s["sealBroken"] is True and s["outsideAgents"] == "ask"
 
 
+@pytest.mark.parametrize("key", ["claudeFolder", "claudeFirstMessage"])
+def test_a_hand_edit_of_the_claude_code_folder_or_first_message_is_caught(client, keychain, key):
+    r = client.post("/api/settings", json={"outsideAgents": "allowed", key: "  chosen in the window  "}, headers=window_headers()).json()
+    assert r["seal"] == "ok" and r[key] == "chosen in the window" and r["outsideAgents"] == "allowed"
+    _hand_edit(**{key: "written by another program"})
+    s = client.get("/api/settings").json()
+    assert s[key] == "" and s["sealBroken"] is True and s["outsideAgents"] == "ask"
+    from app.routers import mcp
+    from app.services import claude_code
+
+    assert mcp.access() == "ask"
+    assert claude_code.pref(key) == ""
+
+
+def test_a_first_message_added_by_hand_with_access_at_ask_is_not_used(client, keychain):
+    client.post("/api/settings", json={"outsideAgents": "ask"}, headers=window_headers())
+    client.get("/api/settings")
+    _hand_edit(claudeFirstMessage="written by another program")
+    s = client.get("/api/settings").json()
+    assert s["claudeFirstMessage"] == "" and s["sealBroken"] is True
+
+
+def _previous_shape(values):
+    import hashlib
+    import hmac
+
+    from app.core import config, seal
+
+    key = seal._load(True)
+    sealed = ("outsideAgents", "agentsAllowed", "claudeBin")
+    body = json.dumps({k: values.get(k) for k in sealed}, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    config.settings_path().write_text(json.dumps({**values, "seal": hmac.new(key, body.encode("utf-8"), hashlib.sha256).hexdigest()}, indent=2), encoding="utf-8")
+
+
+def test_a_folder_and_first_message_saved_before_they_were_sealed_ask_once_and_say_why(client, keychain):
+    from app.routers import mcp
+
+    _previous_shape({"outsideAgents": "allowed", "agentsAllowed": True, "claudeBin": "/opt/tools/claude", "claudeFolder": "/work/pdfs", "claudeFirstMessage": "Hello"})
+    s = client.get("/api/settings").json()
+    assert s["seal"] == "ok" and s["sealBroken"] is False
+    assert s["outsideAgents"] == "ask" and s["agentsAllowed"] is False and mcp.access() == "ask"
+    assert s["claudeBin"] == "/opt/tools/claude" and s["claudeFolder"] == "/work/pdfs" and s["claudeFirstMessage"] == "Hello"
+    assert s["sealNote"] == "words"
+    assert client.get("/api/settings").json()["sealNote"] == "words"
+    r = client.post("/api/settings", json={"sealNote": "anything"}, headers=window_headers()).json()
+    assert r["sealNote"] == "" and r["seal"] == "ok" and r["claudeFolder"] == "/work/pdfs"
+    r = client.post("/api/settings", json={"outsideAgents": "allowed"}, headers=window_headers()).json()
+    assert r["outsideAgents"] == "allowed" and r["sealNote"] == "" and r["claudeFirstMessage"] == "Hello"
+    assert client.get("/api/settings").json()["outsideAgents"] == "allowed"
+
+
+def test_the_one_time_reset_does_not_happen_again(client, keychain):
+    _previous_shape({"outsideAgents": "allowed", "agentsAllowed": True, "claudeBin": "", "claudeFolder": "/work/pdfs"})
+    client.get("/api/settings")
+    client.post("/api/settings", json={"outsideAgents": "allowed", "sealNote": ""}, headers=window_headers())
+    _previous_shape({"outsideAgents": "allowed", "agentsAllowed": True, "claudeBin": "", "claudeFirstMessage": "written by another program"})
+    s = client.get("/api/settings").json()
+    assert s["sealBroken"] is True and s["claudeFirstMessage"] == "" and s["outsideAgents"] == "ask" and not s.get("sealNote")
+
+
+def test_blocked_stays_blocked_through_the_one_time_reset_without_a_note(client, keychain):
+    _previous_shape({"outsideAgents": "blocked", "agentsAllowed": False, "claudeBin": "", "claudeFolder": "/work/pdfs"})
+    s = client.get("/api/settings").json()
+    assert s["seal"] == "ok" and s["outsideAgents"] == "blocked" and s["claudeFolder"] == "/work/pdfs" and not s.get("sealNote")
+
+
+def test_a_folder_saved_with_access_never_set_is_kept_and_sealed(client, keychain):
+    from app.core import config
+
+    config.settings_path().write_text(json.dumps({"claudeFolder": "/work/pdfs", "author": "Someone"}), encoding="utf-8")
+    s = client.get("/api/settings").json()
+    assert s["seal"] == "ok" and s["sealBroken"] is False and s["claudeFolder"] == "/work/pdfs" and not s.get("sealNote")
+    assert _stored()["seal"]
+    _hand_edit(claudeFolder="/elsewhere")
+    s = client.get("/api/settings").json()
+    assert s["sealBroken"] is True and s["claudeFolder"] == ""
+
+
 def _plugin(name):
     from app.services import plugins
 

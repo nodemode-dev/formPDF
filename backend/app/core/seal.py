@@ -6,14 +6,18 @@ import secrets
 SERVICE = "FormPDF"
 ACCOUNT = "settings-seal"
 FIELD = "seal"
+SHAPE_ACCOUNT = "settings-seal-shape"
+SHAPE = "2"
+NOTE = "sealNote"
 PATHS = ("claudeBin", "codexBin", "cursorBin", "antigravityBin")
-LATER = ("codexBin", "cursorBin", "antigravityBin")
-SEALED = ("outsideAgents", "agentsAllowed") + PATHS
-_CACHE: dict = {"tried": False, "available": False, "key": None}
+WORDS = ("claudeFolder", "claudeFirstMessage")
+LATER = ("codexBin", "cursorBin", "antigravityBin") + WORDS
+SEALED = ("outsideAgents", "agentsAllowed") + PATHS + WORDS
+_CACHE: dict = {"tried": False, "available": False, "key": None, "shape": None}
 
 
 def reset() -> None:
-    _CACHE.update(tried=False, available=False, key=None)
+    _CACHE.update(tried=False, available=False, key=None, shape=None)
 
 
 def _load(create: bool) -> bytes | None:
@@ -40,13 +44,29 @@ def available() -> bool:
     return _CACHE["available"]
 
 
-def digest(values: dict, key: bytes) -> str:
-    body = json.dumps({k: values.get(k) for k in SEALED if k not in LATER or values.get(k)}, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+def _digest(values: dict, key: bytes, keys: tuple) -> str:
+    body = json.dumps({k: values.get(k) for k in keys if k not in LATER or values.get(k)}, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hmac.new(key, body.encode("utf-8"), hashlib.sha256).hexdigest()
 
 
+def digest(values: dict, key: bytes) -> str:
+    return _digest(values, key, SEALED)
+
+
+def _matches(mark, expected: str) -> bool:
+    return isinstance(mark, str) and hmac.compare_digest(mark, expected)
+
+
+def _filled(values: dict, keys: tuple) -> bool:
+    return any(str(values.get(k) or "").strip() for k in keys)
+
+
+def _access_loosened(values: dict) -> bool:
+    return values.get("outsideAgents") == "allowed" or bool(values.get("agentsAllowed")) or _filled(values, PATHS)
+
+
 def loosened(values: dict) -> bool:
-    return values.get("outsideAgents") == "allowed" or bool(values.get("agentsAllowed")) or any(str(values.get(k) or "").strip() for k in PATHS)
+    return _access_loosened(values) or _filled(values, WORDS)
 
 
 def effective(stored: dict) -> dict:
@@ -55,12 +75,55 @@ def effective(stored: dict) -> dict:
     if not _CACHE["available"]:
         return {**out, "seal": "unavailable", "sealBroken": False}
     mark = stored.get(FIELD)
-    if key is not None and isinstance(mark, str) and hmac.compare_digest(mark, digest(stored, key)):
+    if key is not None and _matches(mark, digest(stored, key)):
         return {**out, "seal": "ok", "sealBroken": False}
     if not loosened(stored):
         return {**out, "seal": "unsealed", "sealBroken": False}
-    out.update(outsideAgents="blocked" if stored.get("outsideAgents") == "blocked" else "ask", agentsAllowed=False, **{k: "" for k in PATHS})
+    out.update(outsideAgents="blocked" if stored.get("outsideAgents") == "blocked" else "ask", agentsAllowed=False, **{k: "" for k in PATHS + WORDS})
     return {**out, "seal": "broken", "sealBroken": True}
+
+
+def upgraded() -> bool:
+    if _CACHE["shape"] is None:
+        try:
+            import keyring
+
+            _CACHE["shape"] = keyring.get_password(SERVICE, SHAPE_ACCOUNT) == SHAPE
+        except Exception:
+            _CACHE["shape"] = True
+    return _CACHE["shape"]
+
+
+def mark_upgraded() -> None:
+    try:
+        import keyring
+
+        keyring.set_password(SERVICE, SHAPE_ACCOUNT, SHAPE)
+    except Exception:
+        pass
+    _CACHE["shape"] = True
+
+
+def _ask_once(stored: dict) -> dict:
+    if stored.get("outsideAgents") == "blocked":
+        return {**stored, "agentsAllowed": False}
+    if stored.get("outsideAgents") == "allowed" or stored.get("agentsAllowed"):
+        return {**stored, "outsideAgents": "ask", "agentsAllowed": False, NOTE: "words"}
+    return stored
+
+
+def upgrade(stored: dict) -> dict | None:
+    if not available() or upgraded() or not _filled(stored, WORDS):
+        return None
+    key = _load(False)
+    mark = stored.get(FIELD)
+    if key is not None and _matches(mark, digest(stored, key)):
+        return None
+    if key is not None and _matches(mark, _digest(stored, key, tuple(k for k in SEALED if k not in WORDS))):
+        return sign(_ask_once(stored))
+    if mark is None and not _access_loosened(stored):
+        return sign(stored)
+    return None
 
 
 def vouch(text: str) -> str | None:
