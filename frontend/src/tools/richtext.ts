@@ -37,11 +37,23 @@ function runHtml(r: Run): string {
   return h;
 }
 
+const ALIGNS: readonly Align[] = ['left', 'center', 'right', 'justify'];
+const LISTS: readonly ListKind[] = ['none', 'bullet', 'number'];
+
+function whole(v: unknown, lo: number, hi: number, fallback: number): number {
+  const n = Math.trunc(Number(v));
+  return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fallback;
+}
+
 export function parasHtml(paras: Para[]): string {
   return paras.map((p) => {
-    const body = p.runs.map(runHtml).join('') || '<br>';
-    const start = p.list === 'number' && p.start ? `;counter-set:n${p.level} ${p.start}" data-start="${p.start}` : '';
-    return `<div class="fs-rt-p" style="text-align:${p.align === 'justify' ? 'justify' : p.align}${start}" data-list="${p.list}" data-level="${p.level}">${body}</div>`;
+    const body = (Array.isArray(p.runs) ? p.runs : []).map(runHtml).join('') || '<br>';
+    const align = ALIGNS.includes(p.align) ? p.align : 'left';
+    const list = LISTS.includes(p.list) ? p.list : 'none';
+    const level = whole(p.level, 0, 6, 0);
+    const first = p.start ? whole(p.start, 1, 9999, 1) : 0;
+    const start = list === 'number' && first ? `;counter-set:n${level} ${first}" data-start="${first}` : '';
+    return `<div class="fs-rt-p" style="text-align:${align}${start}" data-list="${list}" data-level="${level}">${body}</div>`;
   }).join('');
 }
 
