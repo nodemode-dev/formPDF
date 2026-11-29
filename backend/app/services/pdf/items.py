@@ -536,11 +536,11 @@ def _norm_paras(v, font: dict) -> list[dict]:
         v = [{"runs": [{"t": line}]} for line in v.replace("\r\n", "\n").split("\n")]
     out = []
     total = 0
-    for p in v or []:
+    for p in v if isinstance(v, (list, tuple)) else []:
         if not isinstance(p, dict):
             continue
         runs = []
-        for r in p.get("runs") or []:
+        for r in p.get("runs") if isinstance(p.get("runs"), (list, tuple)) else []:
             if not isinstance(r, dict):
                 continue
             t = str(r.get("t") if r.get("t") is not None else r.get("text") or "").replace("\n", " ")[: MAX_TEXT - total]
@@ -909,6 +909,16 @@ def _merged(page_obj, arr) -> list[dict]:
     return out
 
 
+def _shown(v: dict) -> dict:
+    out = _public(v)
+    if out.get("kind") != "text":
+        return out
+    font = out.get("font") if isinstance(out.get("font"), dict) else {}
+    family = font.get("family") if isinstance(font.get("family"), str) else "sans"
+    clean = {**_norm_font({**font, "family": "sans"}), "family": family}
+    return {**out, "font": clean, "paras": _norm_paras(out.get("paras"), clean)}
+
+
 def read(path, *, args: dict | None = None, pages=None, passwords: list[str] | None = None):
     r = core.reader(path, passwords)
     want = core.parse_pages(pages or (args or {}).get("pages"), len(r.pages))
@@ -919,9 +929,9 @@ def read(path, *, args: dict | None = None, pages=None, passwords: list[str] | N
     for n in want:
         p = Page(w, n)
         for z, (_, v) in enumerate(p.items()):
-            items.append({**_public(v), "page": n, "z": z, "inside": bool(v.get("ctx"))})
+            items.append({**_shown(v), "page": n, "z": z, "inside": bool(v.get("ctx"))})
         for v in _merged(p.page, p.arr):
-            items.append({**_public(v), "page": n, "z": -1, "merged": True})
+            items.append({**_shown(v), "page": n, "z": -1, "merged": True})
         if not (args or {}).get("items_only"):
             pics += p.pictures()
             if (args or {}).get("text", True):

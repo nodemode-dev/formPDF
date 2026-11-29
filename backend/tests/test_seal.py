@@ -166,3 +166,44 @@ def test_the_other_programs_places_are_sealed_and_given_to_the_finder_first(clie
     _hand_edit(**{key: "/tmp/other-program"})
     s = client.get("/api/settings").json()
     assert s[key] == "" and s["claudeBin"] == "" and s["sealBroken"] is True and s["outsideAgents"] == "ask"
+
+
+def _plugin(name):
+    from app.services import plugins
+
+    folder = plugins.plugins_dir() / name
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "plugin.json").write_text(json.dumps({"name": name, "engine": "engine.py"}), encoding="utf-8")
+    (folder / "engine.py").write_text("def register(api):\n    pass\n", encoding="utf-8")
+    return next(p for p in plugins.discover() if p["id"] == name)
+
+
+def _plugin_state(name):
+    from app.services import plugins
+
+    return next(p for p in plugins.discover() if p["id"] == name)["state"]
+
+
+def test_a_plugin_turned_on_by_hand_edit_stays_off(client, keychain):
+    item = _plugin("handmade")
+    client.post("/api/settings", json={"outsideAgents": "ask"}, headers=window_headers())
+    _hand_edit(plugins={"handmade": {"allowed": True, "hash": item["hash"]}})
+    assert _plugin_state("handmade") == "off"
+
+
+def test_a_plugin_turned_on_in_the_window_is_on(client, keychain):
+    _plugin("allowed-one")
+    r = client.post("/api/plugins/allowed-one", json={"allowed": True}, headers=window_headers())
+    assert r.status_code == 200, r.text
+    assert _plugin_state("allowed-one") == "on"
+    assert _stored()["plugins"]["allowed-one"]["seal"]
+
+
+def test_a_plugin_mark_does_not_carry_over_to_another_plugin(client, keychain):
+    _plugin("allowed-one")
+    other = _plugin("other-one")
+    client.post("/api/plugins/allowed-one", json={"allowed": True}, headers=window_headers())
+    stored = _stored()["plugins"]
+    _hand_edit(plugins={**stored, "other-one": {"allowed": True, "hash": other["hash"], "seal": stored["allowed-one"]["seal"]}})
+    assert _plugin_state("allowed-one") == "on"
+    assert _plugin_state("other-one") == "off"
