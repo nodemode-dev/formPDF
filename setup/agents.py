@@ -38,7 +38,7 @@ def dock_strangers() -> list:
 
 
 LOOKUP = ROOT / "backend" / "app" / "services" / "agent_lookup.py"
-LOOKUP_HASHES = {"1.0.0": "252ea9bb9419d4990f174f91914f09800497bc69e98f849f5643bbf4217cc3f3", "1.0.1": "62667f9b68b7d101e1896ce617240424e33b7e498c560bc79d45f0ab26c77d51", "1.0.2": "5c3901a79154349c34a2b318ea4ee3461af654a7210cb94652642d7ca0b40c2d"}
+LOOKUP_HASHES = {"1.0.0": "252ea9bb9419d4990f174f91914f09800497bc69e98f849f5643bbf4217cc3f3", "1.0.1": "62667f9b68b7d101e1896ce617240424e33b7e498c560bc79d45f0ab26c77d51", "1.0.2": "ca151079ab3a7b0ce1ba270d72cdf7be695b20da3d83bd6f6e4c7ecbbcbb27ea"}
 
 
 def lookup_problems() -> list:

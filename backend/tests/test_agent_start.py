@@ -51,17 +51,47 @@ def test_a_shim_naming_a_script_outside_its_folder_is_not_followed(tmp_path):
     assert agent_lookup.start_argv([str(shim), "--version"], ENV, "win32") == ["cmd.exe", "/c", str(shim), "--version"]
 
 
-@pytest.mark.parametrize("word", ["two\nlines", "tab\there", "nul\x00", "bell\x07", "del\x7f", "100%", "%PATH%", 'say "hi"', "a&b", "a|b", "a>b", "a<b", "a^b", "(a)", "a!b"])
+@pytest.mark.parametrize("word", ["two\nlines", "tab\there", "nul\x00", "bell\x07", "esc\x1b", "del\x7f", "100%", "%PATH%", 'say "hi"', '"',
+                                  "a&b", "a|b", "a>b", "a<b", "a^b", "(a)", "a!b", "a & b", "x | y", "one > two", "(and dialogs)", "wow! yes", "50 %"])
 def test_the_command_interpreter_gets_only_words_it_reads_as_text(tmp_path, word):
     bat = tmp_path / "claude.bat"
     with pytest.raises(agent_lookup.Refused):
         agent_lookup.start_argv([str(bat), "-p", word], ENV, "win32")
 
 
-def test_special_characters_inside_a_quoted_word_reach_the_program(tmp_path):
+def test_a_refusal_points_to_standard_input_or_a_file(tmp_path):
     bat = tmp_path / "claude.bat"
-    got = agent_lookup.start_argv([str(bat), "--append-system-prompt", "tabs, panels (and dialogs) & more", ""], ENV, "win32")
-    assert got == ["cmd.exe", "/c", str(bat), "--append-system-prompt", "tabs, panels (and dialogs) & more", ""]
+    with pytest.raises(agent_lookup.Refused, match="standard input or a file"):
+        agent_lookup.start_argv([str(bat), "--append-system-prompt", "tabs, panels (and dialogs) & more"], ENV, "win32")
+
+
+def test_plain_words_with_spaces_reach_the_command_interpreter_unchanged(tmp_path):
+    bat = tmp_path / "claude.bat"
+    got = agent_lookup.start_argv([str(bat), "--append-system-prompt", "tabs, panels and dialogs: more.", ""], ENV, "win32")
+    assert got == ["cmd.exe", "/c", str(bat), "--append-system-prompt", "tabs, panels and dialogs: more.", ""]
+
+
+def test_a_cmd_that_is_not_an_npm_shim_goes_through_the_strict_command_interpreter(tmp_path):
+    cmd = tmp_path / "claude.cmd"
+    cmd.write_text("@echo off\r\nreal.exe %*\r\n", encoding="utf-8")
+    assert agent_lookup.start_argv([str(cmd), "--version"], ENV, "win32") == ["cmd.exe", "/c", str(cmd), "--version"]
+    with pytest.raises(agent_lookup.Refused):
+        agent_lookup.start_argv([str(cmd), "-p", "a (b)"], ENV, "win32")
+
+
+def test_an_npm_shim_naming_an_exe_runs_it_directly(tmp_path):
+    shim = _shim(tmp_path, "bin\\claude.exe", node=False)
+    got = agent_lookup.start_argv([str(shim), "-p", "a & b (100%)"], ENV, "win32")
+    assert got == [str(shim.parent.resolve() / "bin" / "claude.exe"), "-p", "a & b (100%)"]
+
+
+def test_an_npm_shim_without_node_falls_back_to_the_strict_command_interpreter(tmp_path):
+    shim = _shim(tmp_path, "cli.js", node=False)
+    (tmp_path / "empty").mkdir()
+    env = ENV | {"PATH": str(tmp_path / "empty")}
+    assert agent_lookup.start_argv([str(shim), "--version"], env, "win32") == ["cmd.exe", "/c", str(shim), "--version"]
+    with pytest.raises(agent_lookup.Refused):
+        agent_lookup.start_argv([str(shim), "-p", "a & b"], env, "win32")
 
 
 def test_a_program_that_is_not_a_script_starts_directly_on_windows(tmp_path):

@@ -46,7 +46,7 @@ MARK = "__FORM_AGENT_LOOKUP__"
 HOW = {"setting": "your setting", "override": "the development override", "path": "the engine's PATH", "folder": "a known install folder", "shell": "your shell's PATH"}
 RETRY_SECONDS = 60.0
 CONTROL = re.compile(r"[\x00-\x1f\x7f]")
-CMD_SPECIAL = frozenset("&|<>^()!")
+CMD_SPECIAL = frozenset('&|<>^()!%"')
 SHIM = re.compile(r'"%(?:~dp0|dp0%)\\([^"%\r\n]+)"\s+%\*')
 SCRIPTS = (".js", ".mjs", ".cjs")
 
@@ -396,14 +396,13 @@ def shim_target(path: str | os.PathLike, env: dict | None = None) -> list[str] |
 
 
 def cmd_words(words: list[str]) -> list[str]:
-    """The words for cmd.exe /c, refused when the command interpreter would read any of them as more than text: control
-    characters, percent signs and double quotes always, and its special characters in a word that is not quoted."""
+    """The words for cmd.exe /c, refused when any holds a character the command interpreter or a batch file's %* can read
+    as more than text (& | < > ^ ( ) ! % " or a control character), quoted or not."""
     for word in words:
-        if CONTROL.search(word) or "%" in word or '"' in word:
-            raise Refused(f"This cannot be passed to the Windows command interpreter: {word[:80]!r}")
-        quoted = not word or " " in word or "\t" in word
-        if not quoted and any(ch in CMD_SPECIAL for ch in word):
-            raise Refused(f"This cannot be passed to the Windows command interpreter: {word[:80]!r}")
+        if CONTROL.search(word) or any(ch in CMD_SPECIAL for ch in word):
+            raise Refused(f"This cannot be passed to the Windows command interpreter, which reads & | < > ^ ( ) ! % \" and control "
+                          f"characters as commands even inside quotes: {word[:80]!r}. Pass long text through standard input or a file "
+                          f"if the program supports it, or point the setting at the program itself rather than a .cmd or .bat.")
     return words
 
 
