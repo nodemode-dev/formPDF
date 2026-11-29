@@ -63,6 +63,18 @@ def effective(stored: dict) -> dict:
     return {**out, "seal": "broken", "sealBroken": True}
 
 
+def vouch(text: str) -> str | None:
+    key = _load(True)
+    return hmac.new(key, text.encode("utf-8"), hashlib.sha256).hexdigest() if key is not None else None
+
+
+def vouched(text: str, mark) -> bool:
+    key = _load(False)
+    if not _CACHE["available"]:
+        return True
+    return key is not None and isinstance(mark, str) and hmac.compare_digest(mark, hmac.new(key, text.encode("utf-8"), hashlib.sha256).hexdigest())
+
+
 def sign(merged: dict) -> dict:
     key = _load(True)
     if key is None:

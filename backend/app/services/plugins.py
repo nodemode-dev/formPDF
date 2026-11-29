@@ -6,7 +6,7 @@ import sys
 import traceback
 from pathlib import Path
 
-from app.core import config
+from app.core import config, seal
 from app.services.pdf import actions
 
 STATE: dict[str, dict] = {}
@@ -43,6 +43,10 @@ def _hash(folder: Path, m: dict) -> str:
     return h.hexdigest()
 
 
+def _consent(pid: str, digest: str) -> str:
+    return f"plugin:{pid}:{digest}"
+
+
 def _consents() -> dict:
     got = config.read_settings().get("plugins")
     return got if isinstance(got, dict) else {}
@@ -58,7 +62,7 @@ def discover() -> list[dict]:
             continue
         digest = _hash(folder, m)
         c = consents.get(pid) or {}
-        state = "on" if c.get("allowed") and c.get("hash") == digest else "changed" if c.get("hash") and c.get("hash") != digest else "off" if c.get("hash") else "new"
+        state = "on" if c.get("allowed") and c.get("hash") == digest and seal.vouched(_consent(pid, digest), c.get("seal")) else "changed" if c.get("hash") and c.get("hash") != digest else "off" if c.get("hash") else "new"
         loaded = STATE.get(pid, {})
         out.append({"id": pid, "name": str(m.get("name") or pid)[:80], "version": str(m.get("version") or "")[:20], "description": str(m.get("description") or "")[:400],
                     "author": str(m.get("author") or "")[:80], "engine": bool(_file(folder, m.get("engine"))), "window": bool(_file(folder, m.get("window"))),
@@ -116,7 +120,8 @@ def allow(pid: str, allowed: bool) -> dict:
     if item is None:
         raise ValueError(f"There is no plug-in {pid} in {plugins_dir()}")
     consents = _consents()
-    consents[pid] = {"allowed": bool(allowed), "hash": item["hash"]}
+    mark = seal.vouch(_consent(pid, item["hash"])) if allowed else None
+    consents = {**consents, pid: {"allowed": bool(allowed), "hash": item["hash"], **({"seal": mark} if mark else {})}}
     config.write_settings({"plugins": consents})
     if allowed:
         load(pid)
