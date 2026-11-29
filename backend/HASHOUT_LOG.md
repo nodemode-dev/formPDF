@@ -919,3 +919,16 @@ kind: change · logged: v0.66.0 · 2026-11-20
 Entry 134's wave made every sentence in the window that lists the agent programs name Claude Code, Codex, Cursor and Antigravity. Three lines printed in a terminal still named three: the `agents install|sync` line of `./formpdf help` and of its twin `formpdf.bat help`, and the second of the next steps `./formpdf agents install` prints ("Open Claude Code, Codex or Cursor in ..."). They now name the four, in that order. The install already sets up Antigravity for the user (`install_antigravity_user`), and Antigravity reads that user file wherever it is opened, so the next step is true as written. The `agents` usage text already named Antigravity ("and Antigravity for this user") and was left.
 
 Ran: `bash -n formpdf`; `./formpdf help` shows the new line; `formpdf.bat` by reading (the `^|` escape kept); `python -m py_compile setup/agents.py`; `setup/agents.py install` in a scratch copy of the tree with a scratch home and caller folder printed the new step 2.
+
+## 137. The family's finder is 1.1.0, copied whole from FormVis · after _v0.66.0, unreleased, logged 2026-11-29 (services/agent_lookup.py; routers/agentdock.py _agent; setup/agents.py LOOKUP_HASHES; tests/test_agent_start.py; tests/test_agent_lookup_windows.py new; docs/AGENT_LOOKUP.md new)
+
+kind: fix · logged: unreleased · 2026-11-29
+
+The family's copies of `agent_lookup.py` had drifted into several different 1.0.2 files; formpdf's carried its own Windows hardening (`Refused`, `cmd_words`, a single npm shim pattern). 1.1.0 is the one canonical file, taken byte for byte from FormVis (SHA-256 `313fcd40541199c920314516026a0b225aeb4915e9a5dc26bf51d1ba05f1da8e`) and recorded in `LOOKUP_HASHES` beside the earlier versions.
+
+- A `.cmd` or `.bat` is recognised as Windows opens it (any letter case, trailing dots or spaces, a `::$DATA` stream name). npm, pnpm and bun shims start their runner and script, or the `.exe` they name, with the words as an argv list.
+- Anything else that still needs `cmd.exe /c` goes through `cmd_safe`: any word, the program path included, with `& | < > ^ ( ) ! % "` or a control character is refused, and a program path with a space may not hold `@` or be followed by a word with a space or an empty word.
+- The refusal is now `CommandLineRefused` (still an `OSError`). `_agent` in routers/agentdock.py catches it in place of `Refused` and answers 400 with its message; nothing else in formpdf named the old class or `cmd_words`. `claude_code.wrap` already called `start_argv` alone, so no wrapper was left to remove.
+- Two tests in tests/test_agent_start.py were dropped because they held 1.0.2's own shim rules: a shim naming a script with `..` (1.1.0 follows any script the shim's line names that exists) and an npm `_prog` line naming an `.exe` (1.1.0 follows only the `"%dp0%\x.exe" %*` form). tests/test_agent_lookup_windows.py is FormVis's test for 1.1.0, unchanged, and a new test holds the dock's 400.
+
+Ran: `shasum -a 256` on the copy; tests/test_agent_start.py, tests/test_agent_lookup_windows.py and tests/test_agent_manifest.py on macOS. Not run: Windows itself.
