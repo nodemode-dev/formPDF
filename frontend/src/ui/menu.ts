@@ -10,6 +10,7 @@ const menuCap = (top: number): number => Math.max(0, Math.min(Math.floor(window.
 
 export class PopupMenu {
   readonly panel: HTMLElement;
+  private readonly list: HTMLElement;
   private rows: Array<{ id: string; node: HTMLButtonElement }> = [];
   private subs: Array<{ sub: SubMenu; node: HTMLButtonElement; menu: PopupMenu }> = [];
   private seps: HTMLElement[] = [];
@@ -20,10 +21,11 @@ export class PopupMenu {
   onClose: (() => void) | null = null;
 
   constructor(private readonly commands: Commands, private readonly parent: PopupMenu | null = null, standalone = false) {
-    this.panel = el('<div class="fs-menu" role="menu" hidden></div>');
+    this.panel = el('<div class="fs-menu" role="menu" hidden><div class="fs-menu-list" role="none"></div><div class="fs-menu-more" aria-hidden="true"><svg viewBox="0 0 12 8"><path d="M1.5 1.5 6 6l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>');
+    this.list = q(this.panel, '.fs-menu-list');
     document.getElementById('overlay-root')?.appendChild(this.panel);
     this.panel.addEventListener('contextmenu', (e) => e.preventDefault());
-    this.panel.addEventListener('scroll', () => { if (this.panel.scrollTop !== this.subTop) this.closeSub(); }, { passive: true });
+    this.list.addEventListener('scroll', () => { if (this.list.scrollTop !== this.subTop) this.closeSub(); this.showMore(); }, { passive: true });
     if (standalone) document.addEventListener('pointerdown', (e) => { if (this.isOpen && !this.contains(e.target as Node)) this.close(); }, true);
   }
 
@@ -37,13 +39,13 @@ export class PopupMenu {
     this.key = key;
     this.closeSub();
     for (const s of this.subs) s.menu.panel.remove();
-    this.panel.textContent = '';
+    this.list.textContent = '';
     this.rows = [];
     this.subs = [];
     this.seps = [];
     this.panel.classList.toggle('has-checks', items.some((i) => typeof i === 'string' && i !== '-' && !!this.commands.get(i)?.checked));
     for (const item of items) {
-      if (item === '-') { const s = el('<div class="fs-menu-sep"></div>'); this.seps.push(s); this.panel.appendChild(s); continue; }
+      if (item === '-') { const s = el('<div class="fs-menu-sep"></div>'); this.seps.push(s); this.list.appendChild(s); continue; }
       if (isSub(item)) {
         const node = el<HTMLButtonElement>(`<button class="fs-menu-item fs-menu-sub" role="menuitem" aria-haspopup="menu" type="button"><span class="fs-menu-check"></span><span class="fs-menu-label"></span><span class="fs-menu-keys">${icon('chevronRight', 12)}</span></button>`);
         setText(q(node, '.fs-menu-label'), item.label);
@@ -52,7 +54,7 @@ export class PopupMenu {
         node.addEventListener('pointerenter', () => this.showSub(menu, node));
         node.addEventListener('click', () => this.showSub(menu, node));
         this.subs.push({ sub: item, node, menu });
-        this.panel.appendChild(node);
+        this.list.appendChild(node);
         continue;
       }
       const cmd = this.commands.get(item);
@@ -62,8 +64,9 @@ export class PopupMenu {
       node.addEventListener('pointerenter', () => this.closeSub());
       node.addEventListener('click', () => { this.root().close(); this.commands.run(item); });
       this.rows.push({ id: item, node });
-      this.panel.appendChild(node);
+      this.list.appendChild(node);
     }
+    if (this.isOpen) this.showMore();
   }
 
   private root(): PopupMenu { let m: PopupMenu = this; while (m.parent) m = m.parent; return m; }
@@ -72,7 +75,7 @@ export class PopupMenu {
     if (this.openSub === menu && menu.isOpen) return;
     this.closeSub();
     this.openSub = menu;
-    this.subTop = this.panel.scrollTop;
+    this.subTop = this.list.scrollTop;
     setClass(row, 'is-open', true);
     menu.onClose = () => setClass(row, 'is-open', false);
     const r = row.getBoundingClientRect();
@@ -89,7 +92,7 @@ export class PopupMenu {
     this.refresh();
     this.panel.style.visibility = 'hidden';
     this.panel.hidden = false;
-    this.panel.scrollTop = 0;
+    this.list.scrollTop = 0;
     const w = this.panel.offsetWidth, h = this.panel.offsetHeight;
     const fitsRight = x + w <= window.innerWidth - 4, fitsBelow = y + h <= window.innerHeight - 4;
     const left = Math.max(4, Math.min(fitsRight ? x : x - w, window.innerWidth - w - 4));
@@ -105,11 +108,12 @@ export class PopupMenu {
     this.panel.style.visibility = 'hidden';
     this.panel.hidden = false;
     this.panel.style.maxHeight = `${menuCap(y)}px`;
-    this.panel.scrollTop = 0;
+    this.list.scrollTop = 0;
     const w = this.panel.offsetWidth;
     const left = Math.max(MENU_PAD, Math.min(x, window.innerWidth - w - MENU_PAD));
     this.panel.style.left = `${Math.round(left)}px`;
     this.panel.style.top = `${Math.round(y)}px`;
+    this.showMore(true);
     this.panel.style.visibility = '';
   }
 
@@ -119,14 +123,23 @@ export class PopupMenu {
     this.panel.hidden = false;
     const floor = this.root().floor, pad = MENU_PAD;
     this.panel.style.maxHeight = floor === null ? '' : `${menuCap(floor)}px`;
-    this.panel.scrollTop = 0;
+    this.list.scrollTop = 0;
     const w = this.panel.offsetWidth, h = this.panel.offsetHeight;
     const right = row.right - 2, left = row.left - w + 2;
     const x = right + w <= window.innerWidth - pad ? right : Math.max(pad, left);
     const y = Math.max(floor ?? pad, Math.min(row.top - pad, window.innerHeight - h - pad));
     this.panel.style.left = `${Math.round(x)}px`;
     this.panel.style.top = `${Math.round(y)}px`;
+    this.showMore(true);
     this.panel.style.visibility = '';
+  }
+
+  private showMore(instant = false): void {
+    const l = this.list;
+    const more = this.root().floor !== null && !this.panel.hidden && l.scrollHeight - l.clientHeight - l.scrollTop > 1;
+    if (instant) setClass(this.panel, 'no-fade', true);
+    setClass(this.panel, 'has-more', more);
+    if (instant) { void getComputedStyle(this.panel.lastElementChild ?? this.panel).opacity; setClass(this.panel, 'no-fade', false); }
   }
 
   private refresh(): void {

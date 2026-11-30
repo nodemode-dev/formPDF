@@ -1,5 +1,14 @@
-.fs-menu { position: fixed; min-width: 232px; max-height: calc(100vh - 8px); padding: 6px; overflow-y: auto; overscroll-behavior: contain; border-radius: var(--radius-xl); }
+.fs-menu { position: fixed; min-width: 232px; max-height: calc(100vh - 8px); padding: 6px; border-radius: var(--radius-xl); }
 .fs-menu[hidden] { display: none; }
+@property --menu-more { syntax: '<number>'; inherits: false; initial-value: 0; }
+.fs-menu:not([hidden]) { display: flex; flex-direction: column; overflow: hidden; }
+.fs-menu-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; --menu-more: 0; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - min(88px, 40%)), rgb(0 0 0 / calc(1 - var(--menu-more))) calc(100% - min(22px, 10%))); mask-image: linear-gradient(to bottom, #000 calc(100% - min(88px, 40%)), rgb(0 0 0 / calc(1 - var(--menu-more))) calc(100% - min(22px, 10%))); transition: --menu-more 160ms ease-out; }
+.fs-menu-more { position: absolute; left: 50%; bottom: 6px; width: 56px; height: 12px; margin-left: -28px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--glass-border); border-radius: 999px; background: var(--glass-bg); color: var(--text-secondary); pointer-events: none; opacity: 0; transition: opacity 160ms ease-out; }
+.fs-menu-more svg { width: 12px; height: 8px; }
+.fs-menu.has-more > .fs-menu-list { --menu-more: 1; scroll-padding-block-end: min(88px, 40%); transition-duration: 490ms; }
+.fs-menu.has-more > .fs-menu-more { opacity: 1; transition-duration: 490ms; }
+.fs-menu.no-fade > .fs-menu-list, .fs-menu.no-fade > .fs-menu-more { transition: none; }
+@media (prefers-reduced-motion: reduce) { .fs-menu-list, .fs-menu-more { transition: none; } }
 .fs-menu-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px; width: 100%; height: 30px; padding: 0 10px 0 12px; border: 0; border-radius: 7px; background: transparent; color: var(--text-primary); font: inherit; font-size: var(--fs-14); text-align: left; cursor: default; }
 .fs-menu.has-checks .fs-menu-item { grid-template-columns: 16px minmax(0, 1fr) auto; column-gap: 8px; padding-left: 8px; }
 .fs-menu-item:hover:not(:disabled), .fs-menu-item.is-focus:not(:disabled), .fs-menu-sub.is-open:not(:disabled) { background: color-mix(in srgb, var(--text-primary) 10%, transparent); color: var(--text-primary); }

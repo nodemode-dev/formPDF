@@ -993,3 +993,28 @@ Removed from `openBeside` and `MenuBar.open`:
     const y = Math.max(pad, Math.min(row.top - pad, window.innerHeight - h - pad));
     m.menu.openAt(b.left, b.bottom + 4);
 ```
+
+## 140. A cut-off menu shows a fade and a small pill while rows remain below · _v0.67.0, logged 2026-11-30 (ui/menu.ts PopupMenu.list, constructor, setItems, showSub, openAt, openUnder, openBeside, showMore; styles/dialogs.css .fs-menu, .fs-menu-list, .fs-menu-more)
+
+kind: feat · logged: v0.67.0 · 2026-11-30
+
+FORM-MENU-OVERLAP-FIX 1.2.0, section 3a and rule 8. The menu card is see-through glass, so a gradient painted over the rows would show as a band, and a mask on the card would fade its glass, border and shadow too. The card (`.fs-menu`) therefore no longer scrolls: it is a flex column holding `.fs-menu-list`, which scrolls and carries the mask, and `.fs-menu-more`, the pill (56 by 12, 6 pixels above the bottom, glass border and background, a 1.5 stroke `currentColor` chevron, `pointer-events: none`). Every place that wrote rows to the panel or read its `scrollTop` now uses the list; the inline `max-height` stays on the card. Nothing outside `menu.ts` reads the panel's children or `scrollTop` (the workbench only adds a class to it).
+
+`showMore` sets `has-more` on the card while the list has more than a pixel left below. It runs on the list's `scroll`, after `setItems` when rows change on an open menu, and at the end of `openUnder` and `openBeside` with `instant`, which sets `no-fade`, flushes style and removes it, so the hint is in place on the first painted frame and never fades in on opening. `--menu-more` is a registered `@property` so the mask animates: 160 ms out (the base rule) and 490 ms back in (the `has-more` rule), none under reduced motion. `scroll-padding-block-end` on the list while the hint shows keeps a row scrolled into view out of the fade. No new z-index: the pill is positioned after the list in the card and paints above it.
+
+Removed from `PopupMenu` and `.fs-menu`:
+
+```ts
+    this.panel = el('<div class="fs-menu" role="menu" hidden></div>');
+    this.panel.addEventListener('scroll', () => { if (this.panel.scrollTop !== this.subTop) this.closeSub(); }, { passive: true });
+    this.panel.textContent = '';
+      if (item === '-') { const s = el('<div class="fs-menu-sep"></div>'); this.seps.push(s); this.panel.appendChild(s); continue; }
+        this.panel.appendChild(node);
+      this.panel.appendChild(node);
+    this.subTop = this.panel.scrollTop;
+    this.panel.scrollTop = 0;
+```
+
+```css
+.fs-menu { position: fixed; min-width: 232px; max-height: calc(100vh - 8px); padding: 6px; overflow-y: auto; overscroll-behavior: contain; border-radius: var(--radius-xl); }
+```
