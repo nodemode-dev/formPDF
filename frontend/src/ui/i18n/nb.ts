@@ -2414,5 +2414,10 @@ export const nb: Record<string, string> = {
 "View PDF": "Vis PDF",
 "View only": "Bare visning",
 "View only: hide the editing tools": "Bare visning: skjul redigeringsverktøyene",
-"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "Visning. Marker tekst for å kopiere den, Ctrl eller Cmd+F for å søke. Rediger viser verktøyene igjen."
+"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "Visning. Marker tekst for å kopiere den, Ctrl eller Cmd+F for å søke. Rediger viser verktøyene igjen.",
+"About": "Om",
+"Third-Party Notices": "Merknader fra tredjeparter",
+"The full licence texts of the open source software inside formpdf.": "De fullstendige lisenstekstene for programvaren med åpen kildekode i formpdf.",
+"Show the notices": "Vis merknadene",
+"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "Merknadene kunne ikke lastes inn. THIRD-PARTY-NOTICES.txt ved siden av appen inneholder den samme teksten."
 };

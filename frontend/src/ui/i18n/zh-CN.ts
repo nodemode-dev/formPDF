@@ -2414,5 +2414,10 @@ export const zhCN: Record<string, string> = {
 "View PDF": "查看 PDF",
 "View only": "仅查看",
 "View only: hide the editing tools": "仅查看：隐藏编辑工具",
-"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "正在查看。选择文本即可复制，按 Ctrl 或 Cmd+F 查找。点击“编辑”可重新显示工具。"
+"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "正在查看。选择文本即可复制，按 Ctrl 或 Cmd+F 查找。点击“编辑”可重新显示工具。",
+"About": "关于",
+"Third-Party Notices": "第三方声明",
+"The full licence texts of the open source software inside formpdf.": "formpdf 所含开源软件的完整许可证文本。",
+"Show the notices": "显示声明",
+"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "无法加载声明。应用旁边的 THIRD-PARTY-NOTICES.txt 包含相同的文本。"
 };

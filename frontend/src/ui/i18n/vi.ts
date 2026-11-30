@@ -2414,5 +2414,10 @@ export const vi: Record<string, string> = {
 "View PDF": "Xem PDF",
 "View only": "Chỉ xem",
 "View only: hide the editing tools": "Chỉ xem: ẩn các công cụ chỉnh sửa",
-"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "Đang xem. Chọn văn bản để sao chép, nhấn Ctrl hoặc Cmd+F để tìm. Chỉnh sửa sẽ hiện lại các công cụ."
+"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "Đang xem. Chọn văn bản để sao chép, nhấn Ctrl hoặc Cmd+F để tìm. Chỉnh sửa sẽ hiện lại các công cụ.",
+"About": "Giới thiệu",
+"Third-Party Notices": "Thông báo của bên thứ ba",
+"The full licence texts of the open source software inside formpdf.": "Toàn văn giấy phép của phần mềm nguồn mở có trong formpdf.",
+"Show the notices": "Hiện thông báo",
+"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "Không tải được thông báo. THIRD-PARTY-NOTICES.txt bên cạnh ứng dụng có cùng nội dung."
 };

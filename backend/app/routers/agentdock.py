@@ -68,7 +68,7 @@ def _agent(fn, *args, **kw):
         return fn(*args, **kw)
     except AgentError as e:
         raise HTTPException(e.status, str(e)) from None
-    except agent_lookup.Refused as e:
+    except agent_lookup.CommandLineRefused as e:
         raise HTTPException(400, str(e)) from None
 
 

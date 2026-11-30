@@ -2414,5 +2414,10 @@ export const ru: Record<string, string> = {
 "View PDF": "Просмотр PDF",
 "View only": "Только просмотр",
 "View only: hide the editing tools": "Только просмотр: скрыть инструменты редактирования",
-"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "Режим просмотра. Выделите текст, чтобы скопировать его, Ctrl или Cmd+F для поиска. Правка снова показывает инструменты."
+"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "Режим просмотра. Выделите текст, чтобы скопировать его, Ctrl или Cmd+F для поиска. Правка снова показывает инструменты.",
+"About": "О программе",
+"Third-Party Notices": "Уведомления третьих сторон",
+"The full licence texts of the open source software inside formpdf.": "Полные тексты лицензий программ с открытым исходным кодом, входящих в formpdf.",
+"Show the notices": "Показать уведомления",
+"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "Не удалось загрузить уведомления. Тот же текст содержится в файле THIRD-PARTY-NOTICES.txt рядом с приложением."
 };

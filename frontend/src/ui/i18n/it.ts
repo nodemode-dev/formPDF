@@ -2414,5 +2414,10 @@ export const it: Record<string, string> = {
 "View PDF": "Visualizza PDF",
 "View only": "Sola visualizzazione",
 "View only: hide the editing tools": "Sola visualizzazione: nascondi gli strumenti di modifica",
-"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "Visualizzazione. Seleziona il testo per copiarlo, Ctrl o Cmd+F per cercare. Modifica mostra di nuovo gli strumenti."
+"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "Visualizzazione. Seleziona il testo per copiarlo, Ctrl o Cmd+F per cercare. Modifica mostra di nuovo gli strumenti.",
+"About": "Informazioni",
+"Third-Party Notices": "Avvisi di terze parti",
+"The full licence texts of the open source software inside formpdf.": "I testi completi delle licenze del software open source incluso in formpdf.",
+"Show the notices": "Mostra gli avvisi",
+"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "Impossibile caricare gli avvisi. THIRD-PARTY-NOTICES.txt, accanto all’app, contiene lo stesso testo."
 };

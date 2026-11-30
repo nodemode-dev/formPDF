@@ -9,6 +9,7 @@ from app.services import ai, office
 from app.services.pdf import fontkit, ocr, spell
 
 router = APIRouter()
+NOTICES_CAP = 16 * 1024 * 1024
 NETWORK = [
     {"id": "engine", "name": "The engine and this window", "state": "local", "note": "They talk only on this computer, at 127.0.0.1. PDFs never leave it."},
     {"id": "updates", "name": "Update check (desktop app)", "state": "off", "note": "This build has no update key, so it never checks. When one is set, formpdf asks before checking."},
@@ -46,6 +47,20 @@ def font_file(name: str):
     if name not in allowed:
         raise HTTPException(404, "No such font")
     return FileResponse(allowed[name], media_type="font/ttf", headers={"Cache-Control": "public, max-age=31536000, immutable"})
+
+
+@router.get("/notices")
+def notices():
+    from fastapi.responses import PlainTextResponse
+
+    try:
+        with open(config.notices_path(), encoding="utf-8") as handle:
+            text = handle.read(NOTICES_CAP + 1)
+    except OSError:
+        raise HTTPException(404, "The third-party notices are not in this build") from None
+    if len(text) > NOTICES_CAP:
+        raise HTTPException(500, "The third-party notices file is larger than expected")
+    return PlainTextResponse(text)
 
 
 @router.get("/capabilities")

@@ -1,0 +1,6 @@
+Upstream licence files for this package, fetched from its source repository.
+Repository: https://github.com/google/flatbuffers
+Ref: v25.12.19
+Ref source: release tag v25.12.19 (PyPI names https://github.com/google/flatbuffers as Source)
+Files:
+  LICENSE: https://github.com/google/flatbuffers/blob/v25.12.19/LICENSE

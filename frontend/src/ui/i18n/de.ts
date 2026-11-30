@@ -2414,5 +2414,10 @@ export const de: Record<string, string> = {
 "View PDF": "PDF ansehen",
 "View only": "Nur ansehen",
 "View only: hide the editing tools": "Nur ansehen: Bearbeitungswerkzeuge ausblenden",
-"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "Ansichtsmodus. Markieren Sie Text, um ihn zu kopieren; mit Ctrl oder Cmd+F suchen Sie. Bearbeiten blendet die Werkzeuge wieder ein."
+"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "Ansichtsmodus. Markieren Sie Text, um ihn zu kopieren; mit Ctrl oder Cmd+F suchen Sie. Bearbeiten blendet die Werkzeuge wieder ein.",
+"About": "Über",
+"Third-Party Notices": "Hinweise zu Drittanbietern",
+"The full licence texts of the open source software inside formpdf.": "Die vollständigen Lizenztexte der in formpdf enthaltenen Open-Source-Software.",
+"Show the notices": "Hinweise anzeigen",
+"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "Die Hinweise konnten nicht geladen werden. THIRD-PARTY-NOTICES.txt neben der App enthält denselben Text."
 };

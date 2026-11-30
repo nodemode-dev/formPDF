@@ -2414,5 +2414,10 @@ export const cs: Record<string, string> = {
 "View PDF": "Zobrazit PDF",
 "View only": "Pouze zobrazení",
 "View only: hide the editing tools": "Pouze zobrazení: skrýt nástroje pro úpravy",
-"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "Prohlížení. Vyberte text a zkopírujte jej, hledat můžete pomocí Ctrl nebo Cmd+F. Úpravy znovu zobrazí nástroje."
+"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "Prohlížení. Vyberte text a zkopírujte jej, hledat můžete pomocí Ctrl nebo Cmd+F. Úpravy znovu zobrazí nástroje.",
+"About": "O aplikaci",
+"Third-Party Notices": "Oznámení třetích stran",
+"The full licence texts of the open source software inside formpdf.": "Úplné texty licencí softwaru s otevřeným zdrojovým kódem, který formpdf obsahuje.",
+"Show the notices": "Zobrazit oznámení",
+"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "Oznámení se nepodařilo načíst. Stejný text obsahuje soubor THIRD-PARTY-NOTICES.txt vedle aplikace."
 };

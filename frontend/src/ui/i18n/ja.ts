@@ -2414,5 +2414,10 @@ export const ja: Record<string, string> = {
 "View PDF": "PDF を表示",
 "View only": "表示のみ",
 "View only: hide the editing tools": "表示のみ: 編集ツールを非表示にします",
-"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "表示中です。テキストを選択するとコピーでき、Ctrl または Cmd+F で検索できます。「編集」を押すとツールが再表示されます。"
+"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "表示中です。テキストを選択するとコピーでき、Ctrl または Cmd+F で検索できます。「編集」を押すとツールが再表示されます。",
+"About": "このアプリについて",
+"Third-Party Notices": "サードパーティの通知",
+"The full licence texts of the open source software inside formpdf.": "formpdf に含まれるオープンソースソフトウェアのライセンス全文です。",
+"Show the notices": "通知を表示",
+"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "通知を読み込めませんでした。アプリの横にある THIRD-PARTY-NOTICES.txt に同じ内容があります。"
 };

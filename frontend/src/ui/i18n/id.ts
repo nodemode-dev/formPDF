@@ -2414,5 +2414,10 @@ export const id: Record<string, string> = {
 "View PDF": "Lihat PDF",
 "View only": "Hanya lihat",
 "View only: hide the editing tools": "Hanya lihat: sembunyikan alat pengeditan",
-"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "Mode lihat. Pilih teks untuk menyalinnya, Ctrl atau Cmd+F untuk mencari. Edit menampilkan alat lagi."
+"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "Mode lihat. Pilih teks untuk menyalinnya, Ctrl atau Cmd+F untuk mencari. Edit menampilkan alat lagi.",
+"About": "Tentang",
+"Third-Party Notices": "Pemberitahuan pihak ketiga",
+"The full licence texts of the open source software inside formpdf.": "Teks lisensi lengkap perangkat lunak sumber terbuka di dalam formpdf.",
+"Show the notices": "Tampilkan pemberitahuan",
+"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "Pemberitahuan tidak dapat dimuat. THIRD-PARTY-NOTICES.txt di samping aplikasi berisi teks yang sama."
 };

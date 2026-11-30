@@ -971,3 +971,8 @@ Backend entry 137 seals the Claude Code folder and first message and, once, puts
 
 Seen: the built window against an engine with a stand-in keyring and a settings file of the earlier shape showed the note, the engine then held no note, and a reload showed none. `npm run build` passes; window smoke 3 passed.
 
+## 138. Preferences > About shows the third-party notices · after _v0.66.0, unreleased, logged 2026-11-29 (ui/app-dialogs.ts RAIL_ICONS, noticesGroup; ui/icons.ts pfAbout; styles/app-dialogs.css .fs-prefs-notices; ui/i18n/*.ts)
+
+kind: feat · logged: unreleased · 2026-11-29
+
+Preferences has an About section with one group, Third-Party Notices: a line saying what it is and a closed "Show the notices" disclosure. Opening it the first time fetches GET /api/notices with the window key and puts the text in a scrolling monospace block (`data-no-i18n`, so the page translator never walks the licence texts). A failed fetch says so and names THIRD-PARTY-NOTICES.txt beside the app, and the next opening tries again. Nothing is fetched until the disclosure is opened, and the block is filled in place, never rebuilt. The five new English strings are in every language table; `setup/i18n.py parity` is unchanged at 104 missing per language.

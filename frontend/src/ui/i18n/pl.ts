@@ -2414,5 +2414,10 @@ export const pl: Record<string, string> = {
 "View PDF": "Wyświetl PDF",
 "View only": "Tylko podgląd",
 "View only: hide the editing tools": "Tylko podgląd: ukryj narzędzia edycji",
-"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "Podgląd. Zaznacz tekst, aby go skopiować, a Ctrl lub Cmd+F, aby wyszukać. Edycja ponownie pokazuje narzędzia."
+"Viewing. Select text to copy it, Ctrl or Cmd+F to find. Edit shows the tools again.": "Podgląd. Zaznacz tekst, aby go skopiować, a Ctrl lub Cmd+F, aby wyszukać. Edycja ponownie pokazuje narzędzia.",
+"About": "Informacje",
+"Third-Party Notices": "Informacje o oprogramowaniu innych firm",
+"The full licence texts of the open source software inside formpdf.": "Pełne teksty licencji oprogramowania open source zawartego w formpdf.",
+"Show the notices": "Pokaż informacje",
+"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "Nie udało się wczytać informacji. Ten sam tekst zawiera plik THIRD-PARTY-NOTICES.txt obok aplikacji."
 };
