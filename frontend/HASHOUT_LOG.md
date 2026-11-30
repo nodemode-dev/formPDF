@@ -976,3 +976,59 @@ Seen: the built window against an engine with a stand-in keyring and a settings 
 kind: feat · logged: unreleased · 2026-11-29
 
 Preferences has an About section with one group, Third-Party Notices: a line saying what it is and a closed "Show the notices" disclosure. Opening it the first time fetches GET /api/notices with the window key and puts the text in a scrolling monospace block (`data-no-i18n`, so the page translator never walks the licence texts). A failed fetch says so and names THIRD-PARTY-NOTICES.txt beside the app, and the next opening tries again. Nothing is fetched until the disclosure is opened, and the block is filled in place, never rebuilt. The five new English strings are in every language table; `setup/i18n.py parity` is unchanged at 104 missing per language.
+
+## 139. Menu bar menus and their submenus stay under the bar and take a 75% cap · _v0.67.0, logged 2026-11-30 (ui/menu.ts MENU_SHARE, MENU_PAD, menuCap, PopupMenu.floor, openUnder, openBeside; MenuBar.open)
+
+kind: fix · logged: v0.67.0 · 2026-11-30
+
+FORM-MENU-OVERLAP-FIX 1.2.0, section 3. `MenuBar.open` placed its menus with `openAt`, the routine meant for menus opened at a point: when a menu did not fit below its button it was flipped above and clamped to 4 pixels from the window top, so a long File, View or Window menu in a short window covered the menu bar. The stylesheet's `max-height: calc(100vh - 8px)` was larger than the room under the bar, so it did not help. Submenus clamped their top to the window top the same way.
+
+Bar menus now open with `openUnder(x, y)`: the top is the button's bottom plus 4 and nothing moves it up, the left is kept inside the window, and an inline `max-height` of `menuCap(y)` (the smaller of 75% of the window and the room down to 4 pixels above its bottom) is set while the panel is still `visibility: hidden`, before it is measured, so it never paints at the wrong size. What does not fit scrolls. The menu keeps its top as `floor`. `openBeside` reads the floor of its root menu, takes the same cap before measuring, and never sets a submenu's top above that floor; it still opens beside its row. The bar already closes its menu on window resize, so the cap follows the window height.
+
+Removed from `openBeside` and `MenuBar.open`:
+
+```ts
+    this.panel.scrollTop = 0;
+    const w = this.panel.offsetWidth, h = this.panel.offsetHeight, pad = 4;
+    const y = Math.max(pad, Math.min(row.top - pad, window.innerHeight - h - pad));
+    m.menu.openAt(b.left, b.bottom + 4);
+```
+
+## 140. A cut-off menu shows a fade and a small pill while rows remain below · _v0.67.0, logged 2026-11-30 (ui/menu.ts PopupMenu.list, constructor, setItems, showSub, openAt, openUnder, openBeside, showMore; styles/dialogs.css .fs-menu, .fs-menu-list, .fs-menu-more)
+
+kind: feat · logged: v0.67.0 · 2026-11-30
+
+FORM-MENU-OVERLAP-FIX 1.2.0, section 3a and rule 8. The menu card is see-through glass, so a gradient painted over the rows would show as a band, and a mask on the card would fade its glass, border and shadow too. The card (`.fs-menu`) therefore no longer scrolls: it is a flex column holding `.fs-menu-list`, which scrolls and carries the mask, and `.fs-menu-more`, the pill (56 by 12, 6 pixels above the bottom, glass border and background, a 1.5 stroke `currentColor` chevron, `pointer-events: none`). Every place that wrote rows to the panel or read its `scrollTop` now uses the list; the inline `max-height` stays on the card. Nothing outside `menu.ts` reads the panel's children or `scrollTop` (the workbench only adds a class to it).
+
+`showMore` sets `has-more` on the card while the list has more than a pixel left below. It runs on the list's `scroll`, after `setItems` when rows change on an open menu, and at the end of `openUnder` and `openBeside` with `instant`, which sets `no-fade`, flushes style and removes it, so the hint is in place on the first painted frame and never fades in on opening. `--menu-more` is a registered `@property` so the mask animates: 160 ms out (the base rule) and 490 ms back in (the `has-more` rule), none under reduced motion. `scroll-padding-block-end` on the list while the hint shows keeps a row scrolled into view out of the fade. No new z-index: the pill is positioned after the list in the card and paints above it.
+
+Removed from `PopupMenu` and `.fs-menu`:
+
+```ts
+    this.panel = el('<div class="fs-menu" role="menu" hidden></div>');
+    this.panel.addEventListener('scroll', () => { if (this.panel.scrollTop !== this.subTop) this.closeSub(); }, { passive: true });
+    this.panel.textContent = '';
+      if (item === '-') { const s = el('<div class="fs-menu-sep"></div>'); this.seps.push(s); this.panel.appendChild(s); continue; }
+        this.panel.appendChild(node);
+      this.panel.appendChild(node);
+    this.subTop = this.panel.scrollTop;
+    this.panel.scrollTop = 0;
+```
+
+```css
+.fs-menu { position: fixed; min-width: 232px; max-height: calc(100vh - 8px); padding: 6px; overflow-y: auto; overscroll-behavior: contain; border-radius: var(--radius-xl); }
+```
+
+## 141. Menus opened at a point keep under the menu bar, take the cap and show the hint · _v0.67.0, logged 2026-11-30 (ui/menu.ts barFloor, PopupMenu.openAt)
+
+kind: fix · logged: v0.67.0 · 2026-11-30
+
+FORM-MENU-OVERLAP-FIX 1.2.0, section 3b. formpdf has no right-click menu of its own (the only `contextmenu` listener is the one on the menu card that stops the browser's menu); its point-anchored menus are the three standalone `PopupMenu`s of the workbench, all opened with `openAt`: the Open menu (`openMenu`, under its button), the page layout menu (`layoutMenu`, from `rc.top - 6`, so it relies on the flip above its button) and the workspace menu (`wsMenu`, which grows with every saved workspace). `openAt` clamped their top to 4 pixels from the window top, with only the stylesheet's `calc(100vh - 8px)` as a cap, so a long one could cover the bar. The agent dock's own menu (`dock/`, the family's shared module) is placed by its own stylesheet inside the dock and was left alone.
+
+`openAt` now sets `floor` to `barFloor()`, the bottom of `.fs-menubar` plus 4 (4 when the bar has no height, as under the macOS system menu), sets `max-height: menuCap(floor)` while the panel is hidden and before it is measured, keeps its pointer-corner placement (below and right of the point, flipped above or left when there is no room) but never puts its top above the floor, and runs `showMore(true)` before it is shown. Its submenus take the same floor and cap through `openBeside`.
+
+Removed from `openAt`:
+
+```ts
+    const top = Math.max(4, Math.min(fitsBelow ? y : y - h, window.innerHeight - h - 4));
+```
