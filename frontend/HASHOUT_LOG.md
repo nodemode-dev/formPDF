@@ -963,8 +963,15 @@ Added with FormVis's values, because FormPDF had no such token: `--z-under` -1, 
 
 Seen: the built window of the tree before and after, each with its own engine, in Studio Dark, Light and AMOLED Black at 1440x900: Start, the Pages and search demo in the viewer (the page and the page list), the File menu open, and Preferences. The computed value of all 165 names on the root and on the workbench, before and after: the only differences are the 21 new names (empty before). `--text-muted` reads #717072 in Studio Dark, #8b887a in Light and #858585 in AMOLED Black, before and after. Pixel differences: 0 in 10 of the 12 pairs; Studio Dark File menu 187 pixels (a small red count badge drawn over the Print tab in one run only) and AMOLED Black Preferences 3071 pixels (the blurred glow behind the dialog's backdrop at the top): both are timing in the window behind, no colour of a token. No console error in either run.
 
+## 137. A one-time note when agent access went back to Ask for the newly sealed Claude Code settings · _v0.66.0, logged 2026-11-29 (app.ts start; ui/toast.ts hold; ui/i18n/*.ts)
 
-## 137. Preferences > About shows the third-party notices · after _v0.66.0, unreleased, logged 2026-11-29 (ui/app-dialogs.ts RAIL_ICONS, noticesGroup; ui/icons.ts pfAbout; styles/app-dialogs.css .fs-prefs-notices; ui/i18n/*.ts)
+kind: change · logged: v0.66.0 · 2026-11-29
+
+Backend entry 137 seals the Claude Code folder and first message and, once, puts agent access back to Ask for a person who had set them with agents allowed, storing `sealNote: "words"`. At start, when the settings carry that note, the window shows it as a toast held for 20 seconds (`toast` takes an optional hold; every other caller keeps its 3.6 or 6 second default) and clears it with `POST /api/settings {sealNote: ""}`, so it shows once. The toast root already exists, so nothing moves. The sentence starts with a capital so `setup/i18n.py keys` finds it, and every language table has it; parity is unchanged (104 missing per full table before and after).
+
+Seen: the built window against an engine with a stand-in keyring and a settings file of the earlier shape showed the note, the engine then held no note, and a reload showed none. `npm run build` passes; window smoke 3 passed.
+
+## 138. Preferences > About shows the third-party notices · after _v0.66.0, unreleased, logged 2026-11-29 (ui/app-dialogs.ts RAIL_ICONS, noticesGroup; ui/icons.ts pfAbout; styles/app-dialogs.css .fs-prefs-notices; ui/i18n/*.ts)
 
 kind: feat · logged: unreleased · 2026-11-29
 

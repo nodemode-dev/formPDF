@@ -1,4 +1,5 @@
 export const ru: Record<string, string> = {
+"The Claude Code folder and first message are now protected from changes made outside formpdf. Yours were saved before that, so Agent access is back to Ask this once. Check them in Preferences > Plugins > Outside Agents, then set Agent access again.": "Папка Claude Code и первое сообщение теперь защищены от изменений вне formpdf. Ваши были сохранены раньше, поэтому доступ агентов в этот раз снова «Спросить». Проверьте их в разделе Настройки > Плагины > Внешние агенты и снова выберите доступ агентов.",
 "The saved agent permission was changed outside formpdf, so it is back to Ask.": "Сохранённое разрешение для агентов было изменено вне formpdf, поэтому снова выбрано «Спросить».",
 "Apply or clear the redaction marks first.": "Сначала примените или очистите метки скрытия.",
 "The pages changed, so redaction marks that could not follow them were removed. Mark those areas again.": "Страницы изменились, поэтому метки скрытия, которые не смогли последовать за ними, удалены. Отметьте эти области снова.",

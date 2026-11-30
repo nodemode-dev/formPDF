@@ -1,4 +1,5 @@
 export const pl: Record<string, string> = {
+"The Claude Code folder and first message are now protected from changes made outside formpdf. Yours were saved before that, so Agent access is back to Ask this once. Check them in Preferences > Plugins > Outside Agents, then set Agent access again.": "Folder Claude Code i pierwsza wiadomość są teraz chronione przed zmianami wprowadzonymi poza formpdf. Twoje zostały zapisane wcześniej, więc dostęp agentów tym razem wrócił do ustawienia Zapytaj. Sprawdź je w Preferencje > Wtyczki > Zewnętrzni agenci i ponownie ustaw dostęp agentów.",
 "The saved agent permission was changed outside formpdf, so it is back to Ask.": "Zapisane uprawnienie agentów zostało zmienione poza formpdf, więc wróciło do ustawienia Zapytaj.",
 "Apply or clear the redaction marks first.": "Najpierw zastosuj lub wyczyść znaczniki redakcji.",
 "The pages changed, so redaction marks that could not follow them were removed. Mark those areas again.": "Strony się zmieniły, więc usunięto znaczniki redakcji, które nie mogły za nimi podążyć. Zaznacz te obszary ponownie.",

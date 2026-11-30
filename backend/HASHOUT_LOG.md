@@ -920,7 +920,19 @@ Entry 134's wave made every sentence in the window that lists the agent programs
 
 Ran: `bash -n formpdf`; `./formpdf help` shows the new line; `formpdf.bat` by reading (the `^|` escape kept); `python -m py_compile setup/agents.py`; `setup/agents.py install` in a scratch copy of the tree with a scratch home and caller folder printed the new step 2.
 
-## 137. The family's finder is 1.1.0, copied whole from FormVis · after _v0.66.0, unreleased, logged 2026-11-29 (services/agent_lookup.py; routers/agentdock.py _agent; setup/agents.py LOOKUP_HASHES; tests/test_agent_start.py; tests/test_agent_lookup_windows.py new; docs/AGENT_LOOKUP.md new)
+## 137. The Claude Code folder and first message are sealed, and a file saved before that asks once · _v0.66.0, logged 2026-11-29 (core/seal.py WORDS, LATER, SEALED, loosened, effective, upgraded, mark_upgraded, upgrade; core/config.py read_settings, write_settings; routers/system.py set_settings sealNote; tests/test_seal.py)
+
+kind: change · logged: v0.66.0 · 2026-11-29
+
+The owner's decision: `claudeFolder` and `claudeFirstMessage` join the seal. The folder is where the dock's Claude Code starts and the first message is what it is given when it starts, so they belong with the agent choice the window alone sets. Both are now in `SEALED` and in `loosened`; a hand edit of either reads as broken, like a program place: both are emptied with the places, and access goes back to Ask (or stays Blocked). A first message added by hand while access is Ask is caught too, because a filled folder or first message now counts as loosened.
+
+The update path. Like entry 134's three places, the two keys enter the HMAC body only when they hold a value (`LATER`), so a file that never set them hashes as before and nothing changes for it. A file that did set them was sealed without them, so the owner chose that such a person gets agent access reset to Ask once, with a note. `config._upgraded_settings` runs before every read and write until the keychain item `settings-seal-shape` says `2`. While it does not: a file with no folder or first message is left as it is; one whose seal matches the body without the two keys (the earlier shape) is resealed in the new shape, the folder, first message and program places kept, `outsideAgents` set to `ask` and `agentsAllowed` to false when they allowed agents (Blocked stays Blocked, with no note), and `sealNote: "words"` stored when access changed; one with no seal at all whose access was never loosened (a person who set only the folder or first message) is resealed as it is. Anything else is left for `effective` to read as broken. Then the item is written, and from then on only the new shape counts. Keeping the flag in the keychain rather than in the file is what makes the reset happen once: a flag in `settings.json` could be edited along with the rest of the file, and without a flag a later hand edit to a file sealed in the earlier shape would be taken as part of the update. If the item cannot be read the check counts as done, so the strict reading applies. The item is written, and read back, before the updated file is stored: if the keychain will not keep it, the file is not updated and the strict reading applies, because otherwise the update would run again at every start and accept a folder or first message added by hand to a file whose seal never covered one. Going back to an earlier version after this reads a file with a folder or first message as broken there.
+
+`sealNote` is not sealed: written by hand it only shows the note. `POST /api/settings` takes `sealNote` only to clear it, whatever value is sent.
+
+Ran: `tests/test_seal.py` 21 passed (7 of the new tests fail on the code before the change; the Blocked one passes on both and guards the reset); the whole suite 246 passed. With a stand-in keyring kept in a scratch file, a settings file of the earlier shape (agents allowed, a folder and a first message) and the built window: the window showed the note once, the engine then read `seal: ok`, access `ask`, the folder and first message kept and `sealNote` empty, and a reload showed no note.
+
+## 138. The family's finder is 1.1.0, copied whole from FormVis · after _v0.66.0, unreleased, logged 2026-11-29 (services/agent_lookup.py; routers/agentdock.py _agent; setup/agents.py LOOKUP_HASHES; tests/test_agent_start.py; tests/test_agent_lookup_windows.py new; docs/AGENT_LOOKUP.md new)
 
 kind: fix · logged: unreleased · 2026-11-29
 
@@ -933,7 +945,7 @@ The family's copies of `agent_lookup.py` had drifted into several different 1.0.
 
 Ran: `shasum -a 256` on the copy; tests/test_agent_start.py, tests/test_agent_lookup_windows.py and tests/test_agent_manifest.py on macOS. Not run: Windows itself.
 
-## 138. The full licence texts of what ships, generated and checked · after _v0.66.0, unreleased, logged 2026-11-29 (setup/notices.py new; setup/notices_crates.py new; THIRD-PARTY-NOTICES.txt new; core/config.py NOTICES_NAME, notices_path; routers/system.py NOTICES_CAP, notices; setup/freeze_backend, freeze_backend.bat --add-data; src-tauri/tauri.conf.json bundle.resources; .github/workflows/ci.yml test job; tests/test_notices.py new)
+## 139. The full licence texts of what ships, generated and checked · after _v0.66.0, unreleased, logged 2026-11-29 (setup/notices.py new; setup/notices_crates.py new; THIRD-PARTY-NOTICES.txt new; core/config.py NOTICES_NAME, notices_path; routers/system.py NOTICES_CAP, notices; setup/freeze_backend, freeze_backend.bat --add-data; src-tauri/tauri.conf.json bundle.resources; .github/workflows/ci.yml test job; tests/test_notices.py new)
 
 kind: feat · logged: unreleased · 2026-11-29
 

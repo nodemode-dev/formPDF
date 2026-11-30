@@ -1,4 +1,5 @@
 export const vi: Record<string, string> = {
+"The Claude Code folder and first message are now protected from changes made outside formpdf. Yours were saved before that, so Agent access is back to Ask this once. Check them in Preferences > Plugins > Outside Agents, then set Agent access again.": "Thư mục Claude Code và tin nhắn đầu tiên giờ được bảo vệ khỏi các thay đổi bên ngoài formpdf. Thiết lập của bạn được lưu trước đó, nên Quyền truy cập của tác tử trở lại Hỏi lần này. Hãy kiểm tra chúng trong Tùy chọn > Plugin > Tác tử bên ngoài, rồi đặt lại Quyền truy cập của tác tử.",
 "The saved agent permission was changed outside formpdf, so it is back to Ask.": "Quyền đã lưu cho tác tử bị thay đổi bên ngoài formpdf nên đã trở lại Hỏi.",
 "Apply or clear the redaction marks first.": "Hãy áp dụng hoặc xóa các dấu che nội dung trước.",
 "The pages changed, so redaction marks that could not follow them were removed. Mark those areas again.": "Các trang đã thay đổi nên những dấu che nội dung không thể đi theo đã bị xóa. Hãy đánh dấu lại các vùng đó.",

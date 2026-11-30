@@ -1,4 +1,5 @@
 export const id: Record<string, string> = {
+"The Claude Code folder and first message are now protected from changes made outside formpdf. Yours were saved before that, so Agent access is back to Ask this once. Check them in Preferences > Plugins > Outside Agents, then set Agent access again.": "Folder Claude Code dan pesan pertama kini dilindungi dari perubahan yang dibuat di luar formpdf. Milik Anda disimpan sebelum itu, jadi Akses agen kembali ke Tanya untuk kali ini. Periksa keduanya di Preferensi > Plugin > Agen luar, lalu atur Akses agen lagi.",
 "The saved agent permission was changed outside formpdf, so it is back to Ask.": "Izin agen yang tersimpan diubah di luar formpdf, jadi kembali ke Tanya.",
 "Apply or clear the redaction marks first.": "Terapkan atau hapus tanda penyensoran terlebih dahulu.",
 "The pages changed, so redaction marks that could not follow them were removed. Mark those areas again.": "Halaman berubah, jadi tanda penyensoran yang tidak dapat mengikutinya telah dihapus. Tandai area tersebut lagi.",

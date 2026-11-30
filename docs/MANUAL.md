@@ -162,7 +162,7 @@ The choice is called **Agent access**. You can set it in Preferences > Plugins >
 | Allowed | Agents change PDFs and write files without asking. |
 | Blocked | Every agent call is refused, reads included. |
 
-Only the formpdf window can change Agent access: an agent cannot, and neither can a command run from the command line. If the saved choice is changed outside the app, formpdf treats it as Ask until you set it again in the window, and Preferences says so. The app's own command line (`./formpdf run`, `./formpdf cli`) counts as an outside agent and follows the same choice. The server listens on 127.0.0.1 only.
+Only the formpdf window can change Agent access: an agent cannot, and neither can a command run from the command line. If the saved choice is changed outside the app, formpdf treats it as Ask until you set it again in the window, and Preferences says so. The same goes for the Claude Code program, folder and first message and the other agent programs' places: one changed outside the app is emptied and Agent access goes back to Ask. Earlier versions did not protect the Claude Code folder and first message, so if you had set either of them and had agents allowed, the first start after the update keeps them, puts Agent access back to Ask once and shows a note saying so. Check them in Preferences > Plugins > Outside Agents and set Agent access again. The app's own command line (`./formpdf run`, `./formpdf cli`) counts as an outside agent and follows the same choice. The server listens on 127.0.0.1 only.
 
 ### Undoing an agent
 

@@ -1,4 +1,5 @@
 export const zhCN: Record<string, string> = {
+"The Claude Code folder and first message are now protected from changes made outside formpdf. Yours were saved before that, so Agent access is back to Ask this once. Check them in Preferences > Plugins > Outside Agents, then set Agent access again.": "Claude Code 文件夹和首条消息现在受到保护，不会被 formpdf 之外的更改影响。你的设置是在此之前保存的，因此代理访问这一次已恢复为“提问”。请在 偏好设置 > 插件 > 外部代理 中检查它们，然后重新设置代理访问。",
 "The saved agent permission was changed outside formpdf, so it is back to Ask.": "已保存的代理权限在 formpdf 之外被更改，现已恢复为“提问”。",
 "Apply or clear the redaction marks first.": "请先应用或清除涂黑标记。",
 "The pages changed, so redaction marks that could not follow them were removed. Mark those areas again.": "页面已更改，无法随之移动的涂黑标记已被移除。请重新标记这些区域。",
