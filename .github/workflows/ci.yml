@@ -121,6 +121,7 @@ jobs:
         run: |
           for f in formpdf formpdf_oc_install backend/oc_install backend/boot_backend frontend/oc_install frontend/boot_frontend setup/*; do
             case "$f" in *.bat|*.py) continue ;; esac
+            [ -f "$f" ] || continue
             bash -n "$f"
           done
       - name: No em dash in tracked markdown, no emoji in tracked text
