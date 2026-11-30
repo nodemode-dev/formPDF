@@ -1,4 +1,5 @@
 export const th: Record<string, string> = {
+"The Claude Code folder and first message are now protected from changes made outside formpdf. Yours were saved before that, so Agent access is back to Ask this once. Check them in Preferences > Plugins > Outside Agents, then set Agent access again.": "โฟลเดอร์ Claude Code และข้อความแรกได้รับการปกป้องจากการเปลี่ยนแปลงนอก formpdf แล้ว ค่าของคุณถูกบันทึกไว้ก่อนหน้านั้น การเข้าถึงของเอเจนต์จึงกลับไปเป็น ถาม ในครั้งนี้ ตรวจสอบได้ที่ การตั้งค่า > ปลั๊กอิน > เอเจนต์ภายนอก แล้วตั้งค่าการเข้าถึงของเอเจนต์อีกครั้ง",
 "The saved agent permission was changed outside formpdf, so it is back to Ask.": "สิทธิ์ของเอเจนต์ที่บันทึกไว้ถูกเปลี่ยนนอก formpdf จึงกลับไปเป็น ถาม",
 "Apply or clear the redaction marks first.": "โปรดใช้หรือล้างเครื่องหมายปกปิดข้อมูลก่อน",
 "The pages changed, so redaction marks that could not follow them were removed. Mark those areas again.": "หน้ามีการเปลี่ยนแปลง จึงนำเครื่องหมายปกปิดข้อมูลที่ตามไปไม่ได้ออกแล้ว โปรดทำเครื่องหมายพื้นที่เหล่านั้นอีกครั้ง",

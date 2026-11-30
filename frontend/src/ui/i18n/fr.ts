@@ -1,4 +1,5 @@
 export const fr: Record<string, string> = {
+"The Claude Code folder and first message are now protected from changes made outside formpdf. Yours were saved before that, so Agent access is back to Ask this once. Check them in Preferences > Plugins > Outside Agents, then set Agent access again.": "Le dossier de Claude Code et le premier message sont désormais protégés contre les modifications faites en dehors de formpdf. Les vôtres ont été enregistrés avant, donc l’Accès des agents est revenu sur Demander cette fois. Vérifiez-les dans Préférences > Modules > Agents externes, puis choisissez de nouveau l’Accès des agents.",
 "The saved agent permission was changed outside formpdf, so it is back to Ask.": "L’autorisation d’agent enregistrée a été modifiée en dehors de formpdf ; elle est revenue sur Demander.",
 "Apply or clear the redaction marks first.": "Appliquez ou effacez d’abord les marques de caviardage.",
 "The pages changed, so redaction marks that could not follow them were removed. Mark those areas again.": "Les pages ont changé : les marques de caviardage qui n’ont pas pu les suivre ont été retirées. Marquez de nouveau ces zones.",

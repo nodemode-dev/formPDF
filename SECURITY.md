@@ -62,10 +62,16 @@ What FormPDF promises:
   can change the choice.
 - The key Claude Code uses inside the agent dock belongs to that one tab, is never
   on a command line or in a plain terminal, and stops working when the tab closes.
-- The choice is sealed with a key kept in the system keychain. If settings.json is
-  changed by hand to loosen it, FormPDF acts as Ask until the person sets it again
-  in the window. Without a usable keychain the seal is skipped and the stored
-  choice stands; FormPDF still starts.
+- The choice is sealed with a key kept in the system keychain, together with the
+  places of the agent programs and the Claude Code folder and first message. If
+  settings.json is changed by hand to loosen it or to change any of those,
+  FormPDF acts as Ask and empties them until the person sets them again in the
+  window. Without a usable keychain the seal is skipped and the stored choice
+  stands; FormPDF still starts.
+- The Claude Code folder and first message were not sealed in earlier versions.
+  When a person had set them and had agents allowed, the first start of a version
+  that seals them keeps both, puts Agent access back to Ask once and says why in the
+  window.
 
 What it does not promise:
 

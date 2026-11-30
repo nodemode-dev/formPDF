@@ -112,23 +112,43 @@ def stored_settings() -> dict:
     return found if isinstance(found, dict) else {}
 
 
+def _store(values: dict) -> None:
+    tmp = settings_path().with_suffix(".tmp")
+    tmp.write_text(json.dumps(values, indent=2), encoding="utf-8")
+    tmp.replace(settings_path())
+
+
+def _upgraded_settings() -> dict:
+    from app.core import seal
+
+    stored = stored_settings()
+    if seal.upgraded():
+        return stored
+    fresh = seal.upgrade(stored)
+    if not seal.mark_upgraded() or fresh is None:
+        return stored
+    try:
+        _store(fresh)
+    except OSError:
+        return stored
+    return fresh
+
+
 def read_settings() -> dict:
     from app.core import seal
 
-    return seal.effective(stored_settings())
+    return seal.effective(_upgraded_settings())
 
 
 def write_settings(patch: dict) -> dict:
     from app.core import seal
 
-    stored = stored_settings()
+    stored = _upgraded_settings()
     patch = {k: v for k, v in patch.items() if k not in ("seal", "sealBroken")}
     if any(k in patch for k in seal.SEALED):
         current = seal.effective(stored)
         merged = seal.sign({**stored, **{k: current.get(k) for k in seal.SEALED if k in stored or k in current}, **patch})
     else:
         merged = {**stored, **patch}
-    tmp = settings_path().with_suffix(".tmp")
-    tmp.write_text(json.dumps(merged, indent=2), encoding="utf-8")
-    tmp.replace(settings_path())
+    _store(merged)
     return read_settings()

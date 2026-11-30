@@ -182,6 +182,10 @@ export async function startApp(): Promise<void> {
     live.setAgents(agentAccess === 'allowed');
     applyLang(typeof settings.spellLang === 'string' ? settings.spellLang : '');
     if (isLang(settings.language) && settings.language !== language()) void setLanguage(settings.language);
+    if (settings.sealNote === 'words') {
+      toast('The Claude Code folder and first message are now protected from changes made outside formpdf. Yours were saved before that, so Agent access is back to Ask this once. Check them in Preferences > Plugins > Outside Agents, then set Agent access again.', 'info', 20000);
+      void api.setSettings({ sealNote: '' }).catch(() => undefined);
+    }
   } catch { toast('The formpdf engine is not answering yet; retrying.', 'error'); }
   const files = new URLSearchParams(location.search).getAll('open').filter(Boolean);
   home.open();
