@@ -1018,3 +1018,17 @@ Removed from `PopupMenu` and `.fs-menu`:
 ```css
 .fs-menu { position: fixed; min-width: 232px; max-height: calc(100vh - 8px); padding: 6px; overflow-y: auto; overscroll-behavior: contain; border-radius: var(--radius-xl); }
 ```
+
+## 141. Menus opened at a point keep under the menu bar, take the cap and show the hint · _v0.67.0, logged 2026-11-30 (ui/menu.ts barFloor, PopupMenu.openAt)
+
+kind: fix · logged: v0.67.0 · 2026-11-30
+
+FORM-MENU-OVERLAP-FIX 1.2.0, section 3b. formpdf has no right-click menu of its own (the only `contextmenu` listener is the one on the menu card that stops the browser's menu); its point-anchored menus are the three standalone `PopupMenu`s of the workbench, all opened with `openAt`: the Open menu (`openMenu`, under its button), the page layout menu (`layoutMenu`, from `rc.top - 6`, so it relies on the flip above its button) and the workspace menu (`wsMenu`, which grows with every saved workspace). `openAt` clamped their top to 4 pixels from the window top, with only the stylesheet's `calc(100vh - 8px)` as a cap, so a long one could cover the bar. The agent dock's own menu (`dock/`, the family's shared module) is placed by its own stylesheet inside the dock and was left alone.
+
+`openAt` now sets `floor` to `barFloor()`, the bottom of `.fs-menubar` plus 4 (4 when the bar has no height, as under the macOS system menu), sets `max-height: menuCap(floor)` while the panel is hidden and before it is measured, keeps its pointer-corner placement (below and right of the point, flipped above or left when there is no room) but never puts its top above the floor, and runs `showMore(true)` before it is shown. Its submenus take the same floor and cap through `openBeside`.
+
+Removed from `openAt`:
+
+```ts
+    const top = Math.max(4, Math.min(fitsBelow ? y : y - h, window.innerHeight - h - 4));
+```
