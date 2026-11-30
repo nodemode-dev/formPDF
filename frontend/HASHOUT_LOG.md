@@ -976,3 +976,20 @@ Seen: the built window against an engine with a stand-in keyring and a settings 
 kind: feat · logged: unreleased · 2026-11-29
 
 Preferences has an About section with one group, Third-Party Notices: a line saying what it is and a closed "Show the notices" disclosure. Opening it the first time fetches GET /api/notices with the window key and puts the text in a scrolling monospace block (`data-no-i18n`, so the page translator never walks the licence texts). A failed fetch says so and names THIRD-PARTY-NOTICES.txt beside the app, and the next opening tries again. Nothing is fetched until the disclosure is opened, and the block is filled in place, never rebuilt. The five new English strings are in every language table; `setup/i18n.py parity` is unchanged at 104 missing per language.
+
+## 139. Menu bar menus and their submenus stay under the bar and take a 75% cap · _v0.67.0, logged 2026-11-30 (ui/menu.ts MENU_SHARE, MENU_PAD, menuCap, PopupMenu.floor, openUnder, openBeside; MenuBar.open)
+
+kind: fix · logged: v0.67.0 · 2026-11-30
+
+FORM-MENU-OVERLAP-FIX 1.2.0, section 3. `MenuBar.open` placed its menus with `openAt`, the routine meant for menus opened at a point: when a menu did not fit below its button it was flipped above and clamped to 4 pixels from the window top, so a long File, View or Window menu in a short window covered the menu bar. The stylesheet's `max-height: calc(100vh - 8px)` was larger than the room under the bar, so it did not help. Submenus clamped their top to the window top the same way.
+
+Bar menus now open with `openUnder(x, y)`: the top is the button's bottom plus 4 and nothing moves it up, the left is kept inside the window, and an inline `max-height` of `menuCap(y)` (the smaller of 75% of the window and the room down to 4 pixels above its bottom) is set while the panel is still `visibility: hidden`, before it is measured, so it never paints at the wrong size. What does not fit scrolls. The menu keeps its top as `floor`. `openBeside` reads the floor of its root menu, takes the same cap before measuring, and never sets a submenu's top above that floor; it still opens beside its row. The bar already closes its menu on window resize, so the cap follows the window height.
+
+Removed from `openBeside` and `MenuBar.open`:
+
+```ts
+    this.panel.scrollTop = 0;
+    const w = this.panel.offsetWidth, h = this.panel.offsetHeight, pad = 4;
+    const y = Math.max(pad, Math.min(row.top - pad, window.innerHeight - h - pad));
+    m.menu.openAt(b.left, b.bottom + 4);
+```

@@ -5,6 +5,8 @@ import type { Commands } from './commands';
 export type MenuItem = string | '-' | SubMenu;
 export interface SubMenu { label: string; items: MenuItem[] }
 const isSub = (i: MenuItem): i is SubMenu => typeof i === 'object';
+const MENU_SHARE = 0.75, MENU_PAD = 4;
+const menuCap = (top: number): number => Math.max(0, Math.min(Math.floor(window.innerHeight * MENU_SHARE), Math.floor(window.innerHeight - top - MENU_PAD)));
 
 export class PopupMenu {
   readonly panel: HTMLElement;
@@ -14,6 +16,7 @@ export class PopupMenu {
   private key = '';
   private openSub: PopupMenu | null = null;
   private subTop = 0;
+  private floor: number | null = null;
   onClose: (() => void) | null = null;
 
   constructor(private readonly commands: Commands, private readonly parent: PopupMenu | null = null, standalone = false) {
@@ -96,15 +99,31 @@ export class PopupMenu {
     this.panel.style.visibility = '';
   }
 
+  openUnder(x: number, y: number): void {
+    this.floor = y;
+    this.refresh();
+    this.panel.style.visibility = 'hidden';
+    this.panel.hidden = false;
+    this.panel.style.maxHeight = `${menuCap(y)}px`;
+    this.panel.scrollTop = 0;
+    const w = this.panel.offsetWidth;
+    const left = Math.max(MENU_PAD, Math.min(x, window.innerWidth - w - MENU_PAD));
+    this.panel.style.left = `${Math.round(left)}px`;
+    this.panel.style.top = `${Math.round(y)}px`;
+    this.panel.style.visibility = '';
+  }
+
   private openBeside(row: DOMRect): void {
     this.refresh();
     this.panel.style.visibility = 'hidden';
     this.panel.hidden = false;
+    const floor = this.root().floor, pad = MENU_PAD;
+    this.panel.style.maxHeight = floor === null ? '' : `${menuCap(floor)}px`;
     this.panel.scrollTop = 0;
-    const w = this.panel.offsetWidth, h = this.panel.offsetHeight, pad = 4;
+    const w = this.panel.offsetWidth, h = this.panel.offsetHeight;
     const right = row.right - 2, left = row.left - w + 2;
     const x = right + w <= window.innerWidth - pad ? right : Math.max(pad, left);
-    const y = Math.max(pad, Math.min(row.top - pad, window.innerHeight - h - pad));
+    const y = Math.max(floor ?? pad, Math.min(row.top - pad, window.innerHeight - h - pad));
     this.panel.style.left = `${Math.round(x)}px`;
     this.panel.style.top = `${Math.round(y)}px`;
     this.panel.style.visibility = '';
@@ -168,7 +187,7 @@ export class MenuBar {
     const b = m.btn.getBoundingClientRect();
     this.openIndex = i;
     setClass(m.btn, 'is-open', true);
-    m.menu.openAt(b.left, b.bottom + 4);
+    m.menu.openUnder(b.left, b.bottom + 4);
   }
 
   close(): void {
