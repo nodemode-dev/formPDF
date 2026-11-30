@@ -76,3 +76,20 @@ def test_written_sections_read_back_with_their_texts(notices):
     assert back[("python", "a")].files == [("LICENSE", shared)]
     assert back[("crate", "b")].files == [("LICENSE-MIT", shared), ("NOTICE", "Own text.\n")]
     assert back[("data", "c")].note == "No file." and back[("data", "c")].licence == "OFL-1.1"
+
+
+def test_a_package_that_ships_no_licence_file_carries_its_kept_text(notices):
+    sigchld = next(s for s in notices._previous() if s.kind == "crate" and s.name == "sigchld")
+    assert [name for name, _body in sigchld.files] == ["LICENSE", "SOURCE.txt"]
+    assert "reconstructed from the SPDX MIT text" in sigchld.note
+
+
+def test_a_kept_licence_text_left_out_of_the_notice_is_named(notices, tmp_path, monkeypatch):
+    def strip(text):
+        head = text.index("crate: sigchld 0.2.5\n")
+        stop = text.index("\n\n", head)
+        lines = text[head:stop].split("\n")[:3]
+        return text[:head] + "\n".join(lines) + text[stop:]
+
+    _copy(notices, tmp_path, monkeypatch, strip)
+    assert "crate sigchld 0.2.5 has a kept licence text that the notice does not carry" in notices.check()
