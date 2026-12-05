@@ -78,7 +78,7 @@ Forms with calculations, number, percent, date and phone formats, keystroke limi
 
 ## Extensions
 
-Extensions are a second, sandboxed kind of add-on, shared by every app in the form family: FormPortal installs them, form.ext makes them, and formai.studio lists them. Each one is a web page that formpdf shows in a sandbox; it can reach formpdf only through the calls `docs/EXTENSIONS.md` lists, and only after you allow what it asks for.
+Extensions are a second, sandboxed kind of add-on, shared by every app in the form family: FormPortal installs them, form.ext makes them, and formai.tools lists them. Each one is a web page that formpdf shows in a sandbox; it can reach formpdf only through the calls `docs/EXTENSIONS.md` lists, and only after you allow what it asks for.
 
 - **Extensions menu** (between Tools and Window): one item per command extensions add, as Name: Title, then Extensions Panel, Reload Extensions and Manage in FormPortal. The same commands are in the Mod+K search.
 - **Extensions tab** (the last tab, also without a PDF open): every extension formpdf found, with its version, where it came from (Catalogue or File from FormPortal, Development from form.ext), the permissions it asks for, and its state: Ready, Needs Permission, or Refused with the reason (made for another app, needs a newer formpdf, a native extension, a broken manifest). Open shows an extension's panel in the same tab, as a chip beside Extensions titled with the extension's name; close it with the x. A development extension also shows its folder. With nothing installed the tab says so and offers Manage in FormPortal.

@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <a href="https://formpdf.formai.studio/"><b>Download FormPDF on formai.studio</b></a> ·
+  <a href="https://formpdf.formai.tools/"><b>Download FormPDF on formai.tools</b></a> ·
   <a href="#run-it-from-source">Run it from source</a>
 </p>
 
@@ -111,9 +111,9 @@ formpdf loads Form family extensions (API 1): FormPortal installs them, form.ext
 
 | Platform | Download | Release |
 |---|---|---|
-| macOS | [Download FormPDF for macOS](https://formai.studio/get/formpdf/macos) | [FormPDF releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formpdf-v&expanded=true) |
-| Windows | [Download FormPDF for Windows](https://formai.studio/get/formpdf/windows) | [FormPDF releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formpdf-v&expanded=true) |
-| Linux | [Download FormPDF for Linux](https://formai.studio/get/formpdf/linux) | [FormPDF releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formpdf-v&expanded=true) |
+| macOS | [Download FormPDF for macOS](https://formai.tools/get/formpdf/macos) | [FormPDF releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formpdf-v&expanded=true) |
+| Windows | [Download FormPDF for Windows](https://formai.tools/get/formpdf/windows) | [FormPDF releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formpdf-v&expanded=true) |
+| Linux | [Download FormPDF for Linux](https://formai.tools/get/formpdf/linux) | [FormPDF releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formpdf-v&expanded=true) |
 
 All FormPDF builds are compiled and released from [FormCompiler](https://github.com/nodemode-dev/formcompiler); this repo holds the source.
 
