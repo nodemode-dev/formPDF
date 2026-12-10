@@ -80,7 +80,7 @@
   </tr>
 </table>
 
-Connected services: open from and save to NetDocuments (new versions, new documents, and check-in of PDFs opened through ndOffice on Windows), with a browser sign-in and no keys to type. The registration each service needs is described in [docs/CONNECT.md](docs/CONNECT.md).
+Connected services: open from and save to NetDocuments (new versions, new documents, and check-in of PDFs opened through ndOffice on Windows), and send for signature with DocuSign (fields placed in formpdf or in DocuSign, status, and the signed copy back), each with a browser sign-in and no keys to type. The registration each service needs is described in [docs/CONNECT.md](docs/CONNECT.md).
 
 ## Built for agents
 

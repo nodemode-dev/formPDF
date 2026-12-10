@@ -320,7 +320,7 @@ class Workbench {
     lateTools(this.panes.root, this.host, (cmds) => { this.cmds.add(...cmds); syncTools(this.host); void this.native?.build().catch(() => undefined); });
     void loadPlugins();
     const menus: MenuDef[] = [
-      { label: 'File', items: ['pdf-home', 'pdf-open', 'netdocs-open', 'pdf-create-pictures', 'pdf-create-files', 'pdf-scan', '-', 'pdf-save', 'pdf-save-as', 'netdocs-save', 'pdf-preview', 'pdf-print', '-', 'pdf-close'] },
+      { label: 'File', items: ['pdf-home', 'pdf-open', 'netdocs-open', 'pdf-create-pictures', 'pdf-create-files', 'pdf-scan', '-', 'pdf-save', 'pdf-save-as', 'netdocs-save', 'pdf-preview', 'pdf-print', '-', 'docusign-send', 'docusign-envelopes', '-', 'pdf-close'] },
       { label: 'Edit', items: ['pdf-undo', 'pdf-redo', 'pdf-undo-agent', '-', 'tool-content-select', 'tool-add-text', 'tool-add-picture', '-', 'tool-fonts', 'tool-move-to-page', '-', 'pdf-find'] },
       { label: 'View', items: ['pdf-viewer', '-', ...LAYOUTS.map(([v]) => `pdf-layout-${v}`), 'pdf-cover', '-', 'pdf-reading', '-', 'pdf-zoom-in', 'pdf-zoom-out', 'pdf-fit-width', 'pdf-fit-page', 'pdf-rotate', '-', 'pdf-compare', '-', 'pdf-custom-title-bar', 'pdf-menus-in-window'] },
       { label: 'Tools', items: [...TABS.map(([t]) => `pdf-tab-${t}`), '-', 'tool-lists', 'tool-lists-record'] },
@@ -1418,6 +1418,14 @@ class Workbench {
     this.savedId = id;
     this.syncChrome();
     return true;
+  }
+
+  async readyCopy(): Promise<string | null> {
+    if (!this.doc) return null;
+    if (this.annot.areas.length) { toast('Apply or clear the redaction marks first.', 'error'); return null; }
+    if (this.organizer.dirty) await this.applyOrganize();
+    if (this.organizer.dirty) return null;
+    return (await this.run('Sending', () => this.flush())) ?? null;
   }
 
   async dropped(given: File[]): Promise<void> {

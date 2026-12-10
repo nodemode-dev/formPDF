@@ -1072,3 +1072,19 @@ The class prefix is `fs-conn-`: the first draft used `fs-cx-`, and `.fs-cx-row` 
 The 29 new strings are in every table; parity stays at 104 missing per language. The toast for an ndOffice PDF without a document number starts with "Saved in place." because the key reader skips strings that start in lower case.
 
 Checked in Chrome under 4x CPU and network throttling, against the engine from source with a stand-in NetDocuments: signed out, Sign in, the sign-in page in a second tab, signed in with the cabinet and its PDF listed (layout shift 0 through the sign-in), Open, then Save to NetDocuments showing the new-version text, with a note, toasting Saved a new version in NetDocuments; and with the loan demo open, Save to NetDocuments offering the cabinet and toasting Added to NetDocuments (layout shift 0). tsc and the build pass. Not checked: Windows and the Echo note, the not-set-up state in a real build.
+
+## 144. Send for signature with DocuSign · _v0.69.0, logged 2026-12-10 (ui/docusign.ts new; styles/connect.css the DocuSign rows; app.ts dsList, docusign-send, the fs-run-command listener; pdf/workbench.ts readyCopy, the File menu; tools/certsign.ts Send with DocuSign; automation/catalogue.ts GROUPS, WINDOW_ONLY; ui/i18n/*.ts 26 strings)
+
+kind: feat · logged: v0.69.0 · 2026-12-10
+
+`SendDialog`: the shared sign-in row, Signers (name and email per row, Add a signer, Remove while more than one), Subject (Please sign: and the file's name), Message, and Where people sign. Place the signature fields here lists the PDF's places (a fixed 150-pixel list) with a signer for each, guessed as signature fields in turn across the signers and everything else to signer 1 until the person picks; Place them in DocuSign shows a sentence in the same reserved box instead, so switching never changes the dialog's height. The places come from a flushed copy (`readyCopy`, the workbench's new method that does what Save does before writing and marks nothing saved), read when the dialog opens; a PDF with none switches to Place them in DocuSign and says why. The primary button reads Send for signature or Continue in DocuSign and keeps a 200-pixel minimum width so the footer does not move when it changes. When the engine cannot open the browser, the window opens DocuSign's page itself.
+
+`EnvelopesDialog`: the sign-in row and the envelopes sent from formpdf with their status and date; Open signed copy for a completed one opens the signed PDF in the window, Continue in DocuSign for a draft. Refresh asks again.
+
+`patchList` calls `create` alone for a new row, so each list here fills a new row in `create` through the same function `update` uses; the first draft left new rows empty.
+
+Commands `docusign-send` (File, enabled with a PDF open) and `docusign-envelopes` (File and Home's palette), window-only. Fill Forms and Sign > Request signatures, which already prepares one signature field per signer, gets Send with DocuSign; the tool has no command runner, so it sends `fs-run-command` with the id and app.ts runs only `docusign-send` from it.
+
+26 new strings in every table; parity stays at 104 missing per language. Statuses and field kinds go through `t()` before they are joined with a date or a page.
+
+Checked in Chrome under 4x CPU and network throttling against the engine with a stand-in DocuSign and the loan demo: sign-in (layout shift 0), two signers, the five places with their signers, Send for signature and its toast, the envelope's tabs where the fields are; then Place them in DocuSign opening the sender page in a new tab; then DocuSign envelopes listing both as Completed and Open signed copy asking to save the unsaved demo first, as opening any PDF does. Layout shift 0 overall after the reserved box and the button width. Not checked: Windows, macOS, DocuSign itself.

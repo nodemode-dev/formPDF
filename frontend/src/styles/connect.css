@@ -1,4 +1,5 @@
 .fs-conn-dlg .fs-dialog-body { display: grid; gap: var(--space-3); }
+.fs-conn-dlg .fs-dialog-foot .fs-btn-primary { min-width: 200px; }
 .fs-conn-account { display: grid; gap: var(--space-2); min-height: 36px; align-content: start; }
 .fs-conn-row { display: flex; align-items: center; gap: var(--space-3); min-height: 36px; }
 .fs-conn-account .fs-conn-row { height: 36px; }
@@ -18,5 +19,13 @@
 .fs-conn-item-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fs-conn-item-when { flex: none; font-variant-numeric: tabular-nums; }
 .fs-conn-empty { margin: 0; }
+.fs-conn-list.is-short { height: 150px; }
+.fs-conn-places { display: grid; gap: var(--space-2); height: 196px; align-content: start; }
+.fs-conn-places .fs-note { margin: 0; }
+.fs-conn-label { font-size: var(--fs-12); color: var(--text-secondary); }
+.fs-conn-people { display: grid; gap: var(--space-2); max-height: 168px; overflow-y: auto; overscroll-behavior: contain; }
+.fs-conn-person .fs-input { flex: 1; min-width: 0; }
+.fs-conn-message { resize: none; height: 56px; }
+.fs-conn-who { flex: none; width: 200px; }
 .fs-conn-save { display: grid; gap: var(--space-3); }
 .fs-conn-save .fs-dlg-text { margin: 0; }
