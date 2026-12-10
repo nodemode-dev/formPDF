@@ -17,6 +17,7 @@ import { Batch } from './ui/batch';
 import { comboOf, type Command } from './ui/commands';
 import { anyDialogOpen, confirmAction, promptName } from './ui/dialogs';
 import { language, setLanguage, startLanguage, startPageTranslator, tf } from './ui/i18n';
+import { docusignEnvelopes, docusignSend } from './ui/docusign';
 import { netdocsOpen, netdocsSave } from './ui/netdocs';
 import { isLang } from './ui/i18n/langs';
 import { revealApp } from './ui/dom';
@@ -109,10 +110,14 @@ export async function startApp(): Promise<void> {
     ...(Object.keys(AGENT_NAMES) as AgentId[]).map((kind): Command => ({ id: `agent-install-${kind}`, label: INSTALL_LABELS[kind], words: ['install', 'setup', 'agent', kind], run: () => void installAgent(kind) })),
   ];
   const ndOpen: Command = { id: 'netdocs-open', label: 'Open from NetDocuments…', words: ['netdocuments', 'document management', 'dms', 'cabinet', 'workspace', 'matter'], run: () => netdocsOpen((path) => open({ path })) };
+  const dsList: Command = { id: 'docusign-envelopes', label: 'DocuSign envelopes…', words: ['docusign', 'signed copy', 'envelope status', 'signatures'], run: () => docusignEnvelopes((path) => open({ path })) };
   const connectCmds: Command[] = [
     ndOpen,
     { id: 'netdocs-save', label: 'Save to NetDocuments…', words: ['netdocuments', 'new version', 'check in', 'ndoffice', 'upload', 'dms'], enabled: () => bench.hasDoc,
       run: () => { if (docNow) netdocsSave({ doc: docNow.id, save: (send) => bench.saveThrough(send) }); } },
+    { id: 'docusign-send', label: 'Send for signature with DocuSign…', words: ['docusign', 'e-signature', 'esign', 'signers', 'envelope', 'send to sign'], enabled: () => bench.hasDoc,
+      run: () => { if (docNow) docusignSend({ ready: () => bench.readyCopy(), name: docNow.name, open: (path) => open({ path }) }); } },
+    dsList,
   ];
   let echoKey = '';
   const noteEcho = (state: DocState | null): void => {
@@ -148,6 +153,7 @@ export async function startApp(): Promise<void> {
     { id: 'home-prefs', label: 'Preferences…', keys: ['Mod+,'], words: ['settings', 'theme', 'dark', 'light'], run: () => hooks.preferences() },
     { id: 'home-agents', label: 'Agents and MCP…', words: ['claude', 'codex', 'cursor', 'mcp'], run: () => hooks.agents() },
     ndOpen,
+    dsList,
     ...dockCmds,
   ];
   const palette = new Palette({
@@ -158,6 +164,7 @@ export async function startApp(): Promise<void> {
   });
   const bench = ensureWorkbench(hooks);
   bench.commands.add(...dockCmds, ...connectCmds);
+  document.addEventListener('fs-run-command', (e) => { const id = (e as CustomEvent<unknown>).detail; if (id === 'docusign-send') bench.commands.run(id); });
   window.addEventListener('keydown', (e) => {
     if (!isDockCombo(e) || anyDialogOpen()) return;
     if (!e.shiftKey && !e.altKey) {

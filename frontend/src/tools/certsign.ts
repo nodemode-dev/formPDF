@@ -446,6 +446,7 @@ registerTool({
 <div class="fs-pdfwb-btns"><button class="fs-btn fs-btn-sm fs-btn-ghost" type="button" data-r="add">${icon('add', 14)}Add signer</button></div>
 <label class="fs-field is-stack fs-tool-field"><span>Message (optional)</span><textarea class="fs-input fs-sig-msg" data-r="message" rows="3"></textarea></label>
 <div class="fs-pdfwb-btns"><button class="fs-btn fs-btn-sm" type="button" data-r="prepare">${icon('signature', 14)}Prepare request</button><button class="fs-btn fs-btn-sm fs-btn-ghost" type="button" data-r="join">${icon('upload', 14)}Bring in a signed copy…</button></div>
+<div class="fs-pdfwb-btns"><button class="fs-btn fs-btn-sm fs-btn-ghost" type="button" data-r="docusign">${icon('send', 14)}Send with DocuSign…</button></div>
 <div data-r="statusbox" hidden><div class="fs-pdfwb-subhead">Signers</div><div class="fs-list fs-tool-list" data-r="status"></div></div>`,
   mount: (root, host) => {
     reqRoot = root;
@@ -458,6 +459,7 @@ registerTool({
       else if (r === 'drop') { readPeople(); const k = b.closest<HTMLElement>('.fs-sig-person')?.dataset.key; people = people.length > 1 ? people.filter((p) => p.key !== k) : people; syncRequest(); }
       else if (r === 'prepare') void prepare(host);
       else if (r === 'join') void join(host);
+      else if (r === 'docusign') document.dispatchEvent(new CustomEvent('fs-run-command', { detail: 'docusign-send' }));
       else if (r === 'mail') mail(host, Number(b.closest<HTMLElement>('[data-order]')?.dataset.order ?? 0));
     });
     syncRequest();
