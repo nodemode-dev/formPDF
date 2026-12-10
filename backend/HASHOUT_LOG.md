@@ -998,3 +998,15 @@ Removed from `argv`, `open_tab` and `revoke` (claude_code.py) and `_argv` (chat.
            "--mcp-config", mcp_file, "--allowedTools", "mcp__formpdf_tab", "--append-system-prompt", NOTE]
         proc = subprocess.Popen(_argv(path, text, STATE["session"], mcp_file), cwd=folder, env=claude_code.child_env(path), stdin=subprocess.DEVNULL,
 ```
+
+## 141. Each agent program can be installed from the window, with its maker's command for this system · _v0.67.1, logged 2026-12-10 (services/agent_programs.py the cursor registration, TITLES, install_argv, _forget_when_done, install_tab; routers/agentdock.py InstallAgent, agents_install)
+
+kind: feat · logged: v0.67.1 · 2026-12-10
+
+`POST /api/agents/install {kind}` (window key, like every dock route) opens a terminal tab named "Install <program>" that runs the program's own install line for this system: `agent_lookup.install(kind)`, so `irm https://claude.ai/install.ps1 | iex` in PowerShell (`-NoProfile -ExecutionPolicy Bypass -Command`) on Windows and `curl -fsSL https://claude.ai/install.sh | bash` in the person's login shell (`-l -c`) on macOS and Linux. Kinds are claude, codex, cursor and antigravity. A second request while that tab still runs returns it. When the tab's program ends, the finder's caches and both status caches are cleared so the next status or open finds the new program at once.
+
+The finder's table gave Cursor only the bash line, which does not run on native Windows. agent_programs registers Cursor again through `agent_lookup.register` (the finder's own hook, so the hashed file is untouched) with `install_windows` set to Cursor's PowerShell line, `irm 'https://cursor.com/install?win32=true' | iex`, from cursor.com/docs/cli/installation. Codex keeps `npm install -g @openai/codex` everywhere, which needs Node.
+
+The tab is a shell tab to the dock, so it gets no MCP token. Nothing runs without the person's click: the window asks first and shows the line (frontend HASHOUT 142).
+
+Checked: `install_argv` on Linux gives the login shell with `-l -c` and the line; `agent_lookup.install("cursor", "win32")` gives the PowerShell line and the Linux answer is unchanged; backend tests pass. The install itself was not run, here or on any system.

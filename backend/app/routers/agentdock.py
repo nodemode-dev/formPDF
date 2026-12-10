@@ -40,6 +40,12 @@ class OpenAgent(BaseModel):
     fresh: bool = False
 
 
+class InstallAgent(BaseModel):
+    kind: Literal["claude", "codex", "cursor", "antigravity"]
+    cols: int | None = None
+    rows: int | None = None
+
+
 class ChatSend(BaseModel):
     text: str
     context: str = ""
@@ -202,6 +208,12 @@ def agents_status(request: Request, fresh: bool = False) -> dict:
 def agents_open(body: OpenAgent, request: Request) -> dict:
     _guard(request)
     return _agent(agent_programs.open_tab, body.kind, body.cols, body.rows, body.fresh)
+
+
+@router.post("/api/agents/install")
+def agents_install(body: InstallAgent, request: Request) -> dict:
+    _guard(request)
+    return _agent(agent_programs.install_tab, body.kind, body.cols, body.rows)
 
 
 @router.get("/api/chat/state")
