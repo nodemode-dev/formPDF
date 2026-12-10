@@ -17,6 +17,7 @@ import { Batch } from './ui/batch';
 import { comboOf, type Command } from './ui/commands';
 import { anyDialogOpen, confirmAction, promptName } from './ui/dialogs';
 import { language, setLanguage, startLanguage, startPageTranslator, tf } from './ui/i18n';
+import { netdocsOpen, netdocsSave } from './ui/netdocs';
 import { isLang } from './ui/i18n/langs';
 import { revealApp } from './ui/dom';
 import { enhanceAllSelects } from './ui/dropdown';
@@ -107,6 +108,20 @@ export async function startApp(): Promise<void> {
     { id: 'view-terminal', label: 'Terminal', words: ['shell', 'console', 'bash', 'zsh', 'powershell'], run: () => void terminalTab() },
     ...(Object.keys(AGENT_NAMES) as AgentId[]).map((kind): Command => ({ id: `agent-install-${kind}`, label: INSTALL_LABELS[kind], words: ['install', 'setup', 'agent', kind], run: () => void installAgent(kind) })),
   ];
+  const ndOpen: Command = { id: 'netdocs-open', label: 'Open from NetDocuments…', words: ['netdocuments', 'document management', 'dms', 'cabinet', 'workspace', 'matter'], run: () => netdocsOpen((path) => open({ path })) };
+  const connectCmds: Command[] = [
+    ndOpen,
+    { id: 'netdocs-save', label: 'Save to NetDocuments…', words: ['netdocuments', 'new version', 'check in', 'ndoffice', 'upload', 'dms'], enabled: () => bench.hasDoc,
+      run: () => { if (docNow) netdocsSave({ doc: docNow.id, save: (send) => bench.saveThrough(send) }); } },
+  ];
+  let echoKey = '';
+  const noteEcho = (state: DocState | null): void => {
+    if (!state?.path || state.key === echoKey || !/Win/i.test(navigator.platform || navigator.userAgent)) return;
+    echoKey = state.key;
+    void api.get<{ echo: { echo: boolean } }>(`/api/netdocs/link?doc=${encodeURIComponent(state.id)}`)
+      .then((r) => { if (r.echo.echo) toast('This PDF came from NetDocuments through ndOffice. When you are done, use File > Save to NetDocuments to check it back in.', 'info', 12000); })
+      .catch(() => undefined);
+  };
 
   const hooks: AppHooks = {
     home: () => home.open(),
@@ -115,7 +130,7 @@ export async function startApp(): Promise<void> {
     shortcuts: (cmds) => shortcutsDialog(cmds),
     preferences: () => preferencesDialog(agentHooks),
     agents: () => agentsDialog(agentHooks),
-    doc: (state) => { docNow = state; live.setDoc(state); },
+    doc: (state) => { docNow = state; live.setDoc(state); noteEcho(state); },
     palette: () => palette.show(),
   };
   const homeCmds: Command[] = [
@@ -132,6 +147,7 @@ export async function startApp(): Promise<void> {
     { id: 'home-shortcuts', label: 'Keyboard shortcuts', keys: ['Mod+/'], run: () => hooks.shortcuts(bench.commands) },
     { id: 'home-prefs', label: 'Preferences…', keys: ['Mod+,'], words: ['settings', 'theme', 'dark', 'light'], run: () => hooks.preferences() },
     { id: 'home-agents', label: 'Agents and MCP…', words: ['claude', 'codex', 'cursor', 'mcp'], run: () => hooks.agents() },
+    ndOpen,
     ...dockCmds,
   ];
   const palette = new Palette({
@@ -141,7 +157,7 @@ export async function startApp(): Promise<void> {
     run: (c) => { if (homeCmds.includes(c)) c.run(); else bench.commands.run(c.id); },
   });
   const bench = ensureWorkbench(hooks);
-  bench.commands.add(...dockCmds);
+  bench.commands.add(...dockCmds, ...connectCmds);
   window.addEventListener('keydown', (e) => {
     if (!isDockCombo(e) || anyDialogOpen()) return;
     if (!e.shiftKey && !e.altKey) {

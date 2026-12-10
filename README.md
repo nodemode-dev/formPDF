@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img alt="version 0.67.1" src="https://img.shields.io/badge/version-0.67.1-eef0f4?style=flat-square">
+  <img alt="version 0.68.0" src="https://img.shields.io/badge/version-0.68.0-eef0f4?style=flat-square">
   <img alt="Python" src="https://img.shields.io/badge/python-3.12%2B-3776ab?style=flat-square&logo=python&logoColor=white">
   <img alt="TypeScript" src="https://img.shields.io/badge/typescript-vite-3178c6?style=flat-square">
   <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
@@ -79,6 +79,8 @@
     <td width="33%" valign="top"><h4>Formats</h4>Opens: PDF, PNG, JPG, GIF, WEBP, TIFF, DOCX, PPTX, XLSX (Office files through your LibreOffice) · Saves: PDF, plus text, tables, pictures and the exports above</td>
   </tr>
 </table>
+
+Connected services: open from and save to NetDocuments (new versions, new documents, and check-in of PDFs opened through ndOffice on Windows), with a browser sign-in and no keys to type. The registration each service needs is described in [docs/CONNECT.md](docs/CONNECT.md).
 
 ## Built for agents
 

@@ -320,7 +320,7 @@ class Workbench {
     lateTools(this.panes.root, this.host, (cmds) => { this.cmds.add(...cmds); syncTools(this.host); void this.native?.build().catch(() => undefined); });
     void loadPlugins();
     const menus: MenuDef[] = [
-      { label: 'File', items: ['pdf-home', 'pdf-open', 'pdf-create-pictures', 'pdf-create-files', 'pdf-scan', '-', 'pdf-save', 'pdf-save-as', 'pdf-preview', 'pdf-print', '-', 'pdf-close'] },
+      { label: 'File', items: ['pdf-home', 'pdf-open', 'netdocs-open', 'pdf-create-pictures', 'pdf-create-files', 'pdf-scan', '-', 'pdf-save', 'pdf-save-as', 'netdocs-save', 'pdf-preview', 'pdf-print', '-', 'pdf-close'] },
       { label: 'Edit', items: ['pdf-undo', 'pdf-redo', 'pdf-undo-agent', '-', 'tool-content-select', 'tool-add-text', 'tool-add-picture', '-', 'tool-fonts', 'tool-move-to-page', '-', 'pdf-find'] },
       { label: 'View', items: ['pdf-viewer', '-', ...LAYOUTS.map(([v]) => `pdf-layout-${v}`), 'pdf-cover', '-', 'pdf-reading', '-', 'pdf-zoom-in', 'pdf-zoom-out', 'pdf-fit-width', 'pdf-fit-page', 'pdf-rotate', '-', 'pdf-compare', '-', 'pdf-custom-title-bar', 'pdf-menus-in-window'] },
       { label: 'Tools', items: [...TABS.map(([t]) => `pdf-tab-${t}`), '-', 'tool-lists', 'tool-lists-record'] },
@@ -339,7 +339,7 @@ class Workbench {
     this.openMenu = new PopupMenu(this.cmds, null, true);
     this.openMenu.panel.classList.add('fs-pdfwb-menu');
     this.openMenu.onClose = () => { this.menuClosed = performance.now(); };
-    this.openMenu.setItems(['pdf-open', 'pdf-create-pictures', 'pdf-create-files', 'pdf-scan', '-', 'pdf-compare']);
+    this.openMenu.setItems(['pdf-open', 'netdocs-open', 'pdf-create-pictures', 'pdf-create-files', 'pdf-scan', '-', 'pdf-compare']);
     this.layoutMenu = new PopupMenu(this.cmds, null, true);
     this.layoutMenu.panel.classList.add('fs-pdfwb-menu');
     this.layoutMenu.onClose = () => { this.menuClosed = performance.now(); };
@@ -1403,6 +1403,20 @@ class Workbench {
     this.savedId = id;
     this.syncChrome();
     toast(chosen.kind === 'download' ? `Downloaded ${d.name}` : `Saved to ${where}`);
+    return true;
+  }
+
+  async saveThrough(send: (id: string, name: string) => Promise<boolean>): Promise<boolean> {
+    if (!this.doc) return false;
+    if (this.annot.areas.length) { toast('Apply or clear the redaction marks first.', 'error'); return false; }
+    if (this.organizer.dirty) await this.applyOrganize();
+    if (this.organizer.dirty) return false;
+    const name = this.doc.name;
+    const id = await this.run('Saving', () => this.flush());
+    if (!id || !this.doc) return false;
+    if (!(await this.run('Saving', () => send(id, name)))) return false;
+    this.savedId = id;
+    this.syncChrome();
     return true;
   }
 
