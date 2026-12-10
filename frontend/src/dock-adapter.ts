@@ -30,6 +30,8 @@ export interface DockHooks {
   settings(): void;
   layerOpen(): boolean;
   setAccess(mode: string): void;
+  claudeFirst(): boolean;
+  missing(kind: 'claude'): void;
 }
 
 export interface ConsentDesk { arrive(id: string, args: Record<string, unknown>): void; gone(id: string): void }
@@ -174,8 +176,20 @@ export function formpdfDock(o: DockHooks): { adapter: DockAdapter<'antigravity'>
     keyHeaders,
     errors: { message: (err) => (err instanceof DockError ? err.message : null), kind: errorKind },
     terminal: {
-      list: async () => (await call<{ terminals: Array<{ id: string; title: string; alive?: boolean; kind?: string }> }>('GET', '/api/terminals')).terminals.map(record),
+      list: async () => {
+        const tabs = (await call<{ terminals: Array<{ id: string; title: string; alive?: boolean; kind?: string }> }>('GET', '/api/terminals')).terminals.map(record);
+        if (tabs.length) o.claudeFirst();
+        return tabs;
+      },
       open: async (kind, size) => {
+        if (kind.startsWith('install:')) return record(await call('POST', '/api/agents/install', { kind: kind.slice(8), cols: size.cols, rows: size.rows }));
+        if (kind === 'shell' && o.claudeFirst()) {
+          try {
+            return record(await call('POST', '/api/claude/open', { cols: size.cols, rows: size.rows }));
+          } catch {
+            o.missing('claude');
+          }
+        }
         if (kind === 'shell') return record(await call('POST', '/api/terminals', { cols: size.cols, rows: size.rows }));
         if (kind === 'codex' || kind === 'cursor' || kind === 'antigravity') return record(await call('POST', '/api/agents/open', { kind, cols: size.cols, rows: size.rows }));
         const extra = size.prompt ? o.context() : '';

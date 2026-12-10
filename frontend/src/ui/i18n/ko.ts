@@ -2419,5 +2419,11 @@ export const ko: Record<string, string> = {
 "Third-Party Notices": "타사 고지",
 "The full licence texts of the open source software inside formpdf.": "formpdf에 포함된 오픈 소스 소프트웨어의 전체 라이선스 텍스트입니다.",
 "Show the notices": "고지 보기",
-"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "고지를 불러오지 못했습니다. 앱 옆의 THIRD-PARTY-NOTICES.txt에 같은 내용이 있습니다."
+"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "고지를 불러오지 못했습니다. 앱 옆의 THIRD-PARTY-NOTICES.txt에 같은 내용이 있습니다.",
+"Install Claude Code": "Claude Code 설치",
+"Install Codex": "Codex 설치",
+"Install Cursor": "Cursor 설치",
+"Install Antigravity": "Antigravity 설치",
+"{0} is not on this computer yet. formpdf can install it with its maker’s own command, run in a terminal tab in the dock:": "이 컴퓨터에는 아직 {0}이(가) 없습니다. formpdf는 에이전트 도크의 터미널 탭에서 제작사의 공식 명령으로 설치할 수 있습니다:",
+"formpdf installs {0} with its maker’s own command, run in a terminal tab in the dock:": "formpdf는 에이전트 도크의 터미널 탭에서 제작사의 공식 명령으로 {0}을(를) 설치합니다:"
 };

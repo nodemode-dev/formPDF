@@ -2419,5 +2419,11 @@ export const ja: Record<string, string> = {
 "Third-Party Notices": "サードパーティの通知",
 "The full licence texts of the open source software inside formpdf.": "formpdf に含まれるオープンソースソフトウェアのライセンス全文です。",
 "Show the notices": "通知を表示",
-"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "通知を読み込めませんでした。アプリの横にある THIRD-PARTY-NOTICES.txt に同じ内容があります。"
+"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "通知を読み込めませんでした。アプリの横にある THIRD-PARTY-NOTICES.txt に同じ内容があります。",
+"Install Claude Code": "Claude Code をインストール",
+"Install Codex": "Codex をインストール",
+"Install Cursor": "Cursor をインストール",
+"Install Antigravity": "Antigravity をインストール",
+"{0} is not on this computer yet. formpdf can install it with its maker’s own command, run in a terminal tab in the dock:": "{0} はまだこのコンピューターにありません。formpdf はエージェントドックのターミナルタブで、提供元の公式コマンドを使ってインストールできます:",
+"formpdf installs {0} with its maker’s own command, run in a terminal tab in the dock:": "formpdf はエージェントドックのターミナルタブで、提供元の公式コマンドを使って {0} をインストールします:"
 };

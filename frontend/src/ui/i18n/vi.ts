@@ -2419,5 +2419,11 @@ export const vi: Record<string, string> = {
 "Third-Party Notices": "Thông báo của bên thứ ba",
 "The full licence texts of the open source software inside formpdf.": "Toàn văn giấy phép của phần mềm nguồn mở có trong formpdf.",
 "Show the notices": "Hiện thông báo",
-"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "Không tải được thông báo. THIRD-PARTY-NOTICES.txt bên cạnh ứng dụng có cùng nội dung."
+"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "Không tải được thông báo. THIRD-PARTY-NOTICES.txt bên cạnh ứng dụng có cùng nội dung.",
+"Install Claude Code": "Cài đặt Claude Code",
+"Install Codex": "Cài đặt Codex",
+"Install Cursor": "Cài đặt Cursor",
+"Install Antigravity": "Cài đặt Antigravity",
+"{0} is not on this computer yet. formpdf can install it with its maker’s own command, run in a terminal tab in the dock:": "{0} chưa có trên máy tính này. formpdf có thể cài đặt bằng lệnh riêng của nhà phát triển, trong một thẻ terminal trên thanh neo tác nhân:",
+"formpdf installs {0} with its maker’s own command, run in a terminal tab in the dock:": "formpdf cài đặt {0} bằng lệnh riêng của nhà phát triển, trong một thẻ terminal trên thanh neo tác nhân:"
 };

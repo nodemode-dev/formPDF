@@ -2419,5 +2419,11 @@ export const th: Record<string, string> = {
 "Third-Party Notices": "ประกาศของบุคคลที่สาม",
 "The full licence texts of the open source software inside formpdf.": "ข้อความสัญญาอนุญาตฉบับเต็มของซอฟต์แวร์โอเพนซอร์สที่อยู่ใน formpdf",
 "Show the notices": "แสดงประกาศ",
-"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "โหลดประกาศไม่ได้ THIRD-PARTY-NOTICES.txt ที่อยู่ข้างแอปมีข้อความเดียวกัน"
+"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "โหลดประกาศไม่ได้ THIRD-PARTY-NOTICES.txt ที่อยู่ข้างแอปมีข้อความเดียวกัน",
+"Install Claude Code": "ติดตั้ง Claude Code",
+"Install Codex": "ติดตั้ง Codex",
+"Install Cursor": "ติดตั้ง Cursor",
+"Install Antigravity": "ติดตั้ง Antigravity",
+"{0} is not on this computer yet. formpdf can install it with its maker’s own command, run in a terminal tab in the dock:": "ยังไม่มี {0} ในคอมพิวเตอร์เครื่องนี้ formpdf ติดตั้งให้ได้ด้วยคำสั่งของผู้พัฒนาเอง ในแท็บเทอร์มินัลบนแท่นเอเจนต์:",
+"formpdf installs {0} with its maker’s own command, run in a terminal tab in the dock:": "formpdf ติดตั้ง {0} ด้วยคำสั่งของผู้พัฒนาเอง ในแท็บเทอร์มินัลบนแท่นเอเจนต์:"
 };

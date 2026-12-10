@@ -2419,5 +2419,11 @@ export const cs: Record<string, string> = {
 "Third-Party Notices": "Oznámení třetích stran",
 "The full licence texts of the open source software inside formpdf.": "Úplné texty licencí softwaru s otevřeným zdrojovým kódem, který formpdf obsahuje.",
 "Show the notices": "Zobrazit oznámení",
-"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "Oznámení se nepodařilo načíst. Stejný text obsahuje soubor THIRD-PARTY-NOTICES.txt vedle aplikace."
+"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "Oznámení se nepodařilo načíst. Stejný text obsahuje soubor THIRD-PARTY-NOTICES.txt vedle aplikace.",
+"Install Claude Code": "Nainstalovat Claude Code",
+"Install Codex": "Nainstalovat Codex",
+"Install Cursor": "Nainstalovat Cursor",
+"Install Antigravity": "Nainstalovat Antigravity",
+"{0} is not on this computer yet. formpdf can install it with its maker’s own command, run in a terminal tab in the dock:": "{0} na tomto počítači zatím není. formpdf ho může nainstalovat vlastním příkazem výrobce na kartě terminálu v panelu agenta:",
+"formpdf installs {0} with its maker’s own command, run in a terminal tab in the dock:": "formpdf instaluje {0} vlastním příkazem výrobce na kartě terminálu v panelu agenta:"
 };

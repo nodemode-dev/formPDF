@@ -2419,5 +2419,11 @@ export const id: Record<string, string> = {
 "Third-Party Notices": "Pemberitahuan pihak ketiga",
 "The full licence texts of the open source software inside formpdf.": "Teks lisensi lengkap perangkat lunak sumber terbuka di dalam formpdf.",
 "Show the notices": "Tampilkan pemberitahuan",
-"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "Pemberitahuan tidak dapat dimuat. THIRD-PARTY-NOTICES.txt di samping aplikasi berisi teks yang sama."
+"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "Pemberitahuan tidak dapat dimuat. THIRD-PARTY-NOTICES.txt di samping aplikasi berisi teks yang sama.",
+"Install Claude Code": "Instal Claude Code",
+"Install Codex": "Instal Codex",
+"Install Cursor": "Instal Cursor",
+"Install Antigravity": "Instal Antigravity",
+"{0} is not on this computer yet. formpdf can install it with its maker’s own command, run in a terminal tab in the dock:": "{0} belum ada di komputer ini. formpdf dapat menginstalnya dengan perintah resmi dari pembuatnya, di tab terminal pada dok agen:",
+"formpdf installs {0} with its maker’s own command, run in a terminal tab in the dock:": "formpdf menginstal {0} dengan perintah resmi dari pembuatnya, di tab terminal pada dok agen:"
 };

@@ -187,6 +187,7 @@ export const ICONS: Record<string, string> = {
   scanner: L(`<rect x="3.5" y="11" width="17" height="7.5" rx="1.5"/><path d="M6 15h6M5 11l11.5-6.5M16 15h2"/>`),
   terminal: L(`<rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M7 9.5l3 2.5-3 2.5M12.5 15H17"/>`),
   agentChat: L(`${BUBBLE}<path d="M14.5 7.2l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6z" ${F}/><path d="M7.5 10.5h3M7.5 13.5h6"/>`),
+  claudeCode: L(`<g transform="translate(0 .9)"><rect x="4" y="7.5" width="16" height="12" rx="4"/><path d="M12 7.5V4.5"/><circle cx="12" cy="3.6" r="1.1"/><circle cx="9.3" cy="13.3" r="1.35" ${F}/><circle cx="14.7" cy="13.3" r="1.35" ${F}/><path d="M2 12.2v2.8M22 12.2v2.8"/></g>`),
 };
 
 export function icon(name: string, size = 16): string {

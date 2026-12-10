@@ -2419,5 +2419,11 @@ export const nl: Record<string, string> = {
 "Third-Party Notices": "Kennisgevingen van derden",
 "The full licence texts of the open source software inside formpdf.": "De volledige licentieteksten van de opensourcesoftware in formpdf.",
 "Show the notices": "Kennisgevingen tonen",
-"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "De kennisgevingen konden niet worden geladen. THIRD-PARTY-NOTICES.txt naast de app bevat dezelfde tekst."
+"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "De kennisgevingen konden niet worden geladen. THIRD-PARTY-NOTICES.txt naast de app bevat dezelfde tekst.",
+"Install Claude Code": "Claude Code installeren",
+"Install Codex": "Codex installeren",
+"Install Cursor": "Cursor installeren",
+"Install Antigravity": "Antigravity installeren",
+"{0} is not on this computer yet. formpdf can install it with its maker’s own command, run in a terminal tab in the dock:": "{0} staat nog niet op deze computer. formpdf kan het installeren met de eigen opdracht van de maker, in een terminaltabblad in het agentpaneel:",
+"formpdf installs {0} with its maker’s own command, run in a terminal tab in the dock:": "formpdf installeert {0} met de eigen opdracht van de maker, in een terminaltabblad in het agentpaneel:"
 };
