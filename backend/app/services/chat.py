@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from app.core import config
-from app.services import claude_code, events
+from app.services import agent_lookup, claude_code, events
 from app.services.claude_code import AgentError
 
 NOTE = (claude_code.NOTE + " You are answering in formpdf's Chat tab, which shows Markdown to people who may never have used a terminal: "
@@ -76,12 +76,22 @@ def _usage_of(u: dict) -> tuple[int, int]:
     return context, int(u.get("output_tokens") or 0)
 
 
-def _argv(path: str, text: str, session: str | None, mcp_file: str) -> list[str]:
-    cmd = [path, "-p", text, "--output-format", "stream-json", "--verbose", "--include-partial-messages",
-           "--mcp-config", mcp_file, "--allowedTools", "mcp__formpdf_tab", "--append-system-prompt", NOTE]
+def _argv(path: str, text: str | None, session: str | None, mcp_file: str, note: str | None = None) -> list[str]:
+    cmd = [path, "-p", *([text] if text is not None else []), "--output-format", "stream-json", "--verbose", "--include-partial-messages",
+           "--mcp-config", mcp_file, "--allowedTools", "mcp__formpdf_tab", *(["--append-system-prompt-file", note] if note else ["--append-system-prompt", NOTE])]
     if session:
         cmd += ["--resume", session]
     return claude_code.wrap(cmd)
+
+
+def _launch(path: str, text: str, session: str | None, mcp_file: str, token: str, folder: str) -> tuple[list[str], str | None]:
+    try:
+        return _argv(path, text, session, mcp_file), None
+    except agent_lookup.CommandLineRefused:
+        if not agent_lookup.windows():
+            raise
+    path, mcp_file, note = claude_code.windows_words(path, mcp_file, token, Path(folder), NOTE)
+    return _argv(path, None, session, mcp_file, note), text
 
 
 def _run(text: str, path: str, folder: str) -> None:
@@ -95,9 +105,13 @@ def _run(text: str, path: str, folder: str) -> None:
     token = ""
     try:
         token, mcp_file = claude_code.issue()
-        proc = subprocess.Popen(_argv(path, text, STATE["session"], mcp_file), cwd=folder, env=claude_code.child_env(path), stdin=subprocess.DEVNULL,
+        cmd, piped = _launch(path, text, STATE["session"], mcp_file, token, folder)
+        proc = subprocess.Popen(cmd, cwd=folder, env=claude_code.child_env(path), stdin=subprocess.PIPE if piped is not None else subprocess.DEVNULL,
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1, encoding="utf-8", errors="replace")
         STATE["proc"] = proc
+        if piped is not None:
+            proc.stdin.write(piped)
+            proc.stdin.close()
 
         def drain() -> None:
             for line in proc.stderr:
