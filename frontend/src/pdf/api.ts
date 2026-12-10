@@ -1,4 +1,5 @@
 import { api } from '../io/api';
+import { signedUrl } from '../io/signed-url';
 import { keyHeaders } from '../io/window-key';
 import { record } from './recorder';
 
@@ -97,7 +98,7 @@ export const pdfApi = {
   info: (id: string) => api.get<PdfInfo>(`${base(id)}/info`),
   recent: () => api.get<{ items: RecentItem[] }>('/api/pdf/recent'),
   forget: (key: string) => api.post<{ ok: boolean }>('/api/pdf/recent/forget', { key }),
-  fileUrl: (id: string, download = false) => `${base(id)}/file${download ? '?download=1' : ''}`,
+  fileUrl: (id: string, download = false) => signedUrl(`${base(id)}/file${download ? '?download=1' : ''}`),
   async act<T>(id: string, name: string, body: Record<string, unknown> = {}): Promise<T> {
     const res = await fetch(`${base(id)}/act/${encodeURIComponent(name)}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...keyHeaders() }, body: JSON.stringify(body) });
     if (!res.ok) { let d = res.statusText; try { d = ((await res.json()) as { detail?: string }).detail ?? d; } catch { d = `${res.status} ${res.statusText}`; } throw new Error(d); }
@@ -111,12 +112,12 @@ export const pdfApi = {
     const m = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '');
     return { blob: await res.blob(), name: m?.[1] ?? name };
   },
-  renderUrl: (id: string, page: number, scale: number) => `${base(id)}/render/${page}?scale=${scale.toFixed(3)}`,
-  previewUrl: (id: string, page: number, scale: number) => `${base(id)}/render/${page}?scale=${scale.toFixed(3)}&fmt=jpg`,
+  renderUrl: (id: string, page: number, scale: number) => signedUrl(`${base(id)}/render/${page}?scale=${scale.toFixed(3)}`),
+  previewUrl: (id: string, page: number, scale: number) => signedUrl(`${base(id)}/render/${page}?scale=${scale.toFixed(3)}&fmt=jpg`),
   zipUrl: (id: string, scale: number, pages?: string) => `${base(id)}/pages.zip?scale=${scale}${pages && pages.trim() ? `&pages=${encodeURIComponent(pages.trim())}` : ''}`,
   xlsxUrl: (id: string, pages?: string) => `${base(id)}/tables.xlsx${q(pages)}`,
   text: (id: string, pages?: string) => api.get<{ pages: Array<{ page: number; text: string }> }>(`${base(id)}/text${q(pages)}`),
-  images: (id: string, pages?: string) => api.get<{ images: ImageItem[] }>(`${base(id)}/images${q(pages)}`),
+  images: (id: string, pages?: string) => api.get<{ images: ImageItem[] }>(`${base(id)}/images${q(pages)}`).then((r) => ({ ...r, images: r.images.map((i) => ({ ...i, url: signedUrl(i.url) })) })),
   tables: (id: string, pages?: string) => api.get<{ tables: TableItem[] }>(`${base(id)}/tables${q(pages)}`),
   fields: (id: string) => api.get<{ fields: Field[] }>(`${base(id)}/fields`),
   fill: (id: string, values: Record<string, string>, flatten: boolean) => api.post<Derived>(`${base(id)}/fields`, { values, flatten }),

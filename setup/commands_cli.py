@@ -5,6 +5,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from mcp_stdio import agent_headers
+
 USAGE = """usage: formpdf cli [list [group] [text] | describe <id> | run <id> [key=value ...] [--json '{...}']]
 
   list                every window command (File, Edit, View, Tabs, Tools, Agents, Home, Help)
@@ -21,7 +23,7 @@ def base() -> str:
 
 def call(method: str, path: str, body: dict | None = None) -> dict:
     data = json.dumps(body).encode() if body is not None else None
-    req = urllib.request.Request(base() + path, data=data, method=method, headers={"content-type": "application/json"})
+    req = urllib.request.Request(base() + path, data=data, method=method, headers={"content-type": "application/json", **agent_headers()})
     try:
         with urllib.request.urlopen(req, timeout=180) as r:
             return json.loads(r.read() or b"{}")
@@ -33,7 +35,7 @@ def call(method: str, path: str, body: dict | None = None) -> dict:
 
 
 def rpc(rid: int, method: str, params: dict, sid: str | None = None) -> tuple[str | None, dict]:
-    headers = {"content-type": "application/json", "x-formpdf-agent": "formpdf cli"}
+    headers = {"content-type": "application/json", "x-formpdf-agent": "formpdf cli", **agent_headers()}
     if sid:
         headers["mcp-session-id"] = sid
     body = json.dumps({"jsonrpc": "2.0", "id": rid, "method": method, "params": params}).encode()

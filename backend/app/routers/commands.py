@@ -71,6 +71,11 @@ async def run(cid: str, params: dict) -> dict:
 def _guard(request: Request) -> None:
     if not local_origin(request.headers.get("origin")):
         raise HTTPException(403, "Only this computer can use formpdf's commands")
+    if request.scope.get(window_key.CALLER) == "agent":
+        from app.routers import mcp
+
+        if mcp.access() == "blocked":
+            raise HTTPException(403, mcp.BLOCKED)
 
 
 @router.post("/catalogue")
@@ -111,7 +116,7 @@ async def run_one(cid: str, body: Run, request: Request) -> dict:
 
     if mcp._mutating("run_command", {"id": cid}):
         refusal = await mcp._consent(mcp.Agent("cli-commands", request.headers.get("x-formpdf-agent", "").strip()[:80] or "formpdf cli"),
-                                     "run_command", mcp._asked("run_command", {"id": cid}))
+                                     "run_command", {"id": cid, "params": body.params})
         if refusal:
             return {"ok": False, "error": refusal}
     return await run(cid, body.params)

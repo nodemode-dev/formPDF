@@ -11,6 +11,7 @@ from pypdf import PdfReader, PdfWriter
 from pypdf.generic import (ArrayObject, ContentStream, DecodedStreamObject, DictionaryObject, FloatObject, IndirectObject, NameObject,
                            NumberObject, StreamObject, TextStringObject)
 
+from app.services import agent_paths
 from . import actions, anchors, annot, core, fontkit
 from .content import interp
 from .content.fonts import FontInfo
@@ -1127,10 +1128,10 @@ def change(src, out, *, args: dict, pages=None, passwords: list[str] | None = No
         if kind == "text":
             it = _text_item(req)
         elif kind == "picture":
-            data = Path(str(req["path"])).expanduser().read_bytes() if req.get("path") else _decode_data(req.get("data"))
+            data = agent_paths.read_bytes(Path(str(req["path"])).expanduser()) if req.get("path") else _decode_data(req.get("data"))
             img, iw, ih, orient, fmt = image_object(w, data)
             dw, dh = (ih, iw) if orient >= 5 else (iw, ih)
-            pw = core.view_box(p.page)[2] - core.view_box(p.page)[0]
+            pw =core.view_box(p.page)[2] - core.view_box(p.page)[0]
             width = _f(req.get("w"), min(dw * 0.75, pw * 0.5), 1, 20000)
             it = {"v": 1, "kind": "picture", "rot": 0.0, "x": 36.0, "y": 36.0, "w": width, "h": _f(req.get("h"), width * dh / max(1, dw), 1, 20000),
                   "crop": _crop(req.get("crop")), "iw": iw, "ih": ih, "orient": orient, "format": fmt, "_image": img}
@@ -1175,7 +1176,7 @@ def change(src, out, *, args: dict, pages=None, passwords: list[str] | None = No
                     _recrop(new, it.get("crop") or {})
             _geo(new, req)
             if req.get("path") or req.get("data"):
-                data = Path(str(req["path"])).expanduser().read_bytes() if req.get("path") else _decode_data(req.get("data"))
+                data = agent_paths.read_bytes(Path(str(req["path"])).expanduser()) if req.get("path") else _decode_data(req.get("data"))
                 img, iw, ih, orient, fmt = image_object(w, data)
                 dw, dh = (ih, iw) if orient >= 5 else (iw, ih)
                 cy = new["y"] + new["h"] / 2

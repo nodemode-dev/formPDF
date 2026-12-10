@@ -17,8 +17,12 @@ def mail_pdf(tmp_path):
     c.showPage()
     c.drawString(72, 720, "Billing: carol@example.net. Support: dave@example.co.uk.")
     c.save()
+    from app.core import config
+
     set_policy("allowed")
+    config.write_settings({"agentFolders": [str(tmp_path)]})
     yield path
+    config.write_settings({"agentFolders": []})
     set_policy("ask")
 
 

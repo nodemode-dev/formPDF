@@ -8,6 +8,7 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, Response
 
 from app.core import config
+from app.services import agent_paths
 from app.services import pdf as pdfsvc
 from app.services.pdf import actions, docs
 
@@ -557,6 +558,8 @@ async def save(doc_id: str, body: dict) -> dict:
         dest = dest.with_name(dest.name + ".pdf")
     if not dest.is_absolute():
         raise HTTPException(400, "Give a full path, for example ~/Documents/report.pdf")
+    if not raw:
+        dest = agent_paths.free_name(dest.parent, dest.name)
 
     def copy() -> int:
         dest.parent.mkdir(parents=True, exist_ok=True)

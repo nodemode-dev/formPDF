@@ -9,6 +9,7 @@ from pypdf import PdfReader
 from pypdf.generic import ArrayObject, BooleanObject, DictionaryObject, FloatObject, NameObject, NumberObject, TextStringObject
 from reportlab.pdfgen import canvas as rlcanvas
 
+from app.services import agent_paths
 from . import actions, annot, core
 
 NS = "http://ns.adobe.com/xfdf/"
@@ -348,7 +349,7 @@ def import_(src, out, *, args: dict | None = None, pages=None, passwords: list[s
         p = Path(str(args["xfdf"])).expanduser()
         if not p.is_file():
             raise ValueError(f"{p} is not a file")
-        data = p.read_bytes()
+        data = agent_paths.read_bytes(p)
     else:
         raise ValueError("Give the XFDF file as xfdf (a path) or data (its text)")
     items = _parse(data)

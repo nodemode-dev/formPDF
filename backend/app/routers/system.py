@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException, Request
 
 from app.core import config, window_key
 from app.services import session
-from app.services import ai, office
+from app.services import agent_paths, ai, office
 from app.services.pdf import fontkit, ocr, spell
 
 router = APIRouter()
@@ -95,13 +95,28 @@ def dismiss_session() -> dict:
 
 
 @router.post("/window/key")
-def claim_window_key() -> dict:
+async def claim_window_key(request: Request) -> dict:
     if window_key.stdout_mode():
         raise HTTPException(404, "Not Found")
-    key = window_key.claim()
+    try:
+        body = await request.json()
+    except ValueError:
+        body = {}
+    code = body.get("code") if isinstance(body, dict) else None
+    if not window_key.STATE["claimed"] and not window_key.claim_printable():
+        raise HTTPException(404, window_key.CLAIM_CLOSED)
+    key = window_key.claim(code)
     if key is None:
-        raise HTTPException(409, "Another window already holds this engine's window key; use that window, or restart formpdf")
+        if window_key.STATE["claimed"] and window_key.code_matches(code):
+            raise HTTPException(409, "Another window already holds this engine's window key; use that window, or restart formpdf")
+        raise HTTPException(403, window_key.CLAIM_CLOSED)
     return {"key": key}
+
+
+@router.post("/window/signing-key")
+def window_signing_key(request: Request) -> dict:
+    window_key.require(request)
+    return {"key": window_key.signing_key()}
 
 
 @router.post("/window/ticket")
@@ -118,7 +133,12 @@ def get_settings() -> dict:
 @router.post("/settings")
 def set_settings(patch: dict, request: Request) -> dict:
     window_key.require(request)
-    allowed = {k: v for k, v in patch.items() if k in {"agentsAllowed", "outsideAgents", "claudeBin", "codexBin", "cursorBin", "antigravityBin", "claudeFolder", "claudeFirstMessage", "author", "units", "spellLang", "timestampUrl", "formScripts", "language", "sealNote"}}
+    allowed = {k: v for k, v in patch.items() if k in {"agentsAllowed", "outsideAgents", "claudeBin", "codexBin", "cursorBin", "antigravityBin", "claudeFolder", "claudeFirstMessage", "author", "units", "spellLang", "timestampUrl", "formScripts", "language", "sealNote", agent_paths.SETTING}}
+    if agent_paths.SETTING in allowed:
+        try:
+            allowed[agent_paths.SETTING] = agent_paths.setting_folders(allowed[agent_paths.SETTING])
+        except agent_paths.BadPath as exc:
+            raise HTTPException(400, str(exc)) from None
     if "sealNote" in allowed:
         allowed["sealNote"] = ""
     if "outsideAgents" in allowed:

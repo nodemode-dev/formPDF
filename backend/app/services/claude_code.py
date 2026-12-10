@@ -115,7 +115,17 @@ def revoke(token: str) -> None:
 def is_inapp(value) -> bool:
     if not isinstance(value, str) or not value:
         return False
-    return any(hmac.compare_digest(value.encode("utf-8"), t.encode("utf-8")) for t in list(TOKENS))
+    found = next((t for t in list(TOKENS) if hmac.compare_digest(value.encode("utf-8"), t.encode("utf-8"))), None)
+    if found is None:
+        return False
+    used = TOKENS.get(found)
+    if used is not None:
+        TOKENS[found] = None
+        try:
+            used.unlink()
+        except OSError:
+            pass
+    return True
 
 
 def workdir() -> Path:

@@ -122,6 +122,10 @@ function request(id: string, args: Record<string, unknown>): ConsentRequest {
   };
 }
 
+const SETTLE_MS = 1000;
+let changedAt = 0;
+const changed = (): void => { changedAt = Date.now(); };
+
 export function formpdfDock(o: DockHooks): { adapter: DockAdapter<'antigravity'>; desk: ConsentDesk } {
   const open = new Map<string, ConsentRequest>();
   const early: ConsentRequest[] = [];
@@ -131,6 +135,7 @@ export function formpdfDock(o: DockHooks): { adapter: DockAdapter<'antigravity'>
   const show = (r: ConsentRequest): void => {
     if (open.has(r.id)) return;
     open.set(r.id, r);
+    changed();
     keep();
     if (add) add(r); else early.push(r);
   };
@@ -142,7 +147,7 @@ export function formpdfDock(o: DockHooks): { adapter: DockAdapter<'antigravity'>
   };
   const desk: ConsentDesk = {
     arrive: (id, args) => show(request(id, args)),
-    gone: (id) => { if (open.delete(id)) { keep(); withdraw?.(id); } },
+    gone: (id) => { if (open.delete(id)) { changed(); keep(); withdraw?.(id); } },
   };
   const adapter: DockAdapter<'antigravity'> = {
     words: {
@@ -162,6 +167,7 @@ export function formpdfDock(o: DockHooks): { adapter: DockAdapter<'antigravity'>
       empty: 'Nothing is open. Start a shell with the plus button, Claude Code with the agent button, or Chat with the speech bubble.',
       askPlaceholder: 'Ask Claude Code to work on the open PDF',
       chatPlaceholder: 'Ask Claude about the open PDF (Enter to send)',
+      consentAlwaysAll: 'Always allow this tool, for any outside agent, until {app} restarts',
     },
     placement: { mode: 'own', storage: { key: DOCK_KEY, legacy: dockLegacy }, sizes: DOCK_SIZES },
     isDockChord: (e) => isDockCombo(e) && !e.shiftKey && !e.altKey && !o.layerOpen(),
@@ -216,6 +222,13 @@ export function formpdfDock(o: DockHooks): { adapter: DockAdapter<'antigravity'>
         for (const r of kept()) show(r);
       },
       answer: async (id, choice) => {
+        const asked = open.get(id);
+        if (!asked) return;
+        if (Date.now() - changedAt < SETTLE_MS) {
+          window.setTimeout(() => { if (open.delete(id)) show(asked); }, 0);
+          return;
+        }
+        changed();
         open.delete(id);
         keep();
         const allowed = choice !== 'deny';
@@ -223,7 +236,6 @@ export function formpdfDock(o: DockHooks): { adapter: DockAdapter<'antigravity'>
           content: [{ type: 'text', text: allowed ? 'The person allowed agents to edit PDFs.' : 'The person did not allow agents to edit PDFs for now.' }],
           structuredContent: choice === 'once' ? { allowed: true, once: true } : { allowed },
         });
-        if (choice === 'always') o.setAccess('allowed');
       },
     },
     storedChoice: {

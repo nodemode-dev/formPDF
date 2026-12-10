@@ -2,11 +2,13 @@
 set -e
 source "$(dirname "$0")/lib.sh"
 cd "$FORMPDF_ROOT"
+FORMPDF_WINDOW_URL="${FORMPDF_WINDOW_URL:-http://localhost:5198}"
+export FORMPDF_WINDOW_URL
 pids=()
 ( cd backend && ./boot_backend ) &
 pids+=($!)
 ( cd frontend && ./boot_frontend ) &
 pids+=($!)
 trap 'kill "${pids[@]}" 2>/dev/null' EXIT INT TERM
-fp_say "frontend http://localhost:5198 · backend http://127.0.0.1:${FORMPDF_PORT:-8198}"
+fp_say "open the window at the address the backend prints (formpdf window: open ...) · backend http://127.0.0.1:${FORMPDF_PORT:-8198}"
 wait

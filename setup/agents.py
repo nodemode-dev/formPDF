@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -97,15 +98,20 @@ def caller() -> Path:
     return Path(raw).resolve() if raw else ROOT
 
 
+def _command_line(parts: list[str]) -> str:
+    return subprocess.list2cmdline(parts) if os.name == "nt" else " ".join(shlex.quote(part) for part in parts)
+
+
 def entries(portable: bool) -> dict:
     script = "${CLAUDE_PROJECT_DIR:-.}/setup/mcp_stdio.py" if portable else str(ROOT / "setup" / "mcp_stdio.py")
     cursor = "${workspaceFolder}/setup/mcp_stdio.py" if portable else str(ROOT / "setup" / "mcp_stdio.py")
+    helper = f'{PY} "{script}" --headers' if portable else _command_line([PY, script, "--headers"])
     if portable:
         codex = 'command = "sh"\nargs = ["-c", "exec python3 \\"$(git rev-parse --show-toplevel 2>/dev/null || pwd)/setup/mcp_stdio.py\\""]\n'
     else:
         codex = f"command = {json.dumps(PY)}\nargs = [{json.dumps(str(ROOT / 'setup' / 'mcp_stdio.py'))}]\n"
     return {
-        "claude": {"formpdf": {"type": "http", "url": f"http://127.0.0.1:{PORT}/mcp"}, "formpdf-stdio": {"type": "stdio", "command": PY, "args": [script]}},
+        "claude": {"formpdf": {"type": "http", "url": f"http://127.0.0.1:{PORT}/mcp", "headersHelper": helper}, "formpdf-stdio": {"type": "stdio", "command": PY, "args": [script]}},
         "codex": "[mcp_servers.formpdf]\n" + codex + "startup_timeout_sec = 90\ntool_timeout_sec = 3600\n",
         "cursor": {"formpdf": {"command": PY, "args": [cursor]}},
     }
@@ -249,10 +255,13 @@ def install(dry: bool) -> int:
         where = caller()
         print(f"""
 Next:
-  1. Start formpdf: ./formpdf (the window at http://localhost:5198; the engine at http://127.0.0.1:{PORT}).
+  1. Start formpdf: ./formpdf (open the window at the address it prints; the engine at http://127.0.0.1:{PORT}).
   2. Open Claude Code, Codex, Cursor or Antigravity in {where} and approve the formpdf MCP server
      (Claude Code: /mcp; the formpdf-stdio entry starts the engine itself when it is not running).
-  3. Ask: "Use formpdf: add page numbers and a CONFIDENTIAL watermark to ./report.pdf". The first change asks you once, in the formpdf window, to allow agents.""")
+     The http entry and the stdio bridge read formpdf's agent key from mcp-agent.key in formpdf's data folder.
+  3. Ask: "Use formpdf: add page numbers and a CONFIDENTIAL watermark to ~/Formpdf/Agent/report.pdf". formpdf asks in its window
+     before an agent changes anything (deny, once, or always for that tool), and every time it uses a file outside the
+     folders agents may use (formpdf's Agent and Exports folders, and any you add) or replaces a file.""")
     return 0
 
 

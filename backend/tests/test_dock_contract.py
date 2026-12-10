@@ -21,18 +21,22 @@ def fresh_state():
     programs = importlib.import_module("app.services.agent_programs")
     claude_code = importlib.import_module("app.services.claude_code")
     set_policy("ask")
-    mcp._declined[0] = 0.0
+    mcp._declined.clear()
+    mcp.ALWAYS_TOOLS.clear()
     programs._cache["value"] = None
     claude_code._cache["value"] = None
     yield
     set_policy("ask")
-    mcp._declined[0] = 0.0
+    mcp._declined.clear()
+    mcp.ALWAYS_TOOLS.clear()
     programs._cache["value"] = None
     claude_code._cache["value"] = None
+    for made in importlib.import_module("app.services.agent_paths").agent_dir().glob("letter*.pdf"):
+        made.unlink()
 
 
 def change(tmp_path):
-    source = tmp_path / "letter.pdf"
+    source = importlib.import_module("app.services.agent_paths").agent_dir() / "letter.pdf"
     if not source.exists():
         source.write_bytes(three_pages())
     return ("pdf", {"action": "watermark", "path": str(source), "text": "DRAFT"})
@@ -65,10 +69,11 @@ def test_the_question_says_who_asked_what_and_how_it_can_be_answered(client, tmp
     question, gone, reply = ask(client, change(tmp_path), {"allowed": True, "once": True})
     args = question["args"]
     assert question["name"] == "consent" and args["request"] == question["id"]
-    assert args["agent"] == "family-test-agent"
-    assert args["tool"] == "pdf" and args["what"] == "run the PDF action watermark on a file"
+    assert args["agent"] == "Outside agent: family-test-agent"
+    assert args["tool"] == "pdf" and args["what"].startswith("run the PDF action watermark on a file (tool pdf: action=watermark, path=")
+    assert "text=DRAFT" in args["what"] and "letter-watermarked.pdf" in args["what"]
     assert args["answers"] == ["deny", "once", "always"] and args["alwaysCovers"] == "all"
-    assert args["seconds"] == 120 and before + 119000 <= args["expiresAt"] <= time.time() * 1000 + 120000
+    assert args["seconds"] == 90 and before + 89000 <= args["expiresAt"] <= time.time() * 1000 + 90000
     assert not reply["result"].get("isError"), text_of(reply)
 
 
@@ -76,7 +81,7 @@ def test_allow_once_runs_that_call_and_the_next_call_asks_again(client, tmp_path
     config = importlib.import_module("app.core.config")
     first, gone, reply = ask(client, change(tmp_path), {"allowed": True, "once": True})
     assert not reply["result"].get("isError"), text_of(reply)
-    assert (tmp_path / "letter-watermarked.pdf").exists()
+    assert (importlib.import_module("app.services.agent_paths").agent_dir() / "letter-watermarked.pdf").exists()
     assert config.read_settings().get("outsideAgents") in (None, "ask")
     assert gone == [{"t": "consentWithdrawn", "id": first["id"], "reason": "answered", "answer": "once"}] * 2
     second, gone, reply = ask(client, change(tmp_path), {"allowed": False})
@@ -85,11 +90,13 @@ def test_allow_once_runs_that_call_and_the_next_call_asks_again(client, tmp_path
     assert gone[0] == {"t": "consentWithdrawn", "id": second["id"], "reason": "answered", "answer": "deny"}
 
 
-def test_allow_still_stores_the_choice_for_every_outside_agent(client, tmp_path):
+def test_always_allows_that_tool_until_restart_and_stores_nothing(client, tmp_path):
     config = importlib.import_module("app.core.config")
+    mcp = importlib.import_module("app.routers.mcp")
     question, gone, reply = ask(client, change(tmp_path), {"allowed": True})
     assert not reply["result"].get("isError"), text_of(reply)
-    assert config.read_settings().get("outsideAgents") == "allowed"
+    assert config.read_settings().get("outsideAgents") in (None, "ask")
+    assert mcp.ALWAYS_TOOLS == {"pdf watermark"}
     assert gone[1] == {"t": "consentWithdrawn", "id": question["id"], "reason": "answered", "answer": "always"}
 
 
@@ -97,7 +104,7 @@ def test_a_question_nobody_answers_is_withdrawn_when_it_expires(client, tmp_path
     mcp = importlib.import_module("app.routers.mcp")
     monkeypatch.setattr(mcp, "CONSENT_SECONDS", 0.3)
     question, gone, reply = ask(client, change(tmp_path), None)
-    assert reply["result"].get("isError") and "did not allow" in text_of(reply)
+    assert reply["result"].get("isError") and "Nobody answered" in text_of(reply)
     assert gone == [{"t": "consentWithdrawn", "id": question["id"], "reason": "expired", "answer": None}] * 2
 
 

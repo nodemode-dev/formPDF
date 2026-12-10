@@ -9,6 +9,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from xml.sax.saxutils import escape
 
+from app.services import agent_paths
 from . import actions, anchors, core, docs, xfdf
 
 NEAR = 48.0  # points from a comment to the nearest word it can be tied to
@@ -25,7 +26,7 @@ def _source(args: dict) -> Path:
         p = Path(str(args["from"])).expanduser()
         if not p.is_file():
             raise ValueError(f"{p} is not a file")
-        return p
+        return agent_paths.check(p)
     raise ValueError("Give the reviewed PDF as from (a path) or from_doc (a document in the library)")
 
 

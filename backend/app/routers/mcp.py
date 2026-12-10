@@ -1,9 +1,13 @@
 import asyncio
 import base64
+import hashlib
 import json
-import shutil
+import os
+import re
 import time
+import unicodedata
 import uuid
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -12,7 +16,7 @@ from app.core import config, ids
 from app.routers import commands as cmdcat
 from app.routers import pdf as routes
 from app.routers.live import local_origin
-from app.services import bridge, claude_code, office
+from app.services import agent_paths, bridge, claude_code, office
 from app.services import pdf as pdfsvc
 from app.services.pdf import actions, docs
 from app.services.pdf.sanitize import leftover as text_left
@@ -146,6 +150,15 @@ class ToolError(Exception):
     pass
 
 
+PLAN = "__plan"
+
+
+@dataclass(frozen=True)
+class Plan:
+    writes: dict = field(default_factory=dict)
+    origins: dict = field(default_factory=dict)
+
+
 class Agent:
     def __init__(self, key: str, name: str):
         self.key = key
@@ -164,14 +177,25 @@ MAX_SEEN = 40
 INAPP_CLIENT = "Claude Code in formpdf"
 BLOCKED = "Outside agents are blocked in formpdf's Preferences, Agents, so this call was refused. Tell the person where to change it and stop; do not retry."
 NO_WINDOW = "The formpdf window is not open, so nobody can approve agents. Ask the person to open formpdf and allow agents, then retry."
-CONSENT_SECONDS = 120
+CONSENT_SECONDS = 90
 CONSENT_ANSWERS = ["deny", "once", "always"]
+CONSENT_ONCE = ["deny", "once"]
 CONSENT_ALWAYS = "all"
 WITHDRAWN = "consentWithdrawn"
-ASKED = {"open_pdf": "open a PDF in the window", "save": "save the open PDF to a file", "undo": "undo its last turn on the open PDF",
-         "extension_command": "run an extension's command"}
-_declined = [0.0]
+DECLINE_SECONDS = 120
+WAITING_MAX = 4
+ASK_ARGS_MAX = 20_000
+NAME_MAX = 60
+HIDDEN = frozenset({"Cc", "Cf", "Zl", "Zp", "Co", "Cs", "Cn"})
+NO_ALWAYS = frozenset({"run_command", "run_commands", "extension_command"})
+NO_ALWAYS_ACTIONS = frozenset({"sign", "request_signatures", "run_list", "protect", "unlock"})
+SECRET_ARGS = frozenset({"password", "owner", "passwords"})
+SECRET_WORDS = frozenset({"password", "passwords", "passphrase", "pin", "secret", "token", "key", "apikey", "credential", "credentials", "auth", "cookie", "session", "private"})
+PATH_ARGS = frozenset({"path", "out", "other", "from", "xfdf", "profile"})
+_declined: dict[str, float] = {}
+ALWAYS_TOOLS: set[str] = set()
 _consent_lock: list = []
+_waiting = [0]
 
 
 def access() -> str:
@@ -190,24 +214,55 @@ def _note(a: "Agent") -> None:
     row["calls"] += 1
 
 
-def _tool(name: str, description: str, props: dict, required: list[str] | None = None, read: bool = False, destructive: bool = False) -> dict:
-    return {"name": name, "description": description, "inputSchema": {"type": "object", "properties": props, "required": required or []},
-            "annotations": {"readOnlyHint": read, "destructiveHint": destructive, "openWorldHint": False}}
+HINTS = ("readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint")
+
+
+def _tool(name: str, title: str, description: str, props: dict, required: list[str] | None = None, *,
+          readOnlyHint: bool, destructiveHint: bool, idempotentHint: bool, openWorldHint: bool) -> dict:
+    hints = {"readOnlyHint": readOnlyHint, "destructiveHint": destructiveHint, "idempotentHint": idempotentHint, "openWorldHint": openWorldHint}
+    bad = [k for k, v in hints.items() if not isinstance(v, bool)]
+    if bad:
+        raise TypeError(f"tool {name}: {', '.join(bad)} must be true or false")
+    if readOnlyHint and destructiveHint:
+        raise ValueError(f"tool {name} cannot be both read-only and destructive")
+    if not isinstance(title, str) or not title.strip() or title == name:
+        raise ValueError(f"tool {name} needs a human title")
+    unknown = sorted(set(required or []) - set(props))
+    if unknown:
+        raise ValueError(f"tool {name} requires arguments it does not list: {', '.join(unknown)}")
+    return {"name": name, "title": title, "description": description,
+            "inputSchema": {"type": "object", "properties": props, "required": required or [], "additionalProperties": False},
+            "annotations": {"title": title, **hints}}
 
 
 _S = {"type": "string"}
 _PAGES = {"type": "string", "description": "1-based pages: 3, 1-4, 2,5, 4-; omit for all"}
 _DOC = {"type": "string", "description": "An open PDF's id or key from get_context; omit for the PDF open in the window"}
 _PATH = {"type": "string", "description": "Absolute path of a PDF file to work on instead of the open PDF"}
+_OVERWRITE = {"type": "boolean", "description": "true to replace a file that already exists (the person is asked every time); otherwise formpdf writes Name (2).ext beside it"}
+_MORE = {"description": "Used by some actions; resource formpdf://guide says which and how"}
+MORE_ARGS = ("align", "anchor", "auto_rotate", "binding", "bleed_mm", "border", "by", "certify", "changes", "clear", "comments", "condition", "cont",
+             "contact", "content", "creator", "data", "deskew", "dpi", "field", "fill", "fixes", "flavour", "from", "from_doc", "gray", "group",
+             "grow_media", "h", "hang", "hide", "identity", "ids", "ignore", "image", "kind", "labels", "lang", "layout", "left", "length", "level",
+             "list", "location", "lock", "margin", "marked", "marks", "matches", "message", "min_size", "mode", "name", "names", "nup", "orientation",
+             "overlap", "overlay", "page", "pages_per_record", "paper", "percent", "picture", "points", "poster", "ppi", "profile", "reason", "rects",
+             "redo", "replies", "rot", "runs", "save", "scale", "scope", "section_names", "section_pages", "sections", "skip_caps", "skip_text", "split",
+             "stamp", "starts", "status", "steps", "subtitle", "suggest", "texts", "thread", "tile", "timestamp", "unpin", "unthread", "version", "w",
+             "width", "x", "xfdf", "y")
 TOOLS = [
-    _tool("get_context", "What formpdf has open: the window's PDF (id, key, name, pages, current page, unsaved changes), PDFs agents opened, recent PDFs and whether agents may edit.", {}, read=True),
-    _tool("get_agent_access", "Whether outside agents such as Claude may use formpdf (outsideAgents: ask, allowed or blocked) and which agents have called since formpdf started. "
-          "Like every tool it is refused while the setting is blocked.", {}, read=True),
-    _tool("open_pdf", "Opens a PDF file (absolute path) in the formpdf window, or in the engine when no window is open, and makes it the open PDF.", {"path": _S}, ["path"]),
-    _tool("pdf", "PDF actions. Read: " + ", ".join(READ_ACTIONS) + ". Change: " + ", ".join(CHANGE_ACTIONS) + " (on the open PDF: live in the window as your "
-          "undoable turn; with path: a new file beside it). Export: " + ", ".join(EXPORT_ACTIONS) + ". To restructure a document: blocks, then one compose. "
-          "Arguments per action: resource formpdf://guide.",
-          {"action": {"type": "string", "enum": ACTIONS}, "doc": _DOC, "path": _PATH, "paths": {"type": "array", "items": _S}, "pages": _PAGES,
+    _tool("get_context", "Show what formpdf has open", "What formpdf has open: the window's PDF (id, key, name, pages, current page, unsaved changes), PDFs agents opened, recent PDFs, whether agents may edit and the folders agents may use.", {},
+          readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False),
+    _tool("get_agent_access", "Show outside agent access", "Whether outside agents such as Claude may use formpdf (outsideAgents: ask, allowed or blocked) and which agents have called since formpdf started. "
+          "Like every tool it is refused while the setting is blocked.", {},
+          readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False),
+    _tool("open_pdf", "Open a PDF in the window", "Opens a PDF file (absolute path) in the formpdf window, or in the engine when no window is open, and makes it the open PDF. "
+          "A file outside the folders agents may use is asked about in the window each time.", {"path": _S}, ["path"],
+          readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False),
+    _tool("pdf", "Run a PDF action", "PDF actions. Read: " + ", ".join(READ_ACTIONS) + ". Change: " + ", ".join(CHANGE_ACTIONS) + " (on the open PDF: live in the window as your "
+          "undoable turn; with path: a new file beside it, never replacing one unless overwrite is true). Export: " + ", ".join(EXPORT_ACTIONS) + ". To restructure a document: blocks, then one compose. "
+          "Files outside the folders agents may use (get_context lists them) are asked about in the window each time. Arguments per action: resource formpdf://guide.",
+          {"action": {"type": "string", "enum": ACTIONS}, "doc": _DOC, "path": _PATH, "paths": {"type": "array", "items": _S}, "pages": {**_PAGES, "type": ["string", "array", "integer"]},
+           "overwrite": _OVERWRITE, **{k: _MORE for k in MORE_ARGS},
            "out": {"type": "string", "description": "Output file or folder"}, "ranges": {"type": "array", "items": _S},
            "header": {"type": "object"}, "footer": {"type": "object"}, "size": {"type": "number"}, "color": _S, "font": {"type": "string", "enum": ["sans", "serif", "mono"]},
            "margins": {"type": "object"}, "start": {"type": "integer"}, "apply": {"type": "string", "enum": ["all", "odd", "even"]}, "bates": {"type": "object"},
@@ -228,31 +283,44 @@ TOOLS = [
            "annotations": {"type": "array", "items": {"type": "object"}}, "highlight": _S, "create": {"type": "array", "items": {"type": "object"}},
            "rename": {"type": "object"}, "other": _S, "otherIsNewer": {"type": "boolean"}, "pictures": {"type": "boolean"},
            "question": _S, "prompt": _S, "brief": _S, "slides": {"type": "integer"}, "outline": {"type": "object"}},
-          ["action"]),
-    _tool("render_pages", "A contact sheet picture of up to 12 pages of the open PDF (or a file), each labelled with its page number.",
-          {"doc": _DOC, "path": _PATH, "pages": _PAGES, "width": {"type": "integer", "description": "Sheet width in pixels (default 1600)"}}, read=True),
-    _tool("extract", "Text, tables or pictures out of the open PDF (or a file).",
-          {"kind": {"type": "string", "enum": ["text", "tables", "images"]}, "doc": _DOC, "path": _PATH, "pages": _PAGES}, ["kind"], read=True),
-    _tool("save", "Writes the open PDF's current version to a file (absolute path; default the Exports folder in ~/Formpdf).", {"doc": _DOC, "path": _S}),
-    _tool("undo", "Undoes your last turn on the open PDF (every change you made less than 90 seconds apart).", {"doc": _DOC}, destructive=True),
-    _tool("answer_question", "Answers a question the person asked in formpdf's Assistant tab (get_context lists them when the AI provider is your agent). Read the PDF "
+          ["action"],
+          readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=True),
+    _tool("render_pages", "Render pages as a contact sheet", "A contact sheet picture of up to 12 pages of the open PDF (or a file), each labelled with its page number.",
+          {"doc": _DOC, "path": _PATH, "pages": {**_PAGES, "type": ["string", "array", "integer"]}, "width": {"type": "integer", "description": "Sheet width in pixels (default 1600)"}},
+          readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False),
+    _tool("extract", "Extract text, tables or pictures", "Text, tables or pictures out of the open PDF (or a file). Pictures are saved in formpdf's media folder.",
+          {"kind": {"type": "string", "enum": ["text", "tables", "images"]}, "doc": _DOC, "path": _PATH, "pages": {**_PAGES, "type": ["string", "array", "integer"]}}, ["kind"],
+          readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False),
+    _tool("save", "Save the open PDF to a file", "Writes the open PDF's current version to a file (absolute path; default the Exports folder in ~/Formpdf). An existing file is "
+          "kept and the new one is named Name (2).pdf unless overwrite is true, which the person is asked about every time.", {"doc": _DOC, "path": _S, "overwrite": _OVERWRITE},
+          readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=False),
+    _tool("undo", "Undo your last turn", "Undoes your last turn on the open PDF (every change you made less than 90 seconds apart).", {"doc": _DOC},
+          readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False),
+    _tool("answer_question", "Answer a question from the Assistant tab", "Answers a question the person asked in formpdf's Assistant tab (get_context lists them when the AI provider is your agent). Read the PDF "
           "first, cite every statement as [p. N] and quote exactly in double quotes before the citation; the answer appears in the window with page links.",
-          {"id": {"type": "string", "description": "The question's id from get_context"}, "text": _S}, ["id", "text"]),
-    _tool("list_commands", "Every command the formpdf window can run (the same ones as its menus, palette and shortcuts): id, label, group, keys, params, "
+          {"id": {"type": "string", "description": "The question's id from get_context"}, "text": _S}, ["id", "text"],
+          readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False),
+    _tool("list_commands", "List the window's commands", "Every command the formpdf window can run (the same ones as its menus, palette and shortcuts): id, label, group, keys, params, "
           "whether it is available now and why not, and mutates/risky flags. Filter with group (File, Edit, View, Tabs, Tools, Home, Help) or text.",
-          {"group": _S, "text": _S}, read=True),
-    _tool("describe_command", "One window command in full: label, description, when to use it, parameters with types, mutates and risky.", {"id": _S}, ["id"], read=True),
-    _tool("run_command", "Runs one window command by id with its params, exactly as if the person chose it (zoom, go to a page, switch tab, open a tool, "
+          {"group": _S, "text": _S},
+          readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False),
+    _tool("describe_command", "Describe one window command", "One window command in full: label, description, when to use it, parameters with types, mutates and risky.", {"id": _S}, ["id"],
+          readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False),
+    _tool("run_command", "Run a window command", "Runs one window command by id with its params, exactly as if the person chose it (zoom, go to a page, switch tab, open a tool, "
           "undo). The window must be open. Returns what the command returned or why it could not run.",
-          {"id": _S, "params": {"type": "object"}}, ["id"]),
-    _tool("run_commands", "Runs several window commands in order; stops at the first failure unless stopOnError is false.",
+          {"id": _S, "params": {"type": "object"}}, ["id"],
+          readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=True),
+    _tool("run_commands", "Run several window commands", "Runs several window commands in order; stops at the first failure unless stopOnError is false.",
           {"steps": {"type": "array", "items": {"type": "object", "properties": {"id": _S, "params": {"type": "object"}}, "required": ["id"]}},
-           "stopOnError": {"type": "boolean"}}, ["steps"]),
-    _tool("extensions_list", "The extensions formpdf has loaded from FormPortal and form.ext: id, name, version, source (catalogue, sideload, development), "
-          "state (ready, needs-permission, refused with the reason) and the commands each contributes. The window must be open.", {}, read=True),
-    _tool("extension_command", "Runs a command an extension contributes (ids from extensions_list), exactly as the Extensions menu does. The first run of an "
+           "stopOnError": {"type": "boolean"}}, ["steps"],
+          readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=True),
+    _tool("extensions_list", "List loaded extensions", "The extensions formpdf has loaded from FormPortal and form.ext: id, name, version, source (catalogue, sideload, development), "
+          "state (ready, needs-permission, refused with the reason) and the commands each contributes. The window must be open.", {},
+          readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False),
+    _tool("extension_command", "Run an extension command", "Runs a command an extension contributes (ids from extensions_list), exactly as the Extensions menu does. The first run of an "
           "extension version asks the person in the window to allow its permissions; a refusal ends the call. The window must be open.",
-          {"id": _S, "command": _S, "args": {"type": "object"}}, ["id", "command"]),
+          {"id": _S, "command": _S, "args": {"type": "object"}}, ["id", "command"],
+          readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=True),
 ]
 NAMES = {t["name"] for t in TOOLS}
 
@@ -277,25 +345,103 @@ GATED = ("open_pdf", "save", "undo", "extension_command")
 GATED_BY_ARGUMENTS = ("pdf", "run_command", "run_commands")
 
 
+def _plugin(action) -> bool:
+    act = actions.get(action) if isinstance(action, str) else None
+    return act is not None and act.owner != "formpdf"
+
+
 def _mutating(name: str, args: dict) -> bool:
     if name in GATED:
         return True
     if name == "pdf":
-        return args.get("action") in CHANGE_ACTIONS + EXPORT_ACTIONS or (args.get("action") == "attachments" and bool(args.get("save")))
+        return (args.get("action") in CHANGE_ACTIONS + EXPORT_ACTIONS or (args.get("action") == "attachments" and bool(args.get("save")))
+                or _plugin(args.get("action")))
     if name in ("run_command", "run_commands"):
         ids = [args.get("id")] if name == "run_command" else [s.get("id") for s in args.get("steps") or [] if isinstance(s, dict)]
-        return any((c := cmdcat.find(str(i))) is not None and (c.get("mutates") or c.get("risky")) for i in ids)
+        return any((c := cmdcat.find(str(i))) is None or c.get("mutates") or c.get("risky") for i in ids)
     return False
 
 
-def _asked(name: str, args: dict) -> str:
-    if name == "pdf":
-        return f"run the PDF action {_clip(args.get('action') or '', 40)} on " + ("a file" if args.get("path") or args.get("paths") else "the open PDF")
-    if name == "run_command":
-        return f"run the window command {_clip(args.get('id') or '', 60)}"
-    if name == "run_commands":
-        return f"run {len([s for s in args.get('steps') or [] if isinstance(s, dict)])} window commands"
-    return ASKED.get(name, f"use {name}")
+def _shown(value) -> str:
+    text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, default=str)
+    return "".join(f"\\u{{{ord(ch):04x}}}" if unicodedata.category(ch) in HIDDEN else ch for ch in text)
+
+
+def _shown_path(path) -> str:
+    return "".join(f"\\u{{{ord(ch):04x}}}" if unicodedata.category(ch).startswith("M") else ch for ch in _shown(str(path)))
+
+
+def _ask_name(a: "Agent") -> str:
+    if a.inapp:
+        return a.name
+    name = _shown(unicodedata.normalize("NFKC", str(a.name or "agent")))
+    return f"Outside agent: {name[:NAME_MAX]}"
+
+
+def _secret_name(key) -> bool:
+    words = {w.lower() for w in re.findall(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])|[0-9]+", str(key))}
+    return bool(words & SECRET_WORDS) or str(key).lower() in SECRET_ARGS
+
+
+def _has_secret(value) -> bool:
+    if isinstance(value, dict):
+        return any((_secret_name(k) and v not in (None, "")) or _has_secret(v) for k, v in value.items())
+    if isinstance(value, list):
+        return any(_has_secret(v) for v in value)
+    return False
+
+
+def _fingerprint(value) -> str:
+    return hashlib.sha256(str(value).encode("utf-8")).hexdigest()[:8]
+
+
+def _hide_secrets(value):
+    if isinstance(value, dict):
+        return {k: (f"(hidden, fingerprint {_fingerprint(v)})" if _secret_name(k) and v not in (None, "") else _hide_secrets(v)) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_hide_secrets(v) for v in value]
+    return value
+
+
+def _describe_args(args: dict) -> str:
+    shown = _hide_secrets({k: v for k, v in args.items() if not k.startswith("__")})
+    parts = [f"{_shown(k)}={_shown_path(v) if k in PATH_ARGS and isinstance(v, str) else _shown(v)}" for k, v in shown.items()]
+    return ", ".join(parts) if parts else "no arguments"
+
+
+def _always_key(name: str, args: dict) -> str:
+    return f"pdf {args.get('action')}" if name == "pdf" else name
+
+
+def _always_allowed(name: str, args: dict) -> bool:
+    if name in NO_ALWAYS or _has_secret(args):
+        return False
+    if name == "pdf" and (args.get("action") in NO_ALWAYS_ACTIONS or args.get("overwrite") is True or _plugin(args.get("action"))):
+        return False
+    if name == "pdf" and args.get("action") == "run_list" and any(isinstance(s, dict) and s.get("action") in NO_ALWAYS_ACTIONS for s in args.get("steps") or []):
+        return False
+    return name != "save" or args.get("overwrite") is not True
+
+
+def _asked(name: str, args: dict, files: list[Path] | None = None, writes: list[Path] | None = None) -> str:
+    said = _asked_head(name, args, files)
+    return said + (f"; it writes {', '.join(_shown_path(p) for p in writes)}" if writes else "")
+
+
+def _asked_head(name: str, args: dict, files: list[Path] | None = None) -> str:
+    if files:
+        head = f"use {name.replace('_', ' ')} with files outside the folders agents may use ({', '.join(_shown_path(p) for p in files)})"
+    elif name == "pdf":
+        head = f"run the PDF action {_shown(args.get('action') or '')} on " + ("a file" if args.get("path") or args.get("paths") else "the open PDF")
+    elif name == "run_command":
+        head = f"run the window command {_shown(args.get('id') or '')}"
+    elif name == "run_commands":
+        head = f"run {len([s for s in args.get('steps') or [] if isinstance(s, dict)])} window commands"
+    elif name == "extension_command":
+        head = f"run the extension command {_shown(args.get('command') or '')}"
+    else:
+        head = f"use {name.replace('_', ' ')}"
+    return f"{head} (tool {name}: {_describe_args(args)})"
 
 
 def _agent(request: Request, params: dict) -> Agent:
@@ -324,48 +470,74 @@ def _turn(a: Agent) -> str:
     return a.turn
 
 
-async def _consent(a: Agent, tool: str = "", what: str = "") -> str | None:
-    if a.inapp or access() == "allowed" or any(c.agents for c in bridge.windows()):
+def _skips_question(a: Agent, name: str, args: dict) -> bool:
+    if a.inapp:
+        return True
+    if not _always_allowed(name, args):
+        return False
+    return _always_key(name, args) in ALWAYS_TOOLS or access() == "allowed" or any(c.agents for c in bridge.windows())
+
+
+async def _consent(a: Agent, name: str = "", args: dict | None = None, files: list[Path] | None = None, writes: list[Path] | None = None) -> str | None:
+    args = args or {}
+    if access() == "blocked":
+        return BLOCKED
+    if not files and _skips_question(a, name, args):
         return None
     if not bridge.window_connected():
+        if files:
+            return (f"{name} would use files outside the folders agents may use, and no formpdf window is open to ask the person. "
+                    f"Use files in formpdf's Agent folder ({agent_paths.agent_dir()}), or ask the person to open formpdf, then retry.")
         return NO_WINDOW
-    if time.monotonic() < _declined[0]:
-        return "The person did not allow agents to edit in formpdf just now. Ask them to allow it (the question in the formpdf window, or Preferences), then retry."
+    decline = f"{_always_key(name, args)} outside" if files else _always_key(name, args)
+    if time.monotonic() < _declined.get(decline, 0.0):
+        return f"The person did not allow agents to use {name} in formpdf just now. Do not retry unless they ask you to."
+    what = _asked(name, args, files, writes)
+    if len(what) + len(_ask_name(a)) > ASK_ARGS_MAX:
+        return (f"The arguments to {name} are too long to show the person in full in one question ({len(what):,} characters, at most {ASK_ARGS_MAX:,}). "
+                "Split the work into smaller calls, then retry.")
+    if _waiting[0] >= WAITING_MAX:
+        return f"formpdf already has {WAITING_MAX} questions waiting for the person. Wait for them to answer, then retry."
     if not _consent_lock:
         _consent_lock.append(asyncio.Lock())
-    async with _consent_lock[0]:
-        state = access()
-        if state == "allowed":
-            return None
-        if state == "blocked":
-            return BLOCKED
-        rid = ids.short("t", 10)
-        started = time.monotonic()
-        ask = {"agent": a.name, "request": rid, "tool": tool, "what": what or "change PDFs and write files for you", "answers": CONSENT_ANSWERS,
-               "alwaysCovers": CONSENT_ALWAYS, "seconds": CONSENT_SECONDS, "expiresAt": int((time.time() + CONSENT_SECONDS) * 1000)}
-        res = await bridge.window_call("consent", ask, CONSENT_SECONDS, rid)
-        if res is None:
-            return NO_WINDOW
-        answer = res.get("structuredContent") or {}
-        once = bool(answer.get("allowed")) and bool(answer.get("once"))
-        expired = "allowed" not in answer and time.monotonic() - started >= CONSENT_SECONDS
-        await bridge.tell_windows({"t": WITHDRAWN, "id": rid, "reason": "expired" if expired else "answered",
-                                   "answer": None if "allowed" not in answer else "once" if once else "always" if answer.get("allowed") else "deny"})
-        if once:
-            return None
-        if answer.get("allowed"):
-            config.write_settings({"outsideAgents": "allowed"})
-            return None
-        _declined[0] = time.monotonic() + 120
-        return "The person did not allow agents to edit PDFs in formpdf. Ask them to allow it in the formpdf window, then retry."
+    _waiting[0] += 1
+    try:
+        async with _consent_lock[0]:
+            if access() == "blocked":
+                return BLOCKED
+            if not files and _skips_question(a, name, args):
+                return None
+            rid = ids.short("t", 10)
+            started = time.monotonic()
+            answers = CONSENT_ANSWERS if not files and _always_allowed(name, args) else CONSENT_ONCE
+            ask = {"agent": _ask_name(a), "request": rid, "tool": name, "what": what, "answers": answers,
+                   "alwaysCovers": CONSENT_ALWAYS, "seconds": CONSENT_SECONDS, "expiresAt": int((time.time() + CONSENT_SECONDS) * 1000)}
+            res = await bridge.window_call("consent", ask, CONSENT_SECONDS, rid)
+            if res is None:
+                return NO_WINDOW
+            answer = res.get("structuredContent") or {}
+            allowed = answer.get("allowed") is True
+            once = allowed and answer.get("once") is True
+            expired = "allowed" not in answer and time.monotonic() - started >= CONSENT_SECONDS
+            await bridge.tell_windows({"t": WITHDRAWN, "id": rid, "reason": "expired" if expired else "answered",
+                                       "answer": None if "allowed" not in answer else "once" if once else "always" if allowed else "deny"})
+            if allowed and not once and answers is CONSENT_ANSWERS:
+                ALWAYS_TOOLS.add(_always_key(name, args))
+            if allowed:
+                return None
+            if expired or res.get("isError"):
+                return f"Nobody answered formpdf's question in the window within {CONSENT_SECONDS} seconds, so {name} did not run. Ask the person, then retry."
+            _declined[decline] = time.monotonic() + DECLINE_SECONDS
+            return f"The person did not allow agents to use {name} in the formpdf window. Do not retry unless they ask you to."
+    finally:
+        _waiting[0] -= 1
 
 
-def _abs(raw, must_exist: bool = True) -> Path:
-    if not raw or not str(raw).strip():
-        raise ToolError("Give an absolute path.")
-    p = Path(str(raw)).expanduser()
-    if not p.is_absolute():
-        raise ToolError(f"{raw} is not an absolute path.")
+def _abs(raw, must_exist: bool = True, field: str = "path") -> Path:
+    try:
+        p = agent_paths.exact(raw, field)
+    except agent_paths.BadPath as exc:
+        raise ToolError(str(exc)) from None
     if must_exist and not p.exists():
         raise ToolError(f"{p} does not exist.")
     return p
@@ -465,12 +637,38 @@ async def _land(a: Agent, src: Source, new_id: str, label: str, detail: str) -> 
 def _out_file(src: Source, raw, suffix: str, ext: str = ".pdf") -> Path:
     base = src.path.parent if not src.live else config.exports_dir()
     default = f"{src.stem}-{suffix}{ext}" if ext == ".pdf" else f"{src.stem}{ext}"
-    out = _abs(raw, must_exist=False) if raw else base / default
+    out = _abs(raw, must_exist=False, field="out") if raw is not None else base / default
     if out.is_dir():
         out = out / default
     if not out.parent.is_dir():
         raise ToolError(f"The folder {out.parent} does not exist.")
     return out
+
+
+def _target(path: Path, args: dict) -> agent_paths.Target:
+    try:
+        return agent_paths.target(path, args.get("overwrite") is True)
+    except agent_paths.BadPath as exc:
+        raise ToolError(str(exc)) from None
+
+
+def _planned(args: dict, role: str, make) -> agent_paths.Target:
+    plan = args.get(PLAN)
+    if isinstance(plan, Plan) and role in plan.writes:
+        return plan.writes[role]
+    return make()
+
+
+def _write(source: Path, dest: agent_paths.Target) -> Path:
+    try:
+        return agent_paths.place(source, dest)
+    except (OSError, agent_paths.BadPath) as exc:
+        raise ToolError(f"Could not write {dest.final}: {exc}") from None
+
+
+def _origin(args: dict, p: Path) -> str:
+    plan = args.get(PLAN)
+    return plan.origins.get(str(p), str(p)) if isinstance(plan, Plan) else str(p)
 
 
 def _search(args: dict, pages) -> dict:
@@ -599,19 +797,20 @@ async def _change(a: Agent, src: Source, action: str, args: dict, pages, land: b
         if not land:
             return {"id": res["id"], "label": label, "detail": detail}
         return await _land(a, src, res["id"], label, detail)
-    out = _out_file(src, args.get("out"), SUFFIX[action])
+    dest = _planned(args, "out", lambda: _target(_out_file(src, args.get("out"), SUFFIX[action]), args))
     positional = [kw.pop(k) for k in ("items", "resolve") if k in kw] if action == "organize" else []
     if action == "redact":
         positional = [kw.pop("areas")]
-    tmp = out.with_name(f".{out.name}.tmp")
+    work = agent_paths.new_work_dir()
     try:
+        tmp = work / dest.final.name
         got = await asyncio.to_thread(lambda: fn(src.path, tmp, *positional, **kw))
-        tmp.replace(out)
+        if action == "redact" and extra.get("matches"):
+            extra["left"] = await _after_redact(tmp, args, pages, pw)
+        out = await asyncio.to_thread(_write, tmp, dest)
     finally:
-        tmp.unlink(missing_ok=True)
+        agent_paths.drop_work_dir(work)
     res = got if isinstance(got, dict) else {"pages": got}
-    if action == "redact" and extra.get("matches"):
-        extra["left"] = await _after_redact(out, args, pages, pw)
     return _ok(f"{label}: wrote {out} ({_detail(res, extra)}).", {"path": str(out), **{k: v for k, v in res.items() if isinstance(v, (int, float, str, list, dict))}, **extra})
 
 
@@ -658,24 +857,30 @@ async def _after_redact(path, args: dict, pages, pw) -> str:
     return head + ", " + ", ".join(f"{f['count']} left in {f['place']}" + (f" ({', '.join(f['fields'])})" if f["fields"] else "") for f in left) + ", run sanitize"
 
 
+def _merged_file(src: Source, raw) -> Path:
+    out = _abs(raw, must_exist=False, field="out") if raw is not None else src.path.with_name(f"{src.stem}-merged.pdf")
+    if out.is_dir():
+        out = out / f"{src.stem}-merged.pdf"
+    return out
+
+
 async def _merge(a: Agent, src: Source, args: dict) -> dict:
-    paths = [_abs(p) for p in args.get("paths") or []]
+    paths = [_abs(p, field="paths") for p in args.get("paths") or []]
     if not paths:
         raise ToolError("merge needs paths: the PDFs to append.")
     if not src.live:
-        out = _abs(args.get("out"), must_exist=False) if args.get("out") else src.path.with_name(f"{src.stem}-merged.pdf")
-        if out.is_dir():
-            out = out / f"{src.stem}-merged.pdf"
-        tmp = out.with_name(f".{out.name}.tmp")
+        dest = _planned(args, "out", lambda: _target(_merged_file(src, args.get("out")), args))
+        work = agent_paths.new_work_dir()
         try:
+            tmp = work / dest.final.name
             res = await asyncio.to_thread(pdfsvc.merge, [src.path, *paths], tmp)
-            tmp.replace(out)
+            out = await asyncio.to_thread(_write, tmp, dest)
         finally:
-            tmp.unlink(missing_ok=True)
+            agent_paths.drop_work_dir(work)
         return _ok(f"Merged {len(paths) + 1} files into {out} ({res['pages']} pages).", {"path": str(out), "pages": res["pages"]})
     ids = [src.id]
     for p in paths:
-        ids.append(await asyncio.to_thread(docs.put_path, p, p.name, str(p)))
+        ids.append(await asyncio.to_thread(docs.put_path, p, p.name, _origin(args, p)))
     try:
         res = await routes.merge({"ids": ids})
     except HTTPException as e:
@@ -683,54 +888,90 @@ async def _merge(a: Agent, src: Source, args: dict) -> dict:
     return await _land(a, src, res["id"], LABEL["merge"], f"appended {len(paths)} PDF{'s' if len(paths) != 1 else ''}, {res['pages']} pages")
 
 
+def _split_ranges(args: dict) -> list[str]:
+    ranges = [str(r) for r in (args.get("ranges") or ([args["pages"]] if args.get("pages") else []))]
+    if not ranges:
+        raise ToolError("split needs ranges, for example [\"1-3\", \"4-\"].")
+    return ranges
+
+
+def _split_files(src: Source, args: dict) -> list[Path]:
+    folder = _abs(args.get("out"), must_exist=False, field="out") if args.get("out") is not None else (src.path.parent if not src.live else config.exports_dir())
+    if not folder.is_dir():
+        raise ToolError(f"split needs out to be an existing folder; {folder} is not one.")
+    return [folder / f"{src.stem}-part{k}-{re.sub(r'[^0-9a-z-]+', '_', spec.lower())}.pdf" for k, spec in enumerate(_split_ranges(args), 1)]
+
+
 async def _export(src: Source, action: str, args: dict, pages) -> dict:
     pw = src.passwords
     if action == "split":
-        ranges = [str(r) for r in (args.get("ranges") or ([args["pages"]] if args.get("pages") else []))]
-        if not ranges:
-            raise ToolError("split needs ranges, for example [\"1-3\", \"4-\"].")
-        out = _abs(args.get("out"), must_exist=False) if args.get("out") else (src.path.parent if not src.live else config.exports_dir())
-        if not out.is_dir():
-            raise ToolError(f"split needs out to be an existing folder; {out} is not one.")
-        tmp = out / f".split-{uuid.uuid4().hex[:8]}"
+        ranges = _split_ranges(args)
+        dests = _planned(args, "split", lambda: [_target(p, args) for p in _split_files(src, args)])
+        work = agent_paths.new_work_dir()
         try:
-            got = await asyncio.to_thread(pdfsvc.split, src.path, ranges, tmp, pw)
-            final = []
-            for p in got:
-                dest = out / Path(p).name.replace(src.path.stem, src.stem, 1)
-                shutil.move(p, dest)
-                final.append(str(dest))
+            got = await asyncio.to_thread(pdfsvc.split, src.path, ranges, work / "parts", pw)
+            if len(got) != len(dests):
+                raise ToolError("split made a different number of files than it planned; nothing was written.")
+            final = [str(await asyncio.to_thread(_write, Path(p), d)) for p, d in zip(got, dests)]
         finally:
-            shutil.rmtree(tmp, ignore_errors=True)
+            agent_paths.drop_work_dir(work)
         return _ok("Wrote " + ", ".join(final), {"paths": final})
     plug = actions.get(action)
     if plug and plug.run:
-        out = _out_file(src, args.get("out"), plug.suffix or action, plug.ext or ".pdf")
-        tmp = out.with_name(f".{out.name}.tmp{out.suffix}")
+        dest = _planned(args, "out", lambda: _target(_out_file(src, args.get("out"), plug.suffix or action, plug.ext or ".pdf"), args))
+        work = agent_paths.new_work_dir()
         try:
+            tmp = work / dest.final.name
             got = await asyncio.to_thread(lambda: plug.run(src.path, tmp, args=args, pages=pages, passwords=pw))
-            tmp.replace(out)
+            out = await asyncio.to_thread(_write, tmp, dest)
         finally:
-            tmp.unlink(missing_ok=True)
+            agent_paths.drop_work_dir(work)
         got = got if isinstance(got, dict) else {}
         return _ok(f"{plug.label}: wrote {out}.", {"path": str(out), **{k: v for k, v in got.items() if isinstance(v, (int, float, str, list))}})
     ext = ".docx" if action == "to_docx" else ".pptx"
-    out = _out_file(src, args.get("out"), "", ext)
-    tmp = out.with_name(f".{out.name}.tmp{ext}")
+    dest = _planned(args, "out", lambda: _target(_out_file(src, args.get("out"), "", ext), args))
+    work = agent_paths.new_work_dir()
     try:
+        tmp = work / dest.final.name
         if action == "to_docx":
             got = await asyncio.to_thread(lambda: pdfsvc.to_docx(src.path, tmp, pages=pages, passwords=pw))
         else:
             got = await asyncio.to_thread(lambda: pdfsvc.to_pptx(src.path, tmp, pages=pages, passwords=pw, text=args.get("text") is not False))
-        tmp.replace(out)
+        out = await asyncio.to_thread(_write, tmp, dest)
     finally:
-        tmp.unlink(missing_ok=True)
+        agent_paths.drop_work_dir(work)
     if action == "to_docx":
         return _ok(f"Wrote {out} ({got['pages']} pages, {got['headings']} headings, {got['paragraphs']} paragraphs, {got['tables']} tables, {got['pictures']} pictures).",
                    {"path": str(out), **got})
     return _ok(f"Wrote {out} ({got['slides']} slide{'s' if got['slides'] != 1 else ''} at {got['width']} by {got['height']} pt, {got['textboxes']} text boxes, "
                f"{got['tables']} tables, {got.get('shapes', 0)} shapes, {got.get('pictures', 0)} pictures).",
                {"path": str(out), **got})
+
+
+def _attachment_file(src: Source, args: dict) -> Path:
+    from app.services.pdf import attach
+
+    name = attach._clean(str(args.get("save") or ""))
+    if name in ("", ".", ".."):
+        raise ToolError(f"The attached file name {args.get('save')} cannot be saved as a file.")
+    dest = _abs(args.get("out"), must_exist=False, field="out") if args.get("out") is not None else config.exports_dir() / name
+    return dest / name if dest.is_dir() else dest
+
+
+async def _save_attachment(src: Source, args: dict, pw) -> dict:
+    from app.services.pdf import attach
+
+    dest = _planned(args, "out", lambda: _target(_attachment_file(src, args), args))
+    name, data = await asyncio.to_thread(lambda: attach.get_file(src.path, name=str(args["save"]), passwords=pw))
+    work = agent_paths.new_work_dir()
+    try:
+        tmp = work / dest.final.name
+        tmp.write_bytes(data)
+        out = await asyncio.to_thread(_write, tmp, dest)
+    finally:
+        agent_paths.drop_work_dir(work)
+    got = await asyncio.to_thread(attach.listing, src.path, pw)
+    return _ok(f"Saved {name} to {out} ({len(data)} bytes).", {"path": str(out), **got})
 
 
 async def _read(src: Source, action: str, args: dict, pages) -> dict:
@@ -774,8 +1015,10 @@ async def _read(src: Source, action: str, args: dict, pages) -> dict:
     if action == "hidden":
         got = await asyncio.to_thread(pdfsvc.scan_hidden, src.path, pw)
         return _ok("\n".join(f"{it['key']} · {it['count']}{' · ' + it['note'] if it.get('note') else ''}" for it in got), {"items": got})
+    if action == "attachments" and args.get("save"):
+        return await _save_attachment(src, args, pw)
     if action == "compare":
-        other = _abs(args.get("other"))
+        other = _abs(args.get("other"), field="other")
         got = await asyncio.to_thread(lambda: pdfsvc.compare(src.path, other, passwords=pw, other_is_newer=bool(args.get("otherIsNewer")), pictures=bool(args.get("pictures"))))
         s = got["summary"]
         lines = [f"{c['kind']} · p{c.get('page')} · {_clip(c.get('before') or '', 80)} -> {_clip(c.get('after') or '', 80)}" for c in got["changes"][:200]]
@@ -819,8 +1062,10 @@ async def t_get_context(a: Agent, args: dict) -> dict:
     office_st = office.status()
     lines.append("Office files: LibreOffice found (open_pdf and merge accept .docx, .pptx, .xlsx and similar)" if office_st["available"]
                  else "Office files: LibreOffice not installed (ask the person to install it to convert .docx, .pptx and .xlsx)")
+    folders = [str(f) for f in agent_paths.granted()]
+    lines.append("Folders agents may use without a question: " + "; ".join(folders) + ". Any other file is asked about in the window each time; an existing file is never replaced unless overwrite is true.")
     return _ok("\n".join(lines), {"window": bridge.window_connected(), "agentsAllowed": allowed, "outsideAgents": access(), "doc": win, "open": list(OPEN.values())[:10], "recent": recent,
-                                  "ocr": ocr_st["available"], "office": office_st["available"]})
+                                  "ocr": ocr_st["available"], "office": office_st["available"], "agentFolders": folders})
 
 
 def _seen() -> list[dict]:
@@ -851,7 +1096,7 @@ async def t_open_pdf(a: Agent, args: dict) -> dict:
     elif b"%PDF-" not in head:
         raise ToolError(f"{p.name} is not a PDF or an Office file.")
     else:
-        origin, name = str(p), p.name
+        origin, name = _origin(args, p), p.name
         doc_id = await asyncio.to_thread(docs.put_path, p, name, origin)
     info = await asyncio.to_thread(pdfsvc.info, docs.path_of(doc_id), routes._pw(doc_id))
     entry = docs.remember(doc_id, info.get("pages", 0))
@@ -871,20 +1116,28 @@ async def t_pdf(a: Agent, args: dict) -> dict:
     if action not in ACTIONS:
         raise ToolError("action is one of " + ", ".join(ACTIONS) + ".")
     if action == "merge" and args.get("out") and not args.get("path") and not args.get("doc"):
-        paths = [_abs(p) for p in args.get("paths") or []]
+        paths = [_abs(p, field="paths") for p in args.get("paths") or []]
         mixed = any(p.suffix.lower() != ".pdf" for p in paths)
         if len(paths) < 2 and not mixed:
             raise ToolError("merge with out needs paths: two or more PDFs, merged in the order given (or Office files and pictures, one or more).")
-        out = _abs(args.get("out"), must_exist=False)
+        dest = _planned(args, "out", lambda: _target(_abs(args.get("out"), must_exist=False, field="out"), args))
+        work = agent_paths.new_work_dir()
+        try:
+            tmp = work / dest.final.name
+            if mixed:
+                try:
+                    items = [(p.name, await asyncio.to_thread(agent_paths.read_bytes, p)) for p in paths]
+                    res = await asyncio.to_thread(pdfsvc.from_files, items, tmp, page=str(args.get("page") or "fit"), title=dest.final.stem)
+                except (OSError, ValueError, pdfsvc.Locked) as exc:
+                    return _fail(f"pdf merge failed: {_clip(str(exc), 300)}")
+            else:
+                res = await asyncio.to_thread(pdfsvc.merge, paths, tmp)
+            out = await asyncio.to_thread(_write, tmp, dest)
+        finally:
+            agent_paths.drop_work_dir(work)
         if mixed:
-            try:
-                items = [(p.name, await asyncio.to_thread(p.read_bytes)) for p in paths]
-                res = await asyncio.to_thread(pdfsvc.from_files, items, out, page=str(args.get("page") or "fit"), title=out.stem)
-            except (OSError, ValueError, pdfsvc.Locked) as exc:
-                return _fail(f"pdf merge failed: {_clip(str(exc), 300)}")
             conv = f", {res['documents']} converted by LibreOffice" if res.get("documents") else ""
             return _ok(f"Made {out} ({res['pages']} page{'s' if res['pages'] != 1 else ''}) from {len(paths)} file{'s' if len(paths) != 1 else ''}{conv}.", {"path": str(out), "pages": res["pages"]})
-        res = await asyncio.to_thread(pdfsvc.merge, paths, out)
         return _ok(f"Merged {len(paths)} files into {out} ({res['pages']} pages).", {"path": str(out), "pages": res["pages"]})
     src = _source(args)
     pages = _pages(args.get("pages"))
@@ -920,12 +1173,21 @@ async def t_extract(a: Agent, args: dict) -> dict:
     return await _read(_source(args), kind, args, _pages(args.get("pages")))
 
 
+def _save_file(args: dict) -> Path:
+    src = _source({k: v for k, v in args.items() if k != "path"})
+    name = docs.meta(src.id).get("name") or f"{src.id}.pdf"
+    dest = _abs(args.get("path"), must_exist=False) if args.get("path") is not None else config.exports_dir() / name
+    if dest.is_dir():
+        dest = dest / name
+    return dest if dest.suffix.lower() == ".pdf" else dest.with_name(dest.name + ".pdf")
+
+
 async def t_save(a: Agent, args: dict) -> dict:
     src = _source({k: v for k, v in args.items() if k != "path"})
-    try:
-        res = await routes.save(src.id, {"path": args.get("path") or ""})
-    except HTTPException as e:
-        raise ToolError(str(e.detail)) from None
+    dest = _planned(args, "out", lambda: _target(_save_file(args), args))
+    out = await asyncio.to_thread(_write, docs.path_of(src.id), dest)
+    res = {"path": str(out), "bytes": os.path.getsize(docs.path_of(src.id))}
+    docs.update_meta(src.id, saved=str(out))
     if src.window:
         await bridge.window_call("saved", {"id": src.id}, 20)
     return _ok(f"Saved {src.name} to {res['path']} ({res['bytes'] // 1024} KB).", res)
@@ -1048,18 +1310,183 @@ def _unstring(args: dict) -> dict:
     return out
 
 
+_JSON_TYPES = {"string": str, "integer": int, "number": (int, float), "boolean": bool, "array": list, "object": dict}
+PATH_KEYS = {"compare": ("other",), "carry_comments": ("from",), "import_xfdf": ("xfdf",), "pdfx": ("profile",)}
+ITEM_LISTS = ("add", "update")
+SOURCE_TOOLS = ("open_pdf", "pdf", "render_pages", "extract")
+
+
+def _type_ok(value, wanted) -> bool:
+    for t in wanted if isinstance(wanted, list) else [wanted]:
+        if t in ("integer", "number") and isinstance(value, bool):
+            continue
+        if isinstance(value, _JSON_TYPES.get(t, object)):
+            return True
+    return False
+
+
+def _bad_args(name: str, args: dict) -> str | None:
+    schema = next(t["inputSchema"] for t in TOOLS if t["name"] == name)
+    props, required = schema["properties"], schema.get("required") or []
+    takes = ", ".join(props) or "no arguments"
+    unknown = sorted(k for k in args if k not in props)
+    if unknown:
+        return f"{name} does not take {', '.join(unknown)}. It takes: {takes}."
+    missing = [k for k in required if args.get(k) is None]
+    if missing:
+        return f"{name} needs {', '.join(missing)}. It takes: {takes}."
+    for key, value in args.items():
+        spec = props[key]
+        if value is None:
+            continue
+        if "type" in spec and not _type_ok(value, spec["type"]):
+            wanted = spec["type"] if isinstance(spec["type"], list) else [spec["type"]]
+            return f"{name}: {key} must be {' or '.join(wanted)}."
+        if "enum" in spec and value not in spec["enum"]:
+            return f"{name}: {key} is one of {', '.join(str(x) for x in spec['enum'])}."
+    return None
+
+
+def _action_inputs(action, args: dict, base: tuple, found: list) -> None:
+    def at(loc: tuple, raw, field: str) -> None:
+        found.append((loc, _abs(raw, field=field)))
+
+    if "paths" in args:
+        raw = args["paths"]
+        for i, p in enumerate(raw if isinstance(raw, list) else [raw]):
+            at(base + (("paths", i) if isinstance(raw, list) else ("paths",)), p, "paths")
+    for key in PATH_KEYS.get(action, ()):
+        if key in args:
+            at(base + (key,), args[key], key)
+    for key in ITEM_LISTS:
+        for i, item in enumerate(args.get(key) if isinstance(args.get(key), list) else []):
+            if isinstance(item, dict) and "path" in item:
+                at(base + (key, i, "path"), item["path"], f"{key}[{i}].path")
+    if action == "run_list" and isinstance(args.get("steps"), list):
+        for i, step in enumerate(args["steps"]):
+            if isinstance(step, dict) and isinstance(step.get("args"), dict):
+                _action_inputs(step.get("action"), step["args"], base + ("steps", i, "args"), found)
+
+
+FILE_KEYS = ("path", "paths", "out", "save", "overwrite", "list")
+
+
+def _inline_list(name: str, args: dict) -> dict:
+    if name != "pdf" or args.get("action") != "run_list" or args.get("steps") or not args.get("list"):
+        return args
+    from app.services import lists
+
+    try:
+        steps = lists.get(str(args["list"]))["steps"]
+    except ValueError as exc:
+        raise ToolError(str(exc)) from None
+    return {**{k: v for k, v in args.items() if k != "list"}, "steps": steps}
+
+
+def takes_files(action, args: dict) -> bool:
+    if not isinstance(args, dict):
+        return False
+    if any(k in args for k in (*FILE_KEYS, *PATH_KEYS.get(action, ()))) or action == "run_list":
+        return True
+    if any(isinstance(item, dict) and "path" in item for key in ITEM_LISTS for item in (args.get(key) if isinstance(args.get(key), list) else [])):
+        return True
+    return any(isinstance(s, dict) and takes_files(s.get("action"), s.get("args") or {}) for s in (args.get("steps") if isinstance(args.get("steps"), list) else []))
+
+
+def _inputs(name: str, args: dict) -> list[tuple[tuple, Path]]:
+    found: list[tuple[tuple, Path]] = []
+    if name in SOURCE_TOOLS and "path" in args:
+        found.append((("path",), _abs(args["path"])))
+    if name == "pdf":
+        _action_inputs(args.get("action"), args, (), found)
+    for _, p in found:
+        if not p.is_file():
+            raise ToolError(f"{p} is not a file.")
+    return found
+
+
+def _writes(name: str, args: dict) -> dict:
+    if name == "save":
+        return {"out": _target(_save_file(args), args)}
+    if name != "pdf":
+        return {}
+    action = args.get("action")
+    if action == "merge" and args.get("out") is not None and not args.get("path") and not args.get("doc"):
+        return {"out": _target(_abs(args.get("out"), must_exist=False, field="out"), args)}
+    if action == "attachments" and args.get("save"):
+        return {"out": _target(_attachment_file(_source(args), args), args)}
+    if action in READ_ACTIONS or action not in ACTIONS:
+        return {}
+    src = _source(args)
+    if action == "split":
+        return {"split": [_target(p, args) for p in _split_files(src, args)]}
+    if action in EXPORT_ACTIONS:
+        plug = actions.get(action)
+        if plug and plug.run:
+            return {"out": _target(_out_file(src, args.get("out"), plug.suffix or action, plug.ext or ".pdf"), args)}
+        return {"out": _target(_out_file(src, args.get("out"), "", ".docx" if action == "to_docx" else ".pptx"), args)}
+    if src.live:
+        return {}
+    if action == "merge":
+        return {"out": _target(_merged_file(src, args.get("out")), args)}
+    return {"out": _target(_out_file(src, args.get("out"), SUFFIX[action]), args)}
+
+
+def _placed(args, loc: tuple, value):
+    if not loc:
+        return value
+    head, rest = loc[0], loc[1:]
+    if isinstance(args, list):
+        return [_placed(v, rest, value) if i == head else v for i, v in enumerate(args)]
+    if isinstance(args, dict):
+        return {k: (_placed(v, rest, value) if k == head else v) for k, v in args.items()}
+    return value
+
+
+def _all_writes(writes: dict) -> list[agent_paths.Target]:
+    return [t for v in writes.values() for t in (v if isinstance(v, list) else [v])]
+
+
 async def call_tool(a: Agent, name: str, args: dict) -> dict:
     args = _unstring(args)
     _note(a)
     if access() == "blocked":
         return _fail(BLOCKED)
-    if _mutating(name, args):
-        refused = await _consent(a, name, _asked(name, args))
+    bad = _bad_args(name, args)
+    if bad:
+        return _fail(bad)
+    try:
+        args = _inline_list(name, args)
+        inputs = _inputs(name, args)
+        writes = _writes(name, args)
+        idents = [agent_paths.identity(p) for _, p in inputs]
+    except agent_paths.BadPath as exc:
+        return _fail(str(exc))
+    except (ToolError, OSError) as exc:
+        return _fail(str(exc))
+    except docs.NotFound:
+        return _fail("That PDF is no longer in formpdf's working copies. Call get_context, or open it again.")
+    targets = _all_writes(writes)
+    private = [p for p in [*(Path(i[0]) for i in idents), *(t.final for t in targets)] if agent_paths.engine_private(p)]
+    if private:
+        return _fail(f"{private[0]} is one of formpdf's own files; agents may not read or write it.")
+    away = [Path(i[0]) for i in idents if not agent_paths.inside(i[0])]
+    away += [t.final for t in targets if t.replaces or not agent_paths.inside(t.final)]
+    away = list(dict.fromkeys(away))
+    if away or _mutating(name, args):
+        refused = await _consent(a, name, args, away, [t.final for t in targets])
         if refused:
             return _fail(refused)
+    work = agent_paths.new_work_dir()
+    gated = agent_paths.gate([*agent_paths.granted(), work])
     try:
-        return await HANDLERS[name](a, args)
-    except ToolError as exc:
+        origins = {}
+        for (loc, p), ident in zip(inputs, idents):
+            copy = await asyncio.to_thread(agent_paths.snapshot, p, ident, work, config.MAX_UPLOAD_BYTES)
+            origins[str(copy)] = ident[0]
+            args = _placed(args, loc, str(copy))
+        return await HANDLERS[name](a, {**args, PLAN: Plan(writes, origins)})
+    except (ToolError, agent_paths.OutsideAgentFolders, agent_paths.BadPath) as exc:
         return _fail(str(exc))
     except docs.NotFound:
         return _fail("That PDF is no longer in formpdf's working copies. Call get_context, or open it again.")
@@ -1067,6 +1494,9 @@ async def call_tool(a: Agent, name: str, args: dict) -> dict:
         return _fail(f"{name}: bad arguments ({type(exc).__name__}: {_clip(str(exc), 200)}).")
     except Exception as exc:
         return _fail(f"{name} failed: {type(exc).__name__}: {_clip(str(exc), 300)}")
+    finally:
+        agent_paths.ungate(gated)
+        agent_paths.drop_work_dir(work)
 
 
 def prompt_text(args: dict) -> str:
