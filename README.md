@@ -80,6 +80,8 @@
   </tr>
 </table>
 
+Connected services: open from and save to NetDocuments (new versions, new documents, and check-in of PDFs opened through ndOffice on Windows), with a browser sign-in and no keys to type. The registration each service needs is described in [docs/CONNECT.md](docs/CONNECT.md).
+
 ## Built for agents
 
 90 PDF actions sit in one registry; the window, the command line and the MCP server call the same ones.
