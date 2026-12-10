@@ -2419,5 +2419,11 @@ export const fi: Record<string, string> = {
 "Third-Party Notices": "Kolmansien osapuolten ilmoitukset",
 "The full licence texts of the open source software inside formpdf.": "formpdf:n sisältämän avoimen lähdekoodin ohjelmiston täydelliset lisenssitekstit.",
 "Show the notices": "Näytä ilmoitukset",
-"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "Ilmoituksia ei voitu ladata. Sovelluksen vieressä oleva THIRD-PARTY-NOTICES.txt sisältää saman tekstin."
+"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "Ilmoituksia ei voitu ladata. Sovelluksen vieressä oleva THIRD-PARTY-NOTICES.txt sisältää saman tekstin.",
+"Install Claude Code": "Asenna Claude Code",
+"Install Codex": "Asenna Codex",
+"Install Cursor": "Asenna Cursor",
+"Install Antigravity": "Asenna Antigravity",
+"{0} is not on this computer yet. formpdf can install it with its maker’s own command, run in a terminal tab in the dock:": "{0} ei ole vielä tällä tietokoneella. formpdf voi asentaa sen valmistajan omalla komennolla agenttipaneelin päätevälilehdellä:",
+"formpdf installs {0} with its maker’s own command, run in a terminal tab in the dock:": "formpdf asentaa ohjelman {0} valmistajan omalla komennolla agenttipaneelin päätevälilehdellä:"
 };

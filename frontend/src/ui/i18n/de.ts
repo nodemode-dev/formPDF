@@ -2419,5 +2419,11 @@ export const de: Record<string, string> = {
 "Third-Party Notices": "Hinweise zu Drittanbietern",
 "The full licence texts of the open source software inside formpdf.": "Die vollständigen Lizenztexte der in formpdf enthaltenen Open-Source-Software.",
 "Show the notices": "Hinweise anzeigen",
-"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "Die Hinweise konnten nicht geladen werden. THIRD-PARTY-NOTICES.txt neben der App enthält denselben Text."
+"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "Die Hinweise konnten nicht geladen werden. THIRD-PARTY-NOTICES.txt neben der App enthält denselben Text.",
+"Install Claude Code": "Claude Code installieren",
+"Install Codex": "Codex installieren",
+"Install Cursor": "Cursor installieren",
+"Install Antigravity": "Antigravity installieren",
+"{0} is not on this computer yet. formpdf can install it with its maker’s own command, run in a terminal tab in the dock:": "{0} ist noch nicht auf diesem Computer. formpdf kann es mit dem eigenen Befehl des Herstellers installieren, in einem Terminal-Tab im Agenten-Dock:",
+"formpdf installs {0} with its maker’s own command, run in a terminal tab in the dock:": "formpdf installiert {0} mit dem eigenen Befehl des Herstellers, in einem Terminal-Tab im Agenten-Dock:"
 };

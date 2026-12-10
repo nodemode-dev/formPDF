@@ -2419,5 +2419,11 @@ export const tr: Record<string, string> = {
 "Third-Party Notices": "Üçüncü taraf bildirimleri",
 "The full licence texts of the open source software inside formpdf.": "formpdf içindeki açık kaynak yazılımların tam lisans metinleri.",
 "Show the notices": "Bildirimleri göster",
-"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "Bildirimler yüklenemedi. Uygulamanın yanındaki THIRD-PARTY-NOTICES.txt aynı metni içerir."
+"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "Bildirimler yüklenemedi. Uygulamanın yanındaki THIRD-PARTY-NOTICES.txt aynı metni içerir.",
+"Install Claude Code": "Claude Code'u yükle",
+"Install Codex": "Codex'i yükle",
+"Install Cursor": "Cursor'ı yükle",
+"Install Antigravity": "Antigravity'yi yükle",
+"{0} is not on this computer yet. formpdf can install it with its maker’s own command, run in a terminal tab in the dock:": "{0} henüz bu bilgisayarda yok. formpdf onu üreticisinin kendi komutuyla, aracı panelindeki bir terminal sekmesinde yükleyebilir:",
+"formpdf installs {0} with its maker’s own command, run in a terminal tab in the dock:": "formpdf, {0} uygulamasını üreticisinin kendi komutuyla aracı panelindeki bir terminal sekmesinde yükler:"
 };

@@ -83,7 +83,7 @@ const SHELL = `<div class="fs-pdfwb" tabindex="-1" role="region" aria-label="PDF
 <button class="fs-tt-btn fs-pdfwb-openbtn" type="button" data-a="open-menu" title="Open or create a PDF" aria-label="Open or create a PDF" aria-haspopup="menu">${icon('folderOpen', 16)}${icon('chevronDown', 10)}</button>
 <button class="fs-tt-btn fs-pdfwb-viewbtn" type="button" data-a="viewer" title="View only: hide the editing tools" aria-label="View only" aria-pressed="false">${icon('eye', 16)}<span class="fs-pdfwb-viewlbl">View only</span></button>
 <button class="fs-tt-btn" type="button" data-a="print" title="Print" aria-label="Print">${svg(LOCAL.print)}</button>
-<button class="fs-tt-btn fs-agent-btn" type="button" data-a="claude" title="Claude Code" aria-label="Claude Code">${icon('agent', 16)}</button>
+<button class="fs-tt-btn fs-agent-btn" type="button" data-a="claude" title="Claude Code" aria-label="Claude Code">${icon('claudeCode', 16)}</button>
 <button class="fs-tt-btn" type="button" data-a="terminal" title="Terminal" aria-label="Terminal">${icon('terminal', 16)}</button>
 <button class="fs-share-btn" type="button" data-a="save">${icon('save', 14)}<span>Save</span></button>
 <button class="fs-icon-btn fs-pdfwb-close" type="button" data-a="close" title="Close" aria-label="Close">${icon('close', 16)}</button>
@@ -325,7 +325,7 @@ class Workbench {
       { label: 'View', items: ['pdf-viewer', '-', ...LAYOUTS.map(([v]) => `pdf-layout-${v}`), 'pdf-cover', '-', 'pdf-reading', '-', 'pdf-zoom-in', 'pdf-zoom-out', 'pdf-fit-width', 'pdf-fit-page', 'pdf-rotate', '-', 'pdf-compare', '-', 'pdf-custom-title-bar', 'pdf-menus-in-window'] },
       { label: 'Tools', items: [...TABS.map(([t]) => `pdf-tab-${t}`), '-', 'tool-lists', 'tool-lists-record'] },
       { label: 'Extensions', items: () => extensionMenu() },
-      { label: 'Window', items: () => [...this.ws.menuItems(), '-', 'view-agent-dock', 'view-new-terminal', 'agent-claude-code', 'agent-chat'] },
+      { label: 'Window', items: () => [...this.ws.menuItems(), '-', 'view-agent-dock', 'view-new-terminal', 'agent-claude-code', 'agent-chat', '-', 'agent-install-claude', 'agent-install-codex', 'agent-install-cursor', 'agent-install-antigravity'] },
       { label: 'Help', items: ['pdf-palette', 'pdf-help', 'pdf-shortcuts', '-', 'demo-pages', 'demo-sign', 'demo-protect', '-', 'pdf-agents', 'pdf-preferences'] },
     ];
     this.menubar = new MenuBar(q(this.root, '.fs-pdfwb-menubar'), this.cmds, menus);
@@ -691,7 +691,7 @@ class Workbench {
       case 'home': this.close(); break;
       case 'agents': this.opts.app.agents(); break;
       case 'claude': this.cmds.run('agent-claude-code'); break;
-      case 'terminal': this.cmds.run('view-agent-dock'); break;
+      case 'terminal': this.cmds.run('view-terminal'); break;
       case 'undo-agent': void this.undoAgent(); break;
       case 'undo': this.undo(); break;
       case 'redo': this.redo(); break;

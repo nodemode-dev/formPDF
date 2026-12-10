@@ -2419,5 +2419,11 @@ export const ru: Record<string, string> = {
 "Third-Party Notices": "Уведомления третьих сторон",
 "The full licence texts of the open source software inside formpdf.": "Полные тексты лицензий программ с открытым исходным кодом, входящих в formpdf.",
 "Show the notices": "Показать уведомления",
-"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "Не удалось загрузить уведомления. Тот же текст содержится в файле THIRD-PARTY-NOTICES.txt рядом с приложением."
+"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "Не удалось загрузить уведомления. Тот же текст содержится в файле THIRD-PARTY-NOTICES.txt рядом с приложением.",
+"Install Claude Code": "Установить Claude Code",
+"Install Codex": "Установить Codex",
+"Install Cursor": "Установить Cursor",
+"Install Antigravity": "Установить Antigravity",
+"{0} is not on this computer yet. formpdf can install it with its maker’s own command, run in a terminal tab in the dock:": "{0} ещё не установлен на этом компьютере. formpdf может установить его собственной командой разработчика во вкладке терминала на панели агента:",
+"formpdf installs {0} with its maker’s own command, run in a terminal tab in the dock:": "formpdf устанавливает {0} собственной командой разработчика во вкладке терминала на панели агента:"
 };

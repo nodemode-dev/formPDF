@@ -2419,5 +2419,11 @@ export const hu: Record<string, string> = {
 "Third-Party Notices": "Harmadik féltől származó közlemények",
 "The full licence texts of the open source software inside formpdf.": "A formpdf részét képező nyílt forráskódú szoftverek teljes licencszövegei.",
 "Show the notices": "Közlemények megjelenítése",
-"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "A közleményeket nem sikerült betölteni. Ugyanezt a szöveget tartalmazza az alkalmazás mellett található THIRD-PARTY-NOTICES.txt."
+"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "A közleményeket nem sikerült betölteni. Ugyanezt a szöveget tartalmazza az alkalmazás mellett található THIRD-PARTY-NOTICES.txt.",
+"Install Claude Code": "Claude Code telepítése",
+"Install Codex": "Codex telepítése",
+"Install Cursor": "Cursor telepítése",
+"Install Antigravity": "Antigravity telepítése",
+"{0} is not on this computer yet. formpdf can install it with its maker’s own command, run in a terminal tab in the dock:": "{0} még nincs ezen a számítógépen. A formpdf telepítheti a készítő saját parancsával, az ügynökpanel egyik terminállapján:",
+"formpdf installs {0} with its maker’s own command, run in a terminal tab in the dock:": "A formpdf a készítő saját parancsával telepíti ezt: {0}, az ügynökpanel egyik terminállapján:"
 };

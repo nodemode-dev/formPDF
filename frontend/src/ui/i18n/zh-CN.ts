@@ -2419,5 +2419,11 @@ export const zhCN: Record<string, string> = {
 "Third-Party Notices": "第三方声明",
 "The full licence texts of the open source software inside formpdf.": "formpdf 所含开源软件的完整许可证文本。",
 "Show the notices": "显示声明",
-"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "无法加载声明。应用旁边的 THIRD-PARTY-NOTICES.txt 包含相同的文本。"
+"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "无法加载声明。应用旁边的 THIRD-PARTY-NOTICES.txt 包含相同的文本。",
+"Install Claude Code": "安装 Claude Code",
+"Install Codex": "安装 Codex",
+"Install Cursor": "安装 Cursor",
+"Install Antigravity": "安装 Antigravity",
+"{0} is not on this computer yet. formpdf can install it with its maker’s own command, run in a terminal tab in the dock:": "此电脑上还没有 {0}。formpdf 可以在智能体停靠栏的终端标签页中，用其开发商自己的命令安装它：",
+"formpdf installs {0} with its maker’s own command, run in a terminal tab in the dock:": "formpdf 会在智能体停靠栏的终端标签页中，用开发商自己的命令安装 {0}："
 };

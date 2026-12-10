@@ -1032,3 +1032,27 @@ Removed from `openAt`:
 ```ts
     const top = Math.max(4, Math.min(fitsBelow ? y : y - h, window.innerHeight - h - 4));
 ```
+
+## 142. The dock opens on Claude Code, the top bar's Claude Code and Terminal buttons each toggle their own tab, and every agent program can be installed · _v0.67.1, logged 2026-12-10 (app.ts AGENT_NAMES, INSTALL_LABELS, dockWasOpen, claudeFirstUntil, agentNow, installAgent, claudeMissing, openDock, claudeTab, terminalTab, dockCmds, the capture keydown listener; dock-adapter.ts DockHooks.claudeFirst, DockHooks.missing, terminal.list, terminal.open; ui/icons.ts claudeCode; pdf/workbench.ts the top bar Claude Code button, the terminal case, the Window menu; automation/catalogue.ts WINDOW_ONLY; ui/i18n/*.ts six strings)
+
+kind: fix · logged: v0.67.1 · 2026-12-10
+
+The owner's report: the Claude Code button beside the Terminal button in the top bar was wrong, the dock should open on Claude Code, and each agent program needs an install command on macOS, Windows and Linux.
+
+What was wrong with the button: it drew `agent` from ui/icons.ts (a prompt with a sparkle), while the dock, its tabs and its guide call Claude Code "the robot button" and draw the robot. It now draws `claudeCode`, the dock's robot redrawn in this icon set's stroke. Its click goes to `claudeTab`: it hides the dock when Claude Code is the tab in front, opens Claude Code otherwise, and offers the install when Claude Code is missing. The Terminal button ran `view-agent-dock`, which only toggled the dock on whatever tab it held; it now runs the new `view-terminal`, which does the same for the shell tab.
+
+Claude Code first: the dock module (shared, hashed in dock/MANIFEST.json) seeds a shell when it opens with no tabs, and has no option for another kind. formpdf keeps the module as it is and answers that one seed from the adapter: while `claudeFirst()` is true (set for 8 seconds by `openDock` when the dock opens with no tab, and at load when the dock was left open), `terminal.open('shell')` opens Claude Code instead and falls back to a shell when that fails, then `missing('claude')` offers the install if the status says it is not there. A listed tab clears the flag, so a reload that finds running tabs adopts them as before. Going through the seed keeps the opening exactly as it was for the shell, with nothing drawn in between. Mod+J is taken in the window's capture listener before the module's own, so the shortcut and Window > Show agent dock both go through `openDock`. The first-run guide still opens on Chat, its own first step.
+
+Install: `agent-install-claude`, `-codex`, `-cursor` and `-antigravity` (palette and the Window menu, window only, not offered to agents) ask in a confirmation that shows the program's install line for this system, read from `/api/agents/status`, and then open the dock on a tab running it, through the adapter as the kind `install:<program>` (backend HASHOUT 141). Six strings are new in every table: the four labels, which are also the confirm button, and the two sentences, which use `tf` with the program's name.
+
+Checked under 4x CPU and network throttling in Chrome against the engine from source, with a stand-in `claude`: Ctrl+J opens the dock on a Claude Code tab started with formpdf's arguments; Ctrl+J again hides it; the palette's Install Codex shows its confirmation with `npm install -g @openai/codex`; with the Alice demo open, Terminal opens a shell tab in front, Claude Code brings its tab to the front, and a second Claude Code click hides the dock; cumulative layout shift 0 through all of it. With no stand-in this machine's real Claude Code started on its first-run screen. Not checked: the missing-program path end to end (this machine has Claude Code), Windows and macOS.
+
+Removed from `dockCmds` and the keydown listener (app.ts), the top bar and the click switch (workbench.ts):
+
+```ts
+    { id: 'view-agent-dock', label: 'Show agent dock and terminal', keys: ['Mod+J'], words: ['terminal', 'shell', 'console', 'dock', 'agent'], run: () => dock.toggle() },
+    { id: 'agent-claude-code', label: 'Claude Code in the dock', keys: ['Shift+Mod+J'], words: ['claude', 'agent', 'ai', 'terminal'], run: () => void dock.show('claude') },
+    if (!isDockCombo(e) || !(e.shiftKey || e.altKey) || anyDialogOpen()) return;
+<button class="fs-tt-btn fs-agent-btn" type="button" data-a="claude" title="Claude Code" aria-label="Claude Code">${icon('agent', 16)}</button>
+      case 'terminal': this.cmds.run('view-agent-dock'); break;
+```

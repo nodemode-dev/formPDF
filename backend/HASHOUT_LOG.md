@@ -967,3 +967,56 @@ The file ships beside LICENSE and NOTICE.md in every installer (bundle.resources
 Ran: the generator twice (byte-identical), `--check` with the engine venv and with the system Python, tests/test_notices.py. Written on macOS with the OCR packages, PyInstaller and the Windows and Linux only packages (pywinpty, pywin32-ctypes, colorama, tzdata, jeepney, SecretStorage) installed into a scratch folder for the run and removed after.
 
 Forty-one shipped packages publish no licence file (flatbuffers on PyPI and forty crates). Their texts are kept in `setup/licence_texts/<kind>/<name>-<version>/`: the upstream files at the commit or tag the published package names, or, for selectors and sigchld whose repositories hold no licence file, the SPDX standard text with the holders their metadata names. Each folder has a SOURCE.txt with every file's URL and ref. `setup/notices_vendored.py` reads them; the generator uses a folder only when the package itself carries no file, prints the texts plus SOURCE.txt, and writes a note naming the repository and ref, or the reconstruction. `--check` names a kept text the notices do not carry, a notice that differs from its kept text, and a kept folder for a package that no longer ships, so a version bump of one of these packages shows up as work to do.
+
+## 140. Claude Code starts on Windows when its program is a batch file, or its path or the data folder has a space · _v0.67.1, logged 2026-12-10 (services/claude_code.py FILES, BESIDE, PASTE, revoke, _private_file, note_file, spaced, plain, beside, windows_words, type_when_ready, argv, launch, open_tab; services/chat.py _argv, _launch, _run)
+
+kind: fix · logged: v0.67.1 · 2026-12-10
+
+The dock's Claude Code tab never started on a Windows PC where `claude` is a `.cmd` or `.bat` the finder cannot follow to its script or `.exe` (anything but an npm, pnpm or bun shim). Such a file starts through `cmd.exe /c`, and the finder's `cmd_safe` refuses a word holding `& | < > ^ ( ) ! % "`; formpdf's own system note says "(zoom, tabs, panels, dialogs)", so every start was refused with the "Windows starts this program through the command interpreter" sentence. Chat had the same fault, and also put the person's message on the command line.
+
+The finder (`agent_lookup.py`, the family's 1.1.0, recorded by hash) is unchanged. formpdf now tries the start as before and, only when the finder refuses it on Windows, starts it again another way:
+
+- The note goes into a file next to the MCP file in `AgentTokens` (`note_file`, mode 0600) and reaches Claude Code as `--append-system-prompt-file`. Each file is removed when its tab closes or its Chat turn ends (`FILES`, `revoke`).
+- A path with a space is given in its short 8.3 form (`plain`, `GetShortPathNameW`), so the program's path no longer needs quotes. Where the volume keeps no short names and the MCP file or the note file still has a space, both are copied into `.formpdf-tab` in the tab's working folder and named by a path relative to it (`beside`); the folder goes when its last file goes. This is the case of a program path and a data folder that both have a space, which the finder alone refuses.
+- A first message the command interpreter would still change is typed into the tab instead, once Claude Code has drawn its screen and been quiet for 1.5 seconds (at most 45), as a bracketed paste followed by Enter (`type_when_ready`). In Chat the message goes on standard input (`claude -p` with no prompt reads it there).
+
+On macOS, Linux and a Windows PC whose `claude` is an `.exe` or a shim the finder follows, the command line is exactly as before, so older Claude Code releases that lack `--append-system-prompt-file` are only asked for it on the path that could not start at all.
+
+Checked on Linux with the finder's Windows branch forced (`agent_lookup.windows` true, `start_argv(..., "win32")`) and a `.cmd` under a `Program Files` folder in a data folder with a space: the old command line is refused; the new one is `cmd.exe /c <path> --mcp-config .formpdf-tab\<id>.json --allowedTools mcp__formpdf_tab --append-system-prompt-file .formpdf-tab\<id>.txt`, with the first message held for typing when it has a space or `(`; Chat's line carries no message and pipes it; every file and the `.formpdf-tab` folder are gone after `revoke`. The short-name call itself only runs on Windows and was not run here. Not run on Windows.
+
+Removed from `argv`, `open_tab` and `revoke` (claude_code.py) and `_argv` (chat.py):
+
+```py
+    cmd = [path, "--mcp-config", mcp_file, "--allowedTools", "mcp__formpdf_tab", "--append-system-prompt", NOTE]
+        session = terminal.open_session(str(workdir()), cols or 100, rows or 30, title, argv(found["path"], prompt, resume, mcp_file), child_env(found["path"]), "claude")
+    if path is not None:
+        try:
+            path.unlink()
+        except OSError:
+            pass
+    cmd = [path, "-p", text, "--output-format", "stream-json", "--verbose", "--include-partial-messages",
+           "--mcp-config", mcp_file, "--allowedTools", "mcp__formpdf_tab", "--append-system-prompt", NOTE]
+        proc = subprocess.Popen(_argv(path, text, STATE["session"], mcp_file), cwd=folder, env=claude_code.child_env(path), stdin=subprocess.DEVNULL,
+```
+
+## 141. Each agent program can be installed from the window, with its maker's command for this system · _v0.67.1, logged 2026-12-10 (services/agent_programs.py the cursor registration, TITLES, install_argv, _forget_when_done, install_tab; routers/agentdock.py InstallAgent, agents_install)
+
+kind: feat · logged: v0.67.1 · 2026-12-10
+
+`POST /api/agents/install {kind}` (window key, like every dock route) opens a terminal tab named "Install <program>" that runs the program's own install line for this system: `agent_lookup.install(kind)`, so `irm https://claude.ai/install.ps1 | iex` in PowerShell (`-NoProfile -ExecutionPolicy Bypass -Command`) on Windows and `curl -fsSL https://claude.ai/install.sh | bash` in the person's login shell (`-l -c`) on macOS and Linux. Kinds are claude, codex, cursor and antigravity. A second request while that tab still runs returns it. When the tab's program ends, the finder's caches and both status caches are cleared so the next status or open finds the new program at once.
+
+The finder's table gave Cursor only the bash line, which does not run on native Windows. agent_programs registers Cursor again through `agent_lookup.register` (the finder's own hook, so the hashed file is untouched) with `install_windows` set to Cursor's PowerShell line, `irm 'https://cursor.com/install?win32=true' | iex`, from cursor.com/docs/cli/installation. Codex keeps `npm install -g @openai/codex` everywhere, which needs Node.
+
+The tab is a shell tab to the dock, so it gets no MCP token. Nothing runs without the person's click: the window asks first and shows the line (frontend HASHOUT 142).
+
+Checked: `install_argv` on Linux gives the login shell with `-l -c` and the line; `agent_lookup.install("cursor", "win32")` gives the PowerShell line and the Linux answer is unchanged; backend tests pass. The install itself was not run, here or on any system.
+
+## 142. The Windows installer ends a running engine before it replaces the files · _v0.67.1, logged 2026-12-10 (src-tauri/windows/hooks.nsh new; src-tauri/tauri.conf.json bundle.windows.nsis.installerHooks)
+
+kind: fix · logged: v0.67.1 · 2026-12-10
+
+The report, with no screenshot: installing on Windows showed an error, and formpdf still installed and opened. The NSIS installer Tauri makes closes the app it is replacing (formpdf.exe) but knows nothing of the engine sidecar, `formpdf-engine.exe`. An engine still running from the earlier install (one left behind, as entry 131 describes, or one still stopping after its app closed) holds its file open, NSIS cannot write over it and shows "Error opening file for writing" with Abort, Retry and Ignore; Ignore finishes the install with the old engine's file in place, and the app opens.
+
+`hooks.nsh` defines `NSIS_HOOK_PREINSTALL` and `NSIS_HOOK_PREUNINSTALL`: each runs `taskkill /F /T /IM formpdf-engine.exe` without a console (`nsExec::Exec`) and waits 0.8 seconds for Windows to release the file. A per-user install can only end the person's own processes, which are the ones that matter. `tauri.conf.json` names the file as `bundle.windows.nsis.installerHooks`; the config validates against the Tauri CLI's own schema (`@tauri-apps/cli` 2.12.1, config.schema.json). formcompiler's `tauri_config` override for formpdf touches only `bundle.linux`, so it keeps this key. The MSI build has no hook.
+
+This is the cause that fits "an error, then it installed and opened"; another stray dialog (from WebView2's installer, say) would need its text to find. Not built or run on Windows here.

@@ -1,6 +1,7 @@
 import json
 import os
 import subprocess
+import threading
 import time
 import uuid
 from pathlib import Path
@@ -11,6 +12,9 @@ from app.services.claude_code import AgentError
 
 TOKEN_ENV = "FORMPDF_INAPP_TOKEN"
 HEADER = "x-formpdf-inapp"
+_cursor = agent_lookup.PROGRAMS["cursor"]
+agent_lookup.register("cursor", _cursor["title"], _cursor["names"], **{k: v for k, v in _cursor.items() if k not in ("title", "names")},
+                      install_windows="irm 'https://cursor.com/install?win32=true' | iex")
 CLAUDE_INSTALL = agent_lookup.install("claude")
 CLAUDE_KEYS = ("ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN")
 PROGRAMS = {
@@ -205,3 +209,36 @@ def open_tab(kind: str, cols: int | None = None, rows: int | None = None, fresh:
     if kind == "antigravity":
         session.on_close.append(lambda: antigravity_folder_gone(folder, token))
     return session.describe() | {"mcp": how}
+
+
+TITLES = {"claude": "Claude Code", **{kind: p["title"] for kind, p in PROGRAMS.items()}}
+
+
+def install_argv(kind: str) -> list[str]:
+    line = agent_lookup.install(kind)
+    if not line:
+        raise AgentError(f"formpdf has no install command for {TITLES.get(kind, kind)} on this computer", 404)
+    if agent_lookup.windows():
+        return ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", line]
+    return [terminal.login_shell()[0], "-l", "-c", line]
+
+
+def _forget_when_done(session: terminal.Session) -> None:
+    def wait() -> None:
+        while session.alive:
+            time.sleep(1.0)
+        agent_lookup.forget()
+        _cache["value"] = None
+        claude_code._cache["value"] = None
+    threading.Thread(target=wait, name=f"install-{session.id}", daemon=True).start()
+
+
+def install_tab(kind: str, cols: int | None = None, rows: int | None = None) -> dict:
+    if kind not in TITLES:
+        raise AgentError(f"No agent program named {kind}", 404)
+    running = next((s for s in terminal.SESSIONS.values() if s.kind == "shell" and s.alive and s.title == f"Install {TITLES[kind]}"), None)
+    if running is not None:
+        return running.describe()
+    session = terminal.open_session(str(Path.home()), cols or 100, rows or 30, f"Install {TITLES[kind]}", install_argv(kind), terminal.base_env(), "shell")
+    _forget_when_done(session)
+    return session.describe() | {"install": agent_lookup.install(kind)}

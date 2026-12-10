@@ -2419,5 +2419,11 @@ export const ptBR: Record<string, string> = {
 "Third-Party Notices": "Avisos de terceiros",
 "The full licence texts of the open source software inside formpdf.": "Os textos completos das licenças do software de código aberto incluído no formpdf.",
 "Show the notices": "Mostrar os avisos",
-"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "Não foi possível carregar os avisos. THIRD-PARTY-NOTICES.txt, ao lado do aplicativo, contém o mesmo texto."
+"The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.": "Não foi possível carregar os avisos. THIRD-PARTY-NOTICES.txt, ao lado do aplicativo, contém o mesmo texto.",
+"Install Claude Code": "Instalar Claude Code",
+"Install Codex": "Instalar Codex",
+"Install Cursor": "Instalar Cursor",
+"Install Antigravity": "Instalar Antigravity",
+"{0} is not on this computer yet. formpdf can install it with its maker’s own command, run in a terminal tab in the dock:": "{0} ainda não está neste computador. O formpdf pode instalá-lo com o comando do próprio fabricante, em uma aba de terminal do painel de agentes:",
+"formpdf installs {0} with its maker’s own command, run in a terminal tab in the dock:": "O formpdf instala {0} com o comando do próprio fabricante, em uma aba de terminal do painel de agentes:"
 };

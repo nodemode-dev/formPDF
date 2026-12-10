@@ -1,7 +1,8 @@
 import { Catalogue } from './automation/catalogue';
 import { DEMOS, seedLoanMarks, type Anchor, type DemoId } from './demos/catalog';
+import type { DockProgramStatus } from './dock/adapter';
 import { Dock } from './dock/dock';
-import { formpdfDock, isDockCombo } from './dock-adapter';
+import { DOCK_KEY, formpdfDock, isDockCombo } from './dock-adapter';
 import { api } from './io/api';
 import { events } from './io/events';
 import { loadWindowKey } from './io/window-key';
@@ -14,7 +15,7 @@ import './tools';
 import { agentsDialog, applyLang, helpDialog, preferencesDialog, shortcutsDialog } from './ui/app-dialogs';
 import { Batch } from './ui/batch';
 import { comboOf, type Command } from './ui/commands';
-import { anyDialogOpen, promptName } from './ui/dialogs';
+import { anyDialogOpen, confirmAction, promptName } from './ui/dialogs';
 import { language, setLanguage, startLanguage, startPageTranslator, tf } from './ui/i18n';
 import { isLang } from './ui/i18n/langs';
 import { revealApp } from './ui/dom';
@@ -26,6 +27,14 @@ import { offerResume } from './ui/resume';
 import { applyTheme } from './ui/themes';
 import { toast } from './ui/toast';
 import { VERSION } from './version';
+
+const AGENT_NAMES = { claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor', antigravity: 'Antigravity' } as const;
+type AgentId = keyof typeof AGENT_NAMES;
+const INSTALL_LABELS: Record<AgentId, string> = { claude: 'Install Claude Code', codex: 'Install Codex', cursor: 'Install Cursor', antigravity: 'Install Antigravity' };
+
+function dockWasOpen(): boolean {
+  try { return (JSON.parse(localStorage.getItem(DOCK_KEY) ?? '{}') as { open?: unknown }).open === true; } catch { return false; }
+}
 
 export async function startApp(): Promise<void> {
   applyTheme();
@@ -43,6 +52,7 @@ export async function startApp(): Promise<void> {
   const agentHooks = { agentAccess: () => agentAccess, setAccess };
   events.start();
   let docNow: DocState | null = null;
+  let claudeFirstUntil = dockWasOpen() ? performance.now() + 8000 : 0;
   const docked = formpdfDock({
     live,
     context: () => (docNow ? `formpdf window: ${docNow.name} open, page ${docNow.page} of ${docNow.pages}, ${docNow.tab} tab, doc id ${docNow.id}${docNow.path ? `, file ${docNow.path}` : ''}${docNow.dirty ? ', unsaved changes' : ''}` : 'formpdf window: no PDF open'),
@@ -53,15 +63,49 @@ export async function startApp(): Promise<void> {
     settings: () => hooks.agents(),
     layerOpen: anyDialogOpen,
     setAccess: (mode) => setAccess(mode),
+    claudeFirst: () => { const on = performance.now() < claudeFirstUntil; claudeFirstUntil = 0; return on; },
+    missing: () => void claudeMissing(),
   });
   const dock = new Dock(docked.adapter);
+  const agentNow = async (kind: AgentId): Promise<DockProgramStatus | null> => {
+    try { return (await docked.adapter.agentStatus?.())?.[kind] ?? null; } catch { return null; }
+  };
+  const installAgent = async (kind: AgentId, missing = false): Promise<void> => {
+    const now = await agentNow(kind);
+    const lead = missing
+      ? tf('{0} is not on this computer yet. formpdf can install it with its maker’s own command, run in a terminal tab in the dock:', AGENT_NAMES[kind])
+      : tf('formpdf installs {0} with its maker’s own command, run in a terminal tab in the dock:', AGENT_NAMES[kind]);
+    if (!(await confirmAction(INSTALL_LABELS[kind], `${lead} ${now?.install ?? ''}`.trim(), INSTALL_LABELS[kind]))) return;
+    await dock.program(`install:${kind}`);
+  };
+  const claudeMissing = async (): Promise<void> => {
+    if ((await agentNow('claude'))?.installed === false) await installAgent('claude', true);
+  };
+  const openDock = (): void => {
+    if (dock.isOpen()) { dock.toggle(false); return; }
+    if (dock.activeTab() === null) claudeFirstUntil = performance.now() + 8000;
+    dock.toggle(true);
+  };
+  const claudeTab = async (): Promise<void> => {
+    if (dock.isShowing('claude')) { dock.toggle(false); return; }
+    if (!dock.isOpen() && dock.activeTab() === null) { openDock(); return; }
+    if ((await agentNow('claude'))?.installed === false) { await installAgent('claude', true); return; }
+    await dock.show('claude');
+  };
+  const terminalTab = async (): Promise<void> => {
+    if (dock.isShowing('shell')) { dock.toggle(false); return; }
+    if (!dock.isOpen() && dock.activeTab() === null) { dock.toggle(true); return; }
+    await dock.show('shell');
+  };
   live.onConsent = (id, args) => docked.desk.arrive(id, args);
   live.onWithdrawn = (id) => docked.desk.gone(id);
   const dockCmds: Command[] = [
-    { id: 'view-agent-dock', label: 'Show agent dock and terminal', keys: ['Mod+J'], words: ['terminal', 'shell', 'console', 'dock', 'agent'], run: () => dock.toggle() },
-    { id: 'agent-claude-code', label: 'Claude Code in the dock', keys: ['Shift+Mod+J'], words: ['claude', 'agent', 'ai', 'terminal'], run: () => void dock.show('claude') },
+    { id: 'view-agent-dock', label: 'Show agent dock and terminal', keys: ['Mod+J'], words: ['terminal', 'shell', 'console', 'dock', 'agent'], run: () => openDock() },
+    { id: 'agent-claude-code', label: 'Claude Code in the dock', keys: ['Shift+Mod+J'], words: ['claude', 'agent', 'ai', 'terminal'], run: () => void claudeTab() },
     { id: 'agent-chat', label: 'Chat with Claude about this PDF', keys: ['Alt+Mod+J'], words: ['claude', 'chat', 'ask', 'ai', 'assistant'], run: () => void dock.show('chat') },
     { id: 'view-new-terminal', label: 'New terminal', words: ['shell', 'console', 'bash', 'zsh'], run: () => void dock.newTerminal() },
+    { id: 'view-terminal', label: 'Terminal', words: ['shell', 'console', 'bash', 'zsh', 'powershell'], run: () => void terminalTab() },
+    ...(Object.keys(AGENT_NAMES) as AgentId[]).map((kind): Command => ({ id: `agent-install-${kind}`, label: INSTALL_LABELS[kind], words: ['install', 'setup', 'agent', kind], run: () => void installAgent(kind) })),
   ];
 
   const hooks: AppHooks = {
@@ -99,7 +143,13 @@ export async function startApp(): Promise<void> {
   const bench = ensureWorkbench(hooks);
   bench.commands.add(...dockCmds);
   window.addEventListener('keydown', (e) => {
-    if (!isDockCombo(e) || !(e.shiftKey || e.altKey) || anyDialogOpen()) return;
+    if (!isDockCombo(e) || anyDialogOpen()) return;
+    if (!e.shiftKey && !e.altKey) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!e.repeat) openDock();
+      return;
+    }
     const cmd = bench.commands.forCombo(comboOf(e));
     if (!cmd || !dockCmds.includes(cmd)) return;
     e.preventDefault();
