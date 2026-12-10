@@ -5,9 +5,9 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
 from app.core import window_key
-from app.services import connect, netdocs
+from app.services import connect, docusign, netdocs
 from app.services.connect import ConnectError
-from app.services.pdf import docs
+from app.services.pdf import docs, edit
 
 router = APIRouter(prefix="/api", tags=["connect"])
 
@@ -28,6 +28,29 @@ class NdSave(BaseModel):
 class NdUpload(BaseModel):
     doc: str
     destination: str
+
+
+class DsSigner(BaseModel):
+    name: str
+    email: str
+
+
+class DsPlace(BaseModel):
+    name: str
+    signer: int = 1
+
+
+class DsSend(BaseModel):
+    doc: str
+    subject: str = ""
+    message: str = ""
+    signers: list[DsSigner]
+    placement: str = "here"
+    places: list[DsPlace] = []
+
+
+class DsEnvelope(BaseModel):
+    envelopeId: str
 
 
 def _run(fn, *args, **kw):
@@ -147,3 +170,67 @@ async def nd_upload(body: NdUpload) -> dict:
             docs.update_meta(body.doc, path=where, saved=where)
         netdocs.link_new(where, done["id"], done.get("name") or name)
     return {"how": "new", **done}
+
+
+def _passwords(doc_id: str) -> list[str]:
+    prot = docs.meta(doc_id).get("protect") or {}
+    return [p for p in (prot.get("owner"), prot.get("password")) if p]
+
+
+@router.get("/docusign/places")
+async def ds_places(request: Request, doc: str) -> dict:
+    window_key.require(request)
+    src, _meta = _working(doc)
+    try:
+        fields = await asyncio.to_thread(edit.read_fields, src, _passwords(doc))
+    except Exception:
+        fields = []
+    return {"places": docusign.placeable(fields)}
+
+
+@router.post("/docusign/send")
+async def ds_send(body: DsSend) -> dict:
+    src, meta = _working(body.doc)
+    draft = body.placement == "docusign"
+    places = []
+    if not draft:
+        known = {p["name"]: p for p in docusign.placeable(await asyncio.to_thread(edit.read_fields, src, _passwords(body.doc)))}
+        for chosen in body.places:
+            if chosen.name not in known:
+                raise HTTPException(400, f"The PDF has no signature field named {chosen.name} any more. Look at the fields again.")
+            places.append({**known[chosen.name], "signer": chosen.signer})
+    data = await asyncio.to_thread(src.read_bytes)
+    made = await _off(docusign.envelope, data, meta.get("name") or "document.pdf", body.subject, body.message,
+                      [s.model_dump() for s in body.signers], places, draft)
+    if not draft:
+        return made
+    url = await _off(docusign.sender_view, made["envelopeId"])
+    opened = await asyncio.to_thread(_open_browser, url)
+    return {**made, "url": url, "opened": opened}
+
+
+def _open_browser(url: str) -> bool:
+    import webbrowser
+
+    try:
+        return webbrowser.open(url)
+    except Exception:
+        return False
+
+
+@router.get("/docusign/envelopes")
+async def ds_envelopes(request: Request, fresh: bool = True) -> dict:
+    window_key.require(request)
+    return {"envelopes": await _off(docusign.envelopes, fresh)}
+
+
+@router.post("/docusign/signed")
+async def ds_signed(body: DsEnvelope) -> dict:
+    path = await _off(docusign.signed_copy, body.envelopeId)
+    return {"path": str(path)}
+
+
+@router.post("/docusign/edit")
+async def ds_edit(body: DsEnvelope) -> dict:
+    url = await _off(docusign.sender_view, body.envelopeId)
+    return {"url": url, "opened": await asyncio.to_thread(_open_browser, url)}

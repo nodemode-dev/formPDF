@@ -46,7 +46,10 @@ class Provider:
 PROVIDERS: dict[str, Provider] = {}
 PENDING: dict[str, dict] = {}
 _lock = threading.RLock()
-_server: dict = {"http": None, "port": 0}
+_server: dict = {"http": None, "port": 0, "until": 0.0}
+DONE = {"send": ("Sent for signature", "You can close this tab and go back to formpdf."),
+        "save": ("Kept as a draft", "Nothing was sent yet. You can close this tab and go back to formpdf."),
+        "cancel": ("Nothing was sent", "You can close this tab and go back to formpdf.")}
 
 
 def register(provider: Provider) -> None:
@@ -234,6 +237,10 @@ class _Callback(BaseHTTPRequestHandler):
         parts = urllib.parse.urlsplit(self.path)
         query = dict(urllib.parse.parse_qsl(parts.query))
         name = parts.path.strip("/").split("/")[0]
+        if name in PROVIDERS and parts.path.rstrip("/").endswith("/done"):
+            title, text = DONE.get(str(query.get("event") or "").lower(), (f"Done in {PROVIDERS[name].title}", DONE["send"][1]))
+            self._page(200, title, text)
+            return
         with _lock:
             wait = PENDING.get(query.get("state", ""))
         if not wait or wait["service"] != name or not parts.path.rstrip("/").endswith("/callback"):
@@ -284,8 +291,22 @@ def _settle() -> None:
         now = time.time()
         for state in [s for s, w in PENDING.items() if now - w["started"] > WAIT_SECONDS * 2]:
             PENDING.pop(state, None)
-        if not any(w["state"] == "waiting" for w in PENDING.values()):
+        if not any(w["state"] == "waiting" for w in PENDING.values()) and now >= _server["until"]:
             _stop()
+
+
+def serve_for(name: str, seconds: float) -> None:
+    provider(name)
+    _listen()
+    with _lock:
+        _server["until"] = max(_server["until"], time.time() + seconds)
+    later = threading.Timer(seconds + 1, _settle)
+    later.daemon = True
+    later.start()
+
+
+def done_uri(name: str) -> str:
+    return f"http://localhost:{port()}/{name}/done"
 
 
 def _finish(wait: dict, error: str = "") -> None:
