@@ -7,6 +7,7 @@ import os
 import posixpath
 import re
 import secrets
+import stat
 import sys
 import time
 from collections.abc import Callable
@@ -51,6 +52,7 @@ CALLER = "formpdf_caller"
 SIGNATURE_PARAMS = ("fpx", "fps")
 SIGNING_KEY = secrets.token_bytes(32)
 SESSION_FILE = "window-session.json"
+SESSION_MAX = 4096
 
 
 def _digest(value: str) -> bytes:
@@ -83,11 +85,31 @@ def require(request: Request) -> None:
         raise HTTPException(403, REFUSED)
 
 
+def _record_mac(key_digest: bytes) -> str:
+    return hmac.new(CLAIM_CODE.encode("utf-8"), SESSION_FILE.encode("ascii") + b"\n" + key_digest, hashlib.sha256).hexdigest()
+
+
+def _read_private(target: Path) -> str:
+    fd = os.open(target, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or st.st_size > SESSION_MAX:
+            raise ValueError("not a session record")
+        if os.name != "nt" and (st.st_uid != os.getuid() or st.st_mode & 0o077):
+            raise ValueError("session record is not private")
+        with os.fdopen(fd, "r", encoding="utf-8") as handle:
+            fd = -1
+            return handle.read(SESSION_MAX)
+    finally:
+        if fd >= 0:
+            os.close(fd)
+
+
 def _save() -> None:
     target = _SESSION["path"]
     if target is None or not STATE["claimed"]:
         return
-    record = {"code": _digest(CLAIM_CODE).hex(), "key": _DIGESTS["key"].hex()}
+    record = {"key": _DIGESTS["key"].hex(), "mac": _record_mac(_DIGESTS["key"])}
     temp = target.with_name(f".{SESSION_FILE}.{secrets.token_hex(6)}")
     try:
         fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
@@ -104,11 +126,12 @@ def restore(data: Path) -> bool:
     target = Path(data) / SESSION_FILE
     _SESSION["path"] = target
     try:
-        record = json.loads(target.read_text(encoding="utf-8"))
-        if not hmac.compare_digest(bytes.fromhex(record["code"]), _digest(CLAIM_CODE)):
+        record = json.loads(_read_private(target))
+        key = bytes.fromhex(record["key"])
+        if len(key) != 32 or not hmac.compare_digest(str(record["mac"]), _record_mac(key)):
             target.unlink(missing_ok=True)
             return False
-        _DIGESTS["key"] = bytes.fromhex(record["key"])
+        _DIGESTS["key"] = key
     except (OSError, ValueError, KeyError, TypeError):
         return False
     STATE["claimed"] = True

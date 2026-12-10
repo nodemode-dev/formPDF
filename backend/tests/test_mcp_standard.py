@@ -282,10 +282,54 @@ def test_a_reload_keeps_the_window_and_the_claim_closed(tmp_path, monkeypatch):
     assert window_key.claim(code) is None
 
 
+def _claimed_session(tmp_path, monkeypatch, code="planted-claim-code-0123456789"):
+    from app.core import window_key
+
+    monkeypatch.setattr(window_key, "_CLAIM_GIVEN", code)
+    monkeypatch.setattr(window_key, "CLAIM_CODE", code)
+    monkeypatch.setattr(window_key, "STATE", {"claimed": False, "secondClaim": False})
+    monkeypatch.setattr(window_key, "_DIGESTS", {"key": window_key._digest(window_key.KEY)})
+    monkeypatch.setattr(window_key, "_SESSION", {"path": None})
+    window_key.restore(tmp_path)
+    assert window_key.claim(code)
+    monkeypatch.setattr(window_key, "STATE", {"claimed": False, "secondClaim": False})
+    monkeypatch.setattr(window_key, "_DIGESTS", {"key": window_key._digest("a-new-process-key")})
+    return window_key, tmp_path / window_key.SESSION_FILE, code
+
+
+def test_the_session_record_holds_no_plain_digest_of_the_claim_code(tmp_path, monkeypatch):
+    window_key, saved, code = _claimed_session(tmp_path, monkeypatch)
+    assert window_key._digest(code).hex() not in saved.read_text()
+
+
+def test_a_planted_session_record_does_not_restore(tmp_path, monkeypatch):
+    window_key, saved, _ = _claimed_session(tmp_path, monkeypatch)
+    record = json.loads(saved.read_text())
+    record["key"] = window_key._digest("planted-key").hex()
+    saved.write_text(json.dumps(record))
+    os.chmod(saved, 0o600)
+    assert window_key.restore(tmp_path) is False
+    assert not window_key.valid("planted-key")
+
+
+@pytest.mark.skipif(os.name == "nt", reason="file modes")
+def test_a_session_record_others_can_read_is_not_restored(tmp_path, monkeypatch):
+    window_key, saved, _ = _claimed_session(tmp_path, monkeypatch)
+    os.chmod(saved, 0o644)
+    assert window_key.restore(tmp_path) is False
+
+
+def test_no_restore_without_a_claim_code(tmp_path, monkeypatch):
+    window_key, saved, _ = _claimed_session(tmp_path, monkeypatch)
+    monkeypatch.setattr(window_key, "_CLAIM_GIVEN", "")
+    assert window_key.restore(tmp_path) is False
+
+
 def test_a_stale_session_record_is_removed(tmp_path, monkeypatch):
     from app.core import window_key
 
-    (tmp_path / window_key.SESSION_FILE).write_text(json.dumps({"code": "00" * 32, "key": "00" * 32}))
+    (tmp_path / window_key.SESSION_FILE).write_text(json.dumps({"key": "00" * 32, "mac": "00" * 32}))
+    os.chmod(tmp_path / window_key.SESSION_FILE, 0o600)
     monkeypatch.setattr(window_key, "_CLAIM_GIVEN", "another-launcher-code-0001")
     monkeypatch.setattr(window_key, "CLAIM_CODE", "another-launcher-code-0001")
     monkeypatch.setattr(window_key, "STATE", {"claimed": False, "secondClaim": False})
