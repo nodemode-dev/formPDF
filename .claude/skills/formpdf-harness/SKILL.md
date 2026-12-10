@@ -48,7 +48,7 @@ Full arguments and results: `references/tools.md`. Every pdf action: `references
 
 ## Consent
 
-The first call that changes a PDF or writes a file asks the person in the window: Allow agents to edit? If they say Not now the tool answers that, and asks again only after 120 seconds. Do not retry in a loop; ask the person to allow it (the question in the window, Agents, or Preferences). Reading never asks. With no window open nobody can be asked, so a call that changes a PDF is refused ("The formpdf window is not open, so nobody can approve agents") unless the person already allowed agents; ask them to open formpdf and allow agents, then retry.
+A call that changes a PDF or writes a file asks the person in the window, showing the tool and its arguments in full: deny, once, or always for that tool until formpdf restarts. Commands, signing, protect, unlock and overwrites are asked every time. If they deny, the tool answers that, and the same tool is not asked again for 120 seconds. Do not retry in a loop. Reading never asks, except for files outside the folders agents may use: formpdf's Agent folder (`~/Formpdf/Agent`), its Exports folder and any folder the person added (get_context lists them). Any other file is asked about every time (deny or once). Paths must be full paths exactly as written, with no `~`, `..` or spaces around them. An existing file is never replaced: the new one is named `Name (2).pdf` unless you pass `overwrite: true`, which is asked every time. With no window open nobody can be asked, so a call that changes a PDF is refused ("The formpdf window is not open, so nobody can approve agents") unless the person already allowed agents; ask them to open formpdf and allow agents, then retry.
 
 ## When something fails
 

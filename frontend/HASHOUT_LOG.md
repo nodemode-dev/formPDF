@@ -1032,3 +1032,15 @@ Removed from `openAt`:
 ```ts
     const top = Math.max(4, Math.min(fitsBelow ? y : y - h, window.innerHeight - h - 4));
 ```
+
+## 142. The window claims its key, signs its picture and file URLs, and Always no longer allows every agent · _v0.68.0, logged 2026-12-09 (io/window-key.ts rewritten; io/signed-url.ts new; pdf/api.ts fileUrl, renderUrl, previewUrl, images; tools/content.ts under; tools/richtext.ts docFace; ui/chat-pane.ts images; pdf/plugins.ts window.js import; dock-adapter.ts SETTLE_MS, changed, consent.answer, strings.consentAlwaysAll; live/socket.ts connect; tests/window/test_window.py)
+
+kind: fix · logged: v0.68.0 · 2026-12-09
+
+The engine no longer hands its window key to the first caller (backend entry 140). `loadWindowKey` takes the desktop shell's injected key, or the key it remembered in sessionStorage if `/api/window/ticket` still accepts it, or claims with the `#claim=` code from the address. The code is removed from the address with `history.replaceState` at once and from sessionStorage after the claim answers; a remembered key that fails is forgotten, never retried. `window.fetch` is wrapped so every same-origin `/api/` request carries the key header after the key has loaded. Then the window fetches the engine's signing key.
+
+Elements that load URLs themselves (img, FontFace, dynamic import) cannot send a header, so `signedUrl` appends `fpx` and `fps` (the formshot design: HMAC-SHA256 over expiry, decoded path and sorted query, synchronous so it works in the same places a string URL did). Signed: page renders and previews, the file (pdf.js and downloads), extracted picture URLs from `images`, web fonts, the text-under image, chat pictures and plugin window scripts. The expiry is on 15 minute steps, so a URL stays stable for caching.
+
+The consent dialog's Always no longer calls `setAccess('allowed')`: it answers allowed without once, and the engine keeps that tool allowed in memory. The label says so: `consentAlwaysAll` is overridden to "Always allow this tool, for any outside agent, until {app} restarts". The adapter keeps the dock's labels in English, so no translation tables change. An answer within 1 second of the queue changing is not sent; the question is shown again, so a click meant for one question cannot land on the next and none is lost. After the live socket reconnects (an engine restart), the window fetches the signing key again so new picture and page URLs load. The shared `dock/` folder is not touched.
+
+The window test opens the engine with a claim code and the page with `#claim=`.

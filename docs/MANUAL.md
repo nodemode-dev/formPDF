@@ -152,14 +152,14 @@ Without a path, a changing action works on the PDF open in the window: the windo
 
 ### Consent
 
-Outside agents can read without asking. The first time one tries to change a PDF or write a file, formpdf asks in its window: **Allow [the agent's name] to edit your PDFs?** with Allow and Not now. Allow lets agents make changes from then on. Not now refuses that agent's changes, and formpdf does not ask again for two minutes.
+Outside agents need formpdf's agent key, a file named `mcp-agent.key` in formpdf's data folder that only your user can read; `./formpdf agents install` sets Claude Code, Codex, Cursor and Antigravity up to use it. Agents can read the open PDF and files in the folders agents may use without asking: `~/Formpdf/Agent`, `~/Formpdf/Exports`, and any folder added to the `agentFolders` setting. When an agent tries to change a PDF or write a file, formpdf asks in its window, showing the tool and everything it was given: Deny, Once, or Always for that tool until formpdf restarts. Window commands, signing, protect, unlock and replacing an existing file are asked every time. A file outside the folders agents may use is asked about every time with Deny and Once only, and with no window open it is refused. An agent never replaces an existing file unless it asks to and you allow it; otherwise the new file is named `Name (2).pdf`. Deny refuses that tool, and formpdf does not ask about it again for two minutes. Unanswered questions expire after 90 seconds.
 
 The choice is called **Agent access**. You can set it in Preferences > Plugins > Outside Agents or in the Agents dialog, and it has three values:
 
 | Value | What happens |
 | --- | --- |
 | Ask each time (the default) | Agents read freely. The first change asks in the window as above. With no window open, a change is refused. |
-| Allowed | Agents change PDFs and write files without asking. |
+| Allowed | Agents change PDFs and write files in the folders agents may use without asking. Other files, overwrites, window and extension commands, signing, protect, unlock and plug-in actions are still asked about. |
 | Blocked | Every agent call is refused, reads included. |
 
 Only the formpdf window can change Agent access: an agent cannot, and neither can a command run from the command line. If the saved choice is changed outside the app, formpdf treats it as Ask until you set it again in the window, and Preferences says so. The same goes for the Claude Code program, folder and first message and the other agent programs' places: one changed outside the app is emptied and Agent access goes back to Ask. Earlier versions did not protect the Claude Code folder and first message, so if you had set either of them and had agents allowed, the first start after the update keeps them, puts Agent access back to Ask once and shows a note saying so. Check them in Preferences > Plugins > Outside Agents and set Agent access again. The app's own command line (`./formpdf run`, `./formpdf cli`) counts as an outside agent and follows the same choice. The server listens on 127.0.0.1 only.
@@ -176,7 +176,7 @@ Edit > Undo agent turn (Alt+Mod+Z), or **Undo turn** next to the agent's last ch
 
 `./formpdf run` does one PDF action on files without the window, through the same code the MCP tools use. Changing actions write `[name]-[action].pdf` beside the input unless `--out` is given; the input never changes.
 
-`./formpdf run` counts as an outside agent, so it follows Agent access (see Consent). Reading actions such as `info`, `text`, `find` and `render` always work, unless access is Blocked. An action that changes a PDF or writes a file (every example below except `info` and `render`) is refused while access is Ask, because the command line has no window to ask in. To script such actions, set Agent access to Allowed once in the window (Preferences > Plugins > Outside Agents), then run them as shown.
+`./formpdf run` counts as an outside agent, so it follows Agent access (see Consent). Reading actions such as `info`, `text`, `find` and `render` always work, unless access is Blocked. An action that changes a PDF or writes a file (every example below except `info` and `render`) is refused while access is Ask, because the command line has no window to ask in. To script such actions, set Agent access to Allowed once in the window (Preferences > Plugins > Outside Agents), then run them as shown on files in the folders agents may use (`~/Formpdf/Agent`, `~/Formpdf/Exports` or a folder in `agentFolders`).
 
 ```
 ./formpdf run actions
