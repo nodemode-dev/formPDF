@@ -21,6 +21,7 @@ export interface RunResult { ok: boolean; id: string; label?: string; result?: u
 
 const GROUPS: Array<[RegExp, string]> = [
   [/^pdf-(open|create|scan|save|print|close|home)/, 'File'],
+  [/^netdocs-/, 'File'],
   [/^pdf-(undo|redo|find)/, 'Edit'],
   [/^pdf-(layout|cover|reading|zoom|fit|rotate|compare|go-page)/, 'View'],
   [/^pdf-tab-/, 'Tabs'],
@@ -31,7 +32,7 @@ const GROUPS: Array<[RegExp, string]> = [
 ];
 const MUTATES = new Set(['pdf-save', 'pdf-save-as', 'pdf-undo', 'pdf-redo', 'pdf-undo-agent']);
 const RISKY = new Set(['pdf-save', 'pdf-save-as', 'pdf-close', 'pdf-home', 'pdf-undo-agent']);
-const WINDOW_ONLY = new Set(['view-agent-dock', 'agent-claude-code', 'agent-chat', 'view-new-terminal', 'view-terminal', 'agent-install-claude', 'agent-install-codex', 'agent-install-cursor', 'agent-install-antigravity', 'pdf-palette']);
+const WINDOW_ONLY = new Set(['view-agent-dock', 'agent-claude-code', 'agent-chat', 'view-new-terminal', 'view-terminal', 'agent-install-claude', 'agent-install-codex', 'agent-install-cursor', 'agent-install-antigravity', 'netdocs-open', 'netdocs-save', 'pdf-palette']);
 
 const groupOf = (c: Command): string => c.group ?? GROUPS.find(([re]) => re.test(c.id))?.[1] ?? 'Help';
 

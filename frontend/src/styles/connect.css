@@ -1,0 +1,22 @@
+.fs-conn-dlg .fs-dialog-body { display: grid; gap: var(--space-3); }
+.fs-conn-account { display: grid; gap: var(--space-2); min-height: 36px; align-content: start; }
+.fs-conn-row { display: flex; align-items: center; gap: var(--space-3); min-height: 36px; }
+.fs-conn-account .fs-conn-row { height: 36px; }
+.fs-conn-out .fs-conn-field { display: flex; align-items: center; gap: var(--space-2); white-space: nowrap; }
+.fs-conn-out .fs-conn-field .fs-input { flex: 1; min-width: 0; }
+.fs-conn-grow { flex: 1; min-width: 0; }
+.fs-conn-who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); }
+.fs-conn-field { display: grid; gap: var(--space-1); font-size: var(--fs-12); color: var(--text-secondary); }
+.fs-conn-row .fs-conn-field { flex: 1; min-width: 0; }
+.fs-conn-row > .fs-btn { flex: none; }
+.fs-conn-link { text-decoration: none; }
+.fs-conn-why { margin: 0; }
+.fs-conn-browse { display: grid; gap: var(--space-2); }
+.fs-conn-list { height: 260px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line-2); border-radius: var(--radius-md); background: var(--surface-1); }
+.fs-conn-item { display: flex; align-items: center; gap: var(--space-3); min-height: 40px; padding: 0 var(--space-3); border-bottom: 1px solid var(--line-2); }
+.fs-conn-item:last-child { border-bottom: 0; }
+.fs-conn-item-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fs-conn-item-when { flex: none; font-variant-numeric: tabular-nums; }
+.fs-conn-empty { margin: 0; }
+.fs-conn-save { display: grid; gap: var(--space-3); }
+.fs-conn-save .fs-dlg-text { margin: 0; }

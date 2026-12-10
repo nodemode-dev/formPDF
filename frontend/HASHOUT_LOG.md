@@ -1056,3 +1056,19 @@ Removed from `dockCmds` and the keydown listener (app.ts), the top bar and the c
 <button class="fs-tt-btn fs-agent-btn" type="button" data-a="claude" title="Claude Code" aria-label="Claude Code">${icon('agent', 16)}</button>
       case 'terminal': this.cmds.run('view-agent-dock'); break;
 ```
+
+## 143. Open from and save to NetDocuments · _v0.68.0, logged 2026-12-10 (ui/connect.ts new; ui/netdocs.ts new; styles/connect.css new; index.html the stylesheet; app.ts ndOpen, connectCmds, noteEcho, hooks.doc; pdf/workbench.ts saveThrough, the File and Open menus; automation/catalogue.ts GROUPS, WINDOW_ONLY; ui/i18n/*.ts 29 strings)
+
+kind: feat · logged: v0.68.0 · 2026-12-10
+
+`ConnectAccount` (ui/connect.ts) is the sign-in row every connected service shares: not set up (the engine's sentence), signed out (an optional field such as the region, and Sign in), waiting (Waiting for you to sign in in your browser, and Cancel; when the browser did not open, an Open the sign-in page link in the same row), and signed in (who, and Sign out). It polls the engine every 1.5 seconds while a sign-in waits and cancels it when the dialog closes. Every state is one row of 36 pixels, so the dialog never changes height when the sign-in comes back: an earlier draft showed the fallback address as its own paragraph and the dialog moved (layout shift 0.035 under throttling), and the region field above the button made the signed-out row taller than the others.
+
+`NetDocsDialog` (ui/netdocs.ts) has two modes. Open: region (remembered), Sign in, then Cabinet (remembered), a search box searched 350 ms after typing stops, and a list of fixed height (260 px) patched with `patchList`, each row with its date and Open; Open fetches the PDF and the window opens its path, so recents, Save and everything else treat it as a file on disk. Save: the engine's `/api/netdocs/link` decides what Save means for this PDF, a new official version with an optional note, a check-in for one opened through ndOffice, or adding it to a chosen cabinet; the button says which. The save itself goes through the workbench's new `saveThrough(send)`, which does what Save does before writing (refuse while redaction marks wait, apply a pending reorganization, flush the working copy) and marks the PDF saved only when `send` answers true.
+
+Commands `netdocs-open` (Home's palette, File, and the Open menu in the top bar) and `netdocs-save` (File, enabled with a PDF open) are window-only and grouped under File for agents' catalogue. On Windows, opening a PDF whose path is in ndOffice's Echo folder shows a note once per document saying to use File > Save to NetDocuments when done (`noteEcho`, one `/api/netdocs/link` per newly opened PDF, Windows only).
+
+The class prefix is `fs-conn-`: the first draft used `fs-cx-`, and `.fs-cx-row` already exists for the content-edit panel, whose grid overrode this row's flex.
+
+The 29 new strings are in every table; parity stays at 104 missing per language. The toast for an ndOffice PDF without a document number starts with "Saved in place." because the key reader skips strings that start in lower case.
+
+Checked in Chrome under 4x CPU and network throttling, against the engine from source with a stand-in NetDocuments: signed out, Sign in, the sign-in page in a second tab, signed in with the cabinet and its PDF listed (layout shift 0 through the sign-in), Open, then Save to NetDocuments showing the new-version text, with a note, toasting Saved a new version in NetDocuments; and with the loan demo open, Save to NetDocuments offering the cabinet and toasting Added to NetDocuments (layout shift 0). tsc and the build pass. Not checked: Windows and the Echo note, the not-set-up state in a real build.
