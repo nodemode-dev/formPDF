@@ -49,6 +49,9 @@
       "hardenedRuntime": true,
       "entitlements": "entitlements.plist"
     },
+    "windows": {
+      "nsis": { "installerHooks": "./windows/hooks.nsh" }
+    },
     "fileAssociations": [
       { "ext": ["pdf"], "name": "PDF Document", "description": "PDF document", "role": "Editor", "rank": "Alternate", "mimeType": "application/pdf" }
     ],

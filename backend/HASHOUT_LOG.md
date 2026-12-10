@@ -1010,3 +1010,13 @@ The finder's table gave Cursor only the bash line, which does not run on native 
 The tab is a shell tab to the dock, so it gets no MCP token. Nothing runs without the person's click: the window asks first and shows the line (frontend HASHOUT 142).
 
 Checked: `install_argv` on Linux gives the login shell with `-l -c` and the line; `agent_lookup.install("cursor", "win32")` gives the PowerShell line and the Linux answer is unchanged; backend tests pass. The install itself was not run, here or on any system.
+
+## 142. The Windows installer ends a running engine before it replaces the files · _v0.67.1, logged 2026-12-10 (src-tauri/windows/hooks.nsh new; src-tauri/tauri.conf.json bundle.windows.nsis.installerHooks)
+
+kind: fix · logged: v0.67.1 · 2026-12-10
+
+The report, with no screenshot: installing on Windows showed an error, and formpdf still installed and opened. The NSIS installer Tauri makes closes the app it is replacing (formpdf.exe) but knows nothing of the engine sidecar, `formpdf-engine.exe`. An engine still running from the earlier install (one left behind, as entry 131 describes, or one still stopping after its app closed) holds its file open, NSIS cannot write over it and shows "Error opening file for writing" with Abort, Retry and Ignore; Ignore finishes the install with the old engine's file in place, and the app opens.
+
+`hooks.nsh` defines `NSIS_HOOK_PREINSTALL` and `NSIS_HOOK_PREUNINSTALL`: each runs `taskkill /F /T /IM formpdf-engine.exe` without a console (`nsExec::Exec`) and waits 0.8 seconds for Windows to release the file. A per-user install can only end the person's own processes, which are the ones that matter. `tauri.conf.json` names the file as `bundle.windows.nsis.installerHooks`; the config validates against the Tauri CLI's own schema (`@tauri-apps/cli` 2.12.1, config.schema.json). formcompiler's `tauri_config` override for formpdf touches only `bundle.linux`, so it keeps this key. The MSI build has no hook.
+
+This is the cause that fits "an error, then it installed and opened"; another stray dialog (from WebView2's installer, say) would need its text to find. Not built or run on Windows here.
