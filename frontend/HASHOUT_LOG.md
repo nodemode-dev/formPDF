@@ -1164,4 +1164,14 @@ In a browser tab the size is CSS `zoom` on the root, kept in `formai.uiScale`. `
 
 Checked: `cargo check --locked` with no warnings, `tsc --noEmit`.
 
+## 151. Interface size in Preferences, the View menu and the palette · _v0.70.0, logged 2026-12-11 (ui/app-dialogs.ts the Interface size group, syncScale, show; app.ts scaleCmds, homeCmds, startApp; pdf/workbench.ts the View menu; automation/catalogue.ts WINDOW_ONLY; styles/app-dialogs.css .fs-dlg-scale; ui/i18n/*.ts six strings)
+
+kind: feat · logged: v0.70.0 · 2026-12-11
+
+Preferences, Interface has an Interface size group: the presets 75, 90, 100, 110, 125 and 150% as a segmented row (the same control as Units) and a Custom size field in percent, 50 to 200, which snaps to the clamped value on change. Both follow the `formai:ui-scale` event, so a change from the menu shows in an open dialog, and opening Preferences asks the shell for its value first (`syncScale`), because in the desktop app the engine's port, and so the page's storage, changes from start to start.
+
+Ctrl or Cmd `+`, `-` and `0` already zoom the PDF (Zoom in, Zoom out and Fit width, and the reading view's text size), so the interface commands take no keys and no `scaleChord`: View has Interface Zoom In, Interface Zoom Out and Interface Actual Size after the PDF zoom items, and the palette has them on Home and in the workbench. They are window only, like the dock's commands: the size is the person's choice, not PDF work for an agent. Six strings are new in every table.
+
+Checked in headless Chromium at 1440 by 900 with the size at 75, 100 and 150%: Home, Preferences and the workbench with the loan demo and the dock open have no horizontal scroll, and the root zoom is set before the first paint. At 150% the window is 960 CSS pixels wide, and two things crowd that are the same at 100% in a 960-pixel window: the tab strip ran under the All tools button (fixed in the small-fixes commit) and the Edited chip meets the undo button (in the sprint's bug log).
+
 

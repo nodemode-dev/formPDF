@@ -12,6 +12,7 @@ import { icon } from './icons';
 import { keyHeaders } from '../io/window-key';
 import { STORAGE_KEY, THEMES, readChoice, setAccent, setTheme, themeSwatchesHtml } from './themes';
 import { toast } from './toast';
+import { setScale, syncScale, UI_SCALE_EVENT, UI_SCALE_PRESETS } from './ui-scale';
 
 interface NetRow { id: string; name: string; state: string; note: string }
 interface AiInfo { provider: string; model: string; base: string; imageModel: string; imageBase: string; keys: Record<string, boolean>; defaults: Record<string, Record<string, string>> }
@@ -116,6 +117,7 @@ class PreferencesDialog extends Dialog {
   private spyMuted = 0;
   private wireD = '';
   private portY = -1;
+  private syncScale: () => void = () => undefined;
 
   constructor() {
     super('Preferences', 560);
@@ -127,6 +129,10 @@ class PreferencesDialog extends Dialog {
 <section class="fs-prefs-group" data-in="Interface"><h3 class="fs-prefs-label">Theme</h3>
 <div class="fs-field is-stack"><span>Theme</span><div><div class="nm-theme-grid fs-dlg-themes">${themeSwatchesHtml(c.theme, c.accentColor)}</div><div class="fs-note fs-dlg-theme-name"></div></div></div>
 <div class="fs-field"><span>Accent</span><div class="fs-dlg-accents">${ACCENTS.map((a) => `<button class="fs-swatch" type="button" data-accent="${a}" style="--swatch:${a}" aria-label="Accent ${a}" title="${a}"></button>`).join('')}<label class="fs-dlg-color" title="Custom accent">${icon('palette', 14)}<input type="color" aria-label="Custom accent colour"></label></div></div>
+</section>
+<section class="fs-prefs-group" data-in="Interface"><h3 class="fs-prefs-label">Interface size</h3>
+<div class="fs-field"><span>Size</span><div class="fs-seg is-quiet" data-seg="uiscale">${UI_SCALE_PRESETS.map((p) => `<button type="button" data-v="${p}">${Math.round(p * 100)}%</button>`).join('')}</div></div>
+<label class="fs-field"><span>Custom size</span><span class="fs-dlg-scale"><input class="fs-input fs-dlg-pref-uiscale" type="number" min="50" max="200" step="5" inputmode="numeric" aria-label="Custom size in percent"><span>%</span></span></label>
 </section>
 <section class="fs-prefs-group" data-in="General"><h3 class="fs-prefs-label">Comments and stamps</h3>
 <label class="fs-field"><span>Author</span><input class="fs-input fs-dlg-pref-author" type="text" spellcheck="false" placeholder="Your name, written on comments you apply"></label>
@@ -202,6 +208,13 @@ class PreferencesDialog extends Dialog {
     this.tsa = q<HTMLInputElement>(box, '.fs-dlg-pref-tsa');
     this.formScripts = q<HTMLInputElement>(box, '[data-f="formscripts"]');
     this.formScripts.addEventListener('change', () => this.persist({ formScripts: this.formScripts.checked }));
+    const scaleSeg = q(box, '[data-seg="uiscale"]');
+    const scaleBox = q<HTMLInputElement>(box, '.fs-dlg-pref-uiscale');
+    const showScale = (s: number): void => { segSet(scaleSeg, String(s)); if (document.activeElement !== scaleBox) setValue(scaleBox, String(Math.round(s * 100))); };
+    segOn(scaleSeg, (v) => void setScale(Number(v)));
+    scaleBox.addEventListener('change', () => { const n = Number(scaleBox.value); if (Number.isFinite(n) && n > 0) void setScale(n / 100).then((s) => setValue(scaleBox, String(Math.round(s * 100)))); });
+    document.addEventListener(UI_SCALE_EVENT, (e) => showScale((e as CustomEvent<{ scale: number }>).detail.scale));
+    this.syncScale = () => void syncScale().then(showScale);
     const entry = q<HTMLInputElement>(box, '[data-f="menuentry"]');
     entry.addEventListener('change', () => void setMenuEntry(entry.checked).then(() => setChecked(entry, menuEntry()?.enabled === true)));
     q(box, '.fs-dlg-plugs').addEventListener('change', (e) => {
@@ -523,6 +536,7 @@ class PreferencesDialog extends Dialog {
   show(h: AgentHooks): void {
     this.h = h;
     this.syncLook();
+    this.syncScale();
     const entry = menuEntry();
     setHidden(q(this.body, '.fs-dlg-menuentry'), entry?.appimage !== true);
     setChecked(q<HTMLInputElement>(this.body, '[data-f="menuentry"]'), entry?.enabled === true);

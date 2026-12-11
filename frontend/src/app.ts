@@ -29,6 +29,7 @@ import { Reviews } from './ui/reviews';
 import { offerResume } from './ui/resume';
 import { applyTheme } from './ui/themes';
 import { toast } from './ui/toast';
+import { syncScale, zoomIn, zoomOut, zoomReset } from './ui/ui-scale';
 import { VERSION } from './version';
 
 const AGENT_NAMES = { claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor', antigravity: 'Antigravity', grok: 'Grok' } as const;
@@ -45,6 +46,7 @@ export async function startApp(): Promise<void> {
   await startLanguage(() => api.settings().then((s) => s.language));
   startPageTranslator();
   void startMenuEntry();
+  void syncScale();
   document.title = `FormPDF ${VERSION}`;
   const live = new LiveClient(navigator.platform || 'window');
   let agentAccess = 'ask';
@@ -113,6 +115,11 @@ export async function startApp(): Promise<void> {
   ];
   const ndOpen: Command = { id: 'netdocs-open', label: 'Open from NetDocuments…', words: ['netdocuments', 'document management', 'dms', 'cabinet', 'workspace', 'matter'], run: () => netdocsOpen((path) => open({ path })) };
   const dsList: Command = { id: 'docusign-envelopes', label: 'DocuSign envelopes…', words: ['docusign', 'signed copy', 'envelope status', 'signatures'], run: () => docusignEnvelopes((path) => open({ path })) };
+  const scaleCmds: Command[] = [
+    { id: 'view-ui-zoom-in', label: 'Interface Zoom In', words: ['interface size', 'bigger', 'larger', 'scale', 'zoom'], run: () => void zoomIn() },
+    { id: 'view-ui-zoom-out', label: 'Interface Zoom Out', words: ['interface size', 'smaller', 'scale', 'zoom'], run: () => void zoomOut() },
+    { id: 'view-ui-actual-size', label: 'Interface Actual Size', words: ['interface size', '100%', 'reset', 'scale', 'zoom'], run: () => void zoomReset() },
+  ];
   const connectCmds: Command[] = [
     ndOpen,
     { id: 'netdocs-save', label: 'Save to NetDocuments…', words: ['netdocuments', 'new version', 'check in', 'ndoffice', 'upload', 'dms'], enabled: () => bench.hasDoc,
@@ -157,6 +164,7 @@ export async function startApp(): Promise<void> {
     ndOpen,
     dsList,
     ...dockCmds,
+    ...scaleCmds,
   ];
   const palette = new Palette({
     commands: () => (bench.isOpen ? bench.commands.all() : [...homeCmds, ...bench.commands.all().filter((c) => !homeCmds.includes(c) && !/^pdf-(open|create|help|shortcuts|preferences|agents|palette|home)/.test(c.id))]),
@@ -165,7 +173,7 @@ export async function startApp(): Promise<void> {
     run: (c) => { if (homeCmds.includes(c)) c.run(); else bench.commands.run(c.id); },
   });
   const bench = ensureWorkbench(hooks);
-  bench.commands.add(...dockCmds, ...connectCmds);
+  bench.commands.add(...dockCmds, ...scaleCmds, ...connectCmds);
   document.addEventListener('fs-run-command', (e) => { const id = (e as CustomEvent<unknown>).detail; if (id === 'docusign-send') bench.commands.run(id); });
   window.addEventListener('keydown', (e) => {
     if (!isDockCombo(e) || anyDialogOpen()) return;
