@@ -21,7 +21,7 @@ CODES = ["es", "es-MX", "pt-BR", "fr", "fr-CA", "de", "it", "nl", "da", "fi", "n
          "zh-TW", "ja", "ko", "id", "th", "vi"]
 VARIANTS = {"es-MX": "es", "fr-CA": "fr"}
 KEEP_ENGLISH = {"PDF", "PDF/A", "PDF/X", "PDF/UA", "XFDF", "JSON", "CSV", "PNG", "JPEG", "GIF", "TIFF", "SVG", "OCR", "MCP", "Ctrl", "Alt", "Shift",
-                "Cmd", "Esc", "Tab", "Enter", "formpdf", "Claude Code", "Codex", "Cursor", "Anthropic", "OpenAI", "Ollama", "LM Studio", "Bates"}
+                "Cmd", "Esc", "Tab", "Enter", "formpdf", "FormPDF", "Claude Code", "Codex", "Cursor", "Anthropic", "OpenAI", "Ollama", "LM Studio", "Bates"}
 
 TEXT = re.compile(r">((?:[^<>`]|(?<= )>(?= ))+)<")  # a > between spaces is a menu path in the text, not the end of a tag
 TF = re.compile(r"\btf\('((?:[^'\\\n]|\\.)+)'")  # message templates the window builds with tf()
