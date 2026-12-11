@@ -1182,4 +1182,12 @@ Home already had FormDeck's side panel header, the mark, "formpdf" and "by nodem
 
 Checked in headless Chromium at 75, 100 and 150%: the header on two lines, the Agents row whole with no overflow.
 
+## 153. The tab strip no longer runs under the All tools button · _v0.70.0, logged 2026-12-11 (styles/pdf.css .fs-pdfwb-tools > .fs-ws-btn)
+
+kind: fix · logged: v0.70.0 · 2026-12-11
+
+The workbench's tab strip scrolls sideways and keeps 140 pixels of padding at its end for the All tools button, which sits in the same grid cell. Padding in a scroller is at the end of the scrolled content, not at the edge of the box, so in a window narrow enough for the tabs to scroll (about 1000 CSS pixels, which an interface size of 150% reaches in a normal window) the tabs ran under the button and their names showed through it: "All tools" and "Assistant" drawn on top of each other. The button now sits above the strip (`--z-local-2`) with the strip's own surface around it, a fade on its left and a solid band over the gap on its right, so the tabs pass under it unseen and stay reachable by scrolling.
+
+Checked in headless Chromium: at 150% in a 1440-pixel window and at 100% in a 1000-pixel window the button reads cleanly over the scrolled tabs.
+
 
