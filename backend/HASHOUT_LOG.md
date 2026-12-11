@@ -1107,3 +1107,11 @@ Removed from `plain` (claude_code.py) and `main` (claude_launch.py):
     cmd = [claude, "--mcp-config", json.dumps(config), "--allowedTools", "mcp__formpdf", "--append-system-prompt", NOTE, *argv]
     return subprocess.call(cmd, cwd=os.environ.get("FORMPDF_CALLER_DIR") or os.getcwd())
 ```
+
+## 148. The terminal tab on Windows starts a shell that is there · _v0.70.0, logged 2026-12-11 (services/terminal.py login_shell)
+
+kind: fix · logged: v0.70.0 · 2026-12-11
+
+The terminal tab started `COMSPEC` as given, or `cmd.exe`. A `COMSPEC` written with quotes (`"C:\Windows\system32\cmd.exe"`, which some installers leave) or naming a file that is gone made the tab end at once. `login_shell` now strips spaces and quotes and uses `COMSPEC` only when it names a file, then Windows PowerShell, PowerShell 7 and `cmd.exe` from PATH, then plain `cmd.exe`. The shell gets no words of formpdf's, and the tab's folder, spaces and all, goes to the PTY as its working folder, not through a command line, so the command interpreter parses nothing formpdf made. The install tab (entry 141) starts its own words and is not changed here.
+
+Checked by calling `login_shell` with the Windows branch forced: a quoted `COMSPEC` to a file under a spaced folder is used without its quotes; a missing one and an empty one give PowerShell. Not run on Windows.
