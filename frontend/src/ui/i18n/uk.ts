@@ -96,6 +96,7 @@ export const uk: Record<string, string> = {
 "Add text and pictures that stay editable, or select what is on the page to move, resize, rotate, crop, arrange and align it.": "Додавайте текст і зображення, що залишаються редагованими, або виділяйте об'єкти на сторінці, щоб переміщувати, змінювати розмір, повертати, обрізати, впорядковувати й вирівнювати їх.",
 "Add the pages to the end of the open PDF": "Додати сторінки в кінець відкритого PDF",
 "Add this table, then restart Codex.": "Додайте цю таблицю та перезапустіть Codex.",
+"Add this table, then restart Grok.": "Додайте цю таблицю та перезапустіть Grok.",
 "Add to dictionary": "Додати до словника",
 "Add to the tags": "Додати до тегів",
 "Add watermark": "Додати водяний знак",

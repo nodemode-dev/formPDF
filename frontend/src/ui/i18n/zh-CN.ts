@@ -96,6 +96,7 @@ export const zhCN: Record<string, string> = {
 "Add text and pictures that stay editable, or select what is on the page to move, resize, rotate, crop, arrange and align it.": "添加可继续编辑的文本和图片，或选择页面上的内容进行移动、调整大小、旋转、裁剪、排列和对齐。",
 "Add the pages to the end of the open PDF": "将页面添加到已打开 PDF 的末尾",
 "Add this table, then restart Codex.": "添加此表，然后重新启动 Codex。",
+"Add this table, then restart Grok.": "添加此表，然后重新启动 Grok。",
 "Add to dictionary": "添加到词典",
 "Add to the tags": "添加到标签",
 "Add watermark": "添加水印",

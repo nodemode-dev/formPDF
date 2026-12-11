@@ -96,6 +96,7 @@ export const es: Record<string, string> = {
 "Add text and pictures that stay editable, or select what is on the page to move, resize, rotate, crop, arrange and align it.": "Añada texto e imágenes que sigan siendo editables, o seleccione lo que hay en la página para moverlo, cambiar su tamaño, girarlo, recortarlo, ordenarlo y alinearlo.",
 "Add the pages to the end of the open PDF": "Añadir las páginas al final del PDF abierto",
 "Add this table, then restart Codex.": "Añada esta tabla y reinicie Codex.",
+"Add this table, then restart Grok.": "Añada esta tabla y reinicie Grok.",
 "Add to dictionary": "Añadir al diccionario",
 "Add to the tags": "Añadir a las etiquetas",
 "Add watermark": "Añadir marca de agua",

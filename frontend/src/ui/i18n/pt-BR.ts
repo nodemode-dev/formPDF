@@ -96,6 +96,7 @@ export const ptBR: Record<string, string> = {
 "Add text and pictures that stay editable, or select what is on the page to move, resize, rotate, crop, arrange and align it.": "Adicione texto e imagens que continuam editáveis, ou selecione o que está na página para mover, redimensionar, girar, recortar, organizar e alinhar.",
 "Add the pages to the end of the open PDF": "Adicionar as páginas ao final do PDF aberto",
 "Add this table, then restart Codex.": "Adicione esta tabela e reinicie o Codex.",
+"Add this table, then restart Grok.": "Adicione esta tabela e reinicie o Grok.",
 "Add to dictionary": "Adicionar ao dicionário",
 "Add to the tags": "Adicionar às marcações",
 "Add watermark": "Adicionar marca d'água",

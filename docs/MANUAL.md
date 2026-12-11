@@ -126,10 +126,13 @@ Claude Code, Codex, Cursor, Antigravity, Grok and Claude Desktop can work on PDF
 
 Start formpdf first (`./formpdf`). Then pick one:
 
-- **All at once**: `./formpdf agents install` writes `.mcp.json` (Claude Code, and Grok, which reads the same file), `.codex/config.toml` (Codex) and `.cursor/mcp.json` (Cursor) in the formpdf folder and in the folder you ran it from, adds formpdf to Antigravity (Google's `agy` program) in `~/.gemini/config/mcp_config.json`, and installs the formpdf skills into `~/.claude/skills` and `~/.agents/skills`. `--dry-run` shows what it would do.
-- **Claude Code**: `claude mcp add --transport http formpdf http://127.0.0.1:8198/mcp`.
-- **Codex**: add `[mcp_servers.formpdf]` with `url = "http://127.0.0.1:8198/mcp"` to `~/.codex/config.toml`.
-- **Cursor**: add `{"mcpServers": {"formpdf": {"url": "http://127.0.0.1:8198/mcp"}}}` to `~/.cursor/mcp.json` or a project's `.cursor/mcp.json`.
+- **All at once**: `./formpdf agents install` writes `.mcp.json` (Claude Code, and Grok, which reads the same file), `.codex/config.toml` (Codex) and `.cursor/mcp.json` (Cursor) in the formpdf folder and in the folder you ran it from, adds formpdf to Antigravity (Google's `agy` program) in `~/.gemini/config/mcp_config.json` and to Grok in `~/.grok/config.toml` (`$GROK_HOME/config.toml` when that is set), so both find formpdf in any folder, and installs the formpdf skills into `~/.claude/skills` and `~/.agents/skills`. `--dry-run` shows what it would do.
+- **Claude Code**: `claude mcp add --scope user formpdf -- /path/to/formpdf/formpdf mcp`.
+- **Codex**: add `[mcp_servers.formpdf]` with `command = "/path/to/formpdf/formpdf"` and `args = ["mcp"]` to `~/.codex/config.toml`.
+- **Cursor**: add `{"mcpServers": {"formpdf": {"command": "/path/to/formpdf/formpdf", "args": ["mcp"]}}}` to `~/.cursor/mcp.json` or a project's `.cursor/mcp.json`.
+- **Grok**: add the same table as Codex to `~/.grok/config.toml`, or run `grok mcp add formpdf -- /path/to/formpdf/formpdf mcp`.
+
+Each of these starts formpdf's stdio bridge (`./formpdf mcp`), which sends formpdf's agent key; the http address alone (`http://127.0.0.1:8198/mcp`) answers 403 to a client that does not send the key. On Windows the program is `formpdf.bat`.
 - **Claude Desktop**: in `claude_desktop_config.json` add `{"mcpServers": {"formpdf": {"command": "/path/to/formpdf/formpdf", "args": ["mcp"]}}}`. The stdio bridge finds the engine through `~/Formpdf/engine.json` and starts it when it is not running.
 
 The Agents dialog (the Agents button in the title bar, Help > Agents and MCP, or Home) shows the same snippets with Copy buttons, the MCP address, the engine's port and data folder, and Copy a starter prompt.
@@ -152,7 +155,7 @@ Without a path, a changing action works on the PDF open in the window: the windo
 
 ### Consent
 
-Outside agents need formpdf's agent key, a file named `mcp-agent.key` in formpdf's data folder that only your user can read; `./formpdf agents install` sets Claude Code, Codex, Cursor and Antigravity up to use it. Agents can read the open PDF and files in the folders agents may use without asking: `~/Formpdf/Agent`, `~/Formpdf/Exports`, and any folder added to the `agentFolders` setting. When an agent tries to change a PDF or write a file, formpdf asks in its window, showing the tool and everything it was given: Deny, Once, or Always for that tool until formpdf restarts. Window commands, signing, protect, unlock and replacing an existing file are asked every time. A file outside the folders agents may use is asked about every time with Deny and Once only, and with no window open it is refused. An agent never replaces an existing file unless it asks to and you allow it; otherwise the new file is named `Name (2).pdf`. Deny refuses that tool, and formpdf does not ask about it again for two minutes. Unanswered questions expire after 90 seconds.
+Outside agents need formpdf's agent key, a file named `mcp-agent.key` in formpdf's data folder that only your user can read; `./formpdf agents install` sets Claude Code, Codex, Cursor, Antigravity and Grok up to use it. Agents can read the open PDF and files in the folders agents may use without asking: `~/Formpdf/Agent`, `~/Formpdf/Exports`, and any folder added to the `agentFolders` setting. When an agent tries to change a PDF or write a file, formpdf asks in its window, showing the tool and everything it was given: Deny, Once, or Always for that tool until formpdf restarts. Window commands, signing, protect, unlock and replacing an existing file are asked every time. A file outside the folders agents may use is asked about every time with Deny and Once only, and with no window open it is refused. An agent never replaces an existing file unless it asks to and you allow it; otherwise the new file is named `Name (2).pdf`. Deny refuses that tool, and formpdf does not ask about it again for two minutes. Unanswered questions expire after 90 seconds.
 
 The choice is called **Agent access**. You can set it in Preferences > Plugins > Outside Agents or in the Agents dialog, and it has three values:
 

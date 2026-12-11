@@ -83,7 +83,7 @@
 .fs-dlg-card { display: grid; gap: 10px; padding: 12px 14px; border: 1px solid var(--line-2); border-radius: var(--radius-lg); background: var(--surface-1); }
 .fs-dlg-card-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .fs-dlg-mcp-url { font-family: var(--font-mono); user-select: text; -webkit-user-select: text; }
-.fs-dlg-tabs button { font-size: var(--fs-12); white-space: nowrap; }
+.fs-dlg-tabs button { flex: 1 0 auto; font-size: var(--fs-12); white-space: nowrap; }
 .fs-dlg-prompt-btn { justify-self: start; }
 
 .fs-dlg-about { display: flex; align-items: center; gap: var(--space-3); color: var(--accent-color); }

@@ -96,6 +96,7 @@ export const vi: Record<string, string> = {
 "Add text and pictures that stay editable, or select what is on the page to move, resize, rotate, crop, arrange and align it.": "Thêm văn bản và hình ảnh vẫn chỉnh sửa được, hoặc chọn nội dung trên trang để di chuyển, đổi kích thước, xoay, cắt, sắp xếp và căn chỉnh.",
 "Add the pages to the end of the open PDF": "Thêm các trang vào cuối PDF đang mở",
 "Add this table, then restart Codex.": "Thêm bảng này, rồi khởi động lại Codex.",
+"Add this table, then restart Grok.": "Thêm bảng này, rồi khởi động lại Grok.",
 "Add to dictionary": "Thêm vào từ điển",
 "Add to the tags": "Thêm vào thẻ",
 "Add watermark": "Thêm hình mờ",

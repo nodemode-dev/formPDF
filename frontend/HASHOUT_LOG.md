@@ -1204,3 +1204,15 @@ The consent dialog's Always no longer calls `setAccess('allowed')`: it answers a
 
 The window test opens the engine with a claim code and the page with `#claim=`.
 
+## 155. The Agents dialog's setup lines start the stdio bridge, and Grok has its own · _v0.71.0, logged 2026-12-11 (ui/app-dialogs.ts SETUP; ui/i18n/*.ts one string; docs/MANUAL.md Setup)
+
+kind: fix · logged: v0.71.0 · 2026-12-11
+
+Since the MCP standard (backend entry 153) `/mcp` answers 403 unless the caller sends formpdf's agent key or a tab token. The Claude Code, Codex and Cursor lines in the Agents dialog, and the same three in the manual, still pointed the program at `http://127.0.0.1:8198/mcp` with no key, so anyone who followed them got a server that refused every call. Each now starts `/path/to/formpdf/formpdf mcp`, the stdio bridge that reads the key and starts the engine when needed, as the Claude Desktop line already did: `claude mcp add --scope user formpdf -- ... mcp` (what `agents install` runs), a Codex table with `command` and `args`, and a Cursor entry with the same two. The `(u)` parameter is left on the type because the dialog still passes the address to every line.
+
+A sixth tab, Grok, shows the table for `~/.grok/config.toml` (backend entry 155) with the note "Add this table, then restart Grok.", which every table has, made from that language's Codex sentence with the name changed (Hungarian Grokot, Turkish Grok'u, Korean Grok을). Parity stays at 104 missing per language.
+
+With six tabs the segmented row's equal shares (`flex: 1`, `min-width: 0`) were narrower than "Claude Desktop", which ran into the row's border at an interface size of 150%. `.fs-dlg-tabs button` is now `flex: 1 0 auto`: each tab is at least as wide as its words and the spare width is still shared; below 760 pixels the row already scrolls.
+
+Checked: `tsc --noEmit` clean, `setup/i18n.py parity` unchanged (104 missing per language). In Chrome under 4x CPU and network throttling against the engine from source, the Agents dialog at 1440 pixels and 150% and at 800 pixels and 100%: six tabs, every name whole, the Grok tab shows the table and its note.
+
