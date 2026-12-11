@@ -1216,3 +1216,20 @@ With six tabs the segmented row's equal shares (`flex: 1`, `min-width: 0`) were 
 
 Checked: `tsc --noEmit` clean, `setup/i18n.py parity` unchanged (104 missing per language). In Chrome under 4x CPU and network throttling against the engine from source, the Agents dialog at 1440 pixels and 150% and at 800 pixels and 100%: six tabs, every name whole, the Grok tab shows the table and its note.
 
+## 156. The workbench's top bar has a narrow layout, and below 860 pixels its menus fold into one button · _v0.71.0, logged 2026-12-11 (styles/pdf.css .fs-pdfwb-title container, .fs-pdfwb-doc, .fs-pdfwb-edited, the three @container fs-wbtitle blocks; styles/shell.css .fs-menu-fold, .fs-menu-btn:focus-visible; ui/menu.ts MenuBar foldBtn, foldMenu, openFold, isOpen, close; ui/icons.ts menuBars; pdf/workbench.ts the Save button)
+
+kind: fix · logged: v0.71.0 · 2026-12-11
+
+The report: below about 980 CSS pixels of window width, which an interface size of 125 to 150% reaches in a normal desktop window, the Edited chip overlapped the Undo button and the menu bar ran into the document's name. Measured at 1440 pixels and 150%: the menu bar ended at 693, the chip spanned 692 to 765 and Undo began at 752. The title bar is a four-column grid whose brand, menu bar and actions columns are `auto`, so only the document column shrinks; at 0 wide its chip still painted over both neighbours. The brand (80), menus (358) and actions (452) need 926 pixels before the document gets any.
+
+The title bar is now a size container (`container: fs-wbtitle / inline-size`). A container query, not a media query, because in a browser the interface size is CSS `zoom` on the root, which media queries do not see; a container query does, and the desktop app's page zoom changes both. Tiers by the bar's own content width (its padding, and the caption buttons' padding on Windows and Linux, already taken off):
+
+- 1100 or less: the brand's name and the View only label go; their icons stay (about 126 pixels back).
+- 860 or less: the seven menu buttons go and one button with three bars, "Main menu" (a string every table has), opens a menu whose rows are File, Edit, View, Tools, Extensions, Window and Help, each opening its own items beside it. It is the same `PopupMenu` with `SubMenu` rows the menus already use, so labels, shortcuts, checks and disabled states are the commands' own. Escape, a click outside, a window resize or blur close it, and `MenuBar.isOpen` counts it, so the workbench's Escape handling needed no change. A keyboard press (a click with `detail` 0) opens it too.
+- 600 or less: the document's name and the Save label go; the Edited chip stays. Save keeps "Save" as its title and accessible name, which it did not have before.
+
+At every width `.fs-pdfwb-doc` clips what does not fit and the chip does not shrink, so the chip can disappear at an extreme width but never lies over a button again. Nothing is built or rebuilt by width: the fold button is made once with the bar and CSS alone shows one or the other, so a resize repaints and moves nothing else.
+
+Checked in Chrome against the engine from source with the loan demo open (Edited showing), under 4x CPU and network throttling: at 1440 pixels and 150% the menus end at 602, the chip spans 756 to 828 and Undo starts at 846; at 1280 and 125%, 980, 860, 800 and 600 at 100% nothing overlaps. At 860 the folded menu lists the seven menus, File opens beside it, Escape closes both, and opening it shifted nothing (layout shift 0 after the page had settled). At 1440 and 100% the bar is as it was. Not run in the desktop app.
+
+

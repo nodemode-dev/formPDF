@@ -171,6 +171,8 @@ const itemsOf = (def: MenuDef): MenuItem[] => (typeof def.items === 'function' ?
 export class MenuBar {
   private readonly menus: Array<{ btn: HTMLButtonElement; menu: PopupMenu; def: MenuDef }> = [];
   private openIndex = -1;
+  private readonly foldBtn: HTMLButtonElement;
+  private readonly foldMenu: PopupMenu;
 
   constructor(host: HTMLElement, commands: Commands, defs: MenuDef[]) {
     defs.forEach((def, i) => {
@@ -185,17 +187,32 @@ export class MenuBar {
       btn.addEventListener('pointerenter', () => { if (this.openIndex >= 0 && this.openIndex !== i) this.open(i); });
       this.menus.push({ btn, menu, def });
     });
+    this.foldBtn = el<HTMLButtonElement>(`<button class="fs-menu-btn fs-menu-fold" type="button" aria-haspopup="menu" title="Main menu" aria-label="Main menu">${icon('menuBars', 16)}</button>`);
+    host.appendChild(this.foldBtn);
+    this.foldMenu = new PopupMenu(commands);
+    this.foldMenu.onClose = () => setClass(this.foldBtn, 'is-open', false);
+    this.foldBtn.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; e.preventDefault(); if (this.foldMenu.isOpen) this.close(); else this.openFold(); });
+    this.foldBtn.addEventListener('click', (e) => { if (e.detail === 0 && !this.foldMenu.isOpen) this.openFold(); });
     document.addEventListener('pointerdown', (e) => {
+      const t = e.target as Node;
+      if (this.foldMenu.isOpen && !this.foldMenu.contains(t) && !this.foldBtn.contains(t)) this.close();
       if (this.openIndex < 0) return;
       const m = this.menus[this.openIndex];
-      const t = e.target as Node;
       if (!m.menu.contains(t) && !m.btn.contains(t)) this.close();
     }, true);
     window.addEventListener('blur', () => this.close());
     window.addEventListener('resize', () => this.close());
   }
 
-  get isOpen(): boolean { return this.openIndex >= 0; }
+  get isOpen(): boolean { return this.openIndex >= 0 || this.foldMenu.isOpen; }
+
+  private openFold(): void {
+    this.close();
+    this.foldMenu.setItems(this.menus.map((m) => ({ label: m.def.label, items: itemsOf(m.def) })));
+    const b = this.foldBtn.getBoundingClientRect();
+    setClass(this.foldBtn, 'is-open', true);
+    this.foldMenu.openUnder(b.left, b.bottom + 4);
+  }
 
   open(i: number): void {
     this.close();
@@ -208,6 +225,7 @@ export class MenuBar {
   }
 
   close(): void {
+    this.foldMenu.close();
     if (this.openIndex < 0) return;
     const m = this.menus[this.openIndex];
     this.openIndex = -1;
