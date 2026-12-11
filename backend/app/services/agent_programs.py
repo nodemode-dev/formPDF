@@ -12,16 +12,15 @@ from app.services.claude_code import AgentError
 
 TOKEN_ENV = "FORMPDF_INAPP_TOKEN"
 HEADER = "x-formpdf-inapp"
-_cursor = agent_lookup.PROGRAMS["cursor"]
-agent_lookup.register("cursor", _cursor["title"], _cursor["names"], **{k: v for k, v in _cursor.items() if k not in ("title", "names")},
-                      install_windows="irm 'https://cursor.com/install?win32=true' | iex")
 CLAUDE_INSTALL = agent_lookup.install("claude")
 CLAUDE_KEYS = ("ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN")
 PROGRAMS = {
     "codex": {"bin": "codex", "title": "Codex", "client": "Codex in formpdf", "install": agent_lookup.install("codex"), "keys": ("OPENAI_API_KEY",)},
     "cursor": {"bin": "cursor-agent", "title": "Cursor", "client": "Cursor in formpdf", "install": agent_lookup.install("cursor"), "keys": ("CURSOR_API_KEY",)},
     "antigravity": {"bin": "agy", "title": "Antigravity", "client": "Antigravity in formpdf", "install": agent_lookup.install("antigravity"), "keys": ()},
+    "grok": {"bin": "grok", "title": "Grok", "client": "Grok in formpdf", "install": agent_lookup.install("grok"), "keys": ("XAI_API_KEY",)},
 }
+TAB_FILES = {"antigravity": Path(".agents") / "mcp_config.json", "grok": Path(".mcp.json")}
 _cache: dict = {"at": 0.0, "value": None}
 
 
@@ -53,8 +52,10 @@ def status(fresh: bool = False) -> dict:
     return out
 
 
-def codex_args() -> list[str]:
+def codex_args(bare: bool = False) -> list[str]:
     url = config.engine_url() + "/mcp"
+    if bare:
+        return ["-c", f"mcp_servers.formpdf_tab.url={url}", "-c", f"mcp_servers.formpdf_tab.env_http_headers.{HEADER}={TOKEN_ENV}"]
     return ["-c", f"mcp_servers.formpdf_tab.url={json.dumps(url)}", "-c", f"mcp_servers.formpdf_tab.env_http_headers={{{json.dumps(HEADER)}={json.dumps(TOKEN_ENV)}}}"]
 
 
@@ -79,8 +80,8 @@ def cursor_file(folder: Path) -> str:
     return "file"
 
 
-def antigravity_file(folder: Path) -> Path:
-    return folder / ".agents" / "mcp_config.json"
+def tab_file(folder: Path, kind: str = "antigravity") -> Path:
+    return folder / TAB_FILES[kind]
 
 
 def _servers(path: Path) -> dict:
@@ -98,19 +99,20 @@ def _replace(path: Path, data: dict) -> None:
     os.replace(part, path)
 
 
-def antigravity_entry(folder: Path, token: str) -> str:
-    path = antigravity_file(folder)
+def tab_entry(folder: Path, token: str, kind: str = "antigravity") -> str:
+    path = tab_file(folder, kind)
+    url = config.engine_url() + "/mcp"
     try:
         data = _servers(path)
-        data.setdefault("mcpServers", {})["formpdf_tab"] = {"serverUrl": config.engine_url() + "/mcp", "headers": {HEADER: token}}
+        data.setdefault("mcpServers", {})["formpdf_tab"] = ({"serverUrl": url} if kind == "antigravity" else {"type": "http", "url": url}) | {"headers": {HEADER: token}}
         _replace(path, data)
     except (OSError, ValueError, TypeError):
         return "not written"
     return "file"
 
 
-def antigravity_entry_gone(folder: Path, token: str) -> None:
-    path = antigravity_file(folder)
+def tab_entry_gone(folder: Path, token: str, kind: str = "antigravity") -> None:
+    path = tab_file(folder, kind)
     try:
         data = _servers(path)
         entry = data.get("mcpServers", {}).get("formpdf_tab")
@@ -122,18 +124,18 @@ def antigravity_entry_gone(folder: Path, token: str) -> None:
         return
 
 
-def antigravity_folder() -> Path:
-    folder = config.data_dir() / "agent-tabs" / "antigravity" / uuid.uuid4().hex[:12]
+def tab_folder(kind: str = "antigravity") -> Path:
+    folder = config.data_dir() / "agent-tabs" / kind / uuid.uuid4().hex[:12]
     try:
         folder.mkdir(parents=True, mode=0o700)
     except OSError as e:
-        raise AgentError(f"Antigravity cannot start in {folder}: {e.strerror or e}", 400) from None
+        raise AgentError(f"{PROGRAMS[kind]['title']} cannot start in {folder}: {e.strerror or e}", 400) from None
     return folder
 
 
-def antigravity_folder_gone(folder: Path, token: str) -> None:
-    antigravity_entry_gone(folder, token)
-    path = antigravity_file(folder)
+def tab_folder_gone(folder: Path, token: str, kind: str = "antigravity") -> None:
+    tab_entry_gone(folder, token, kind)
+    path = tab_file(folder, kind)
     try:
         if path.exists() and _servers(path) == {"mcpServers": {}}:
             path.unlink()
@@ -146,9 +148,9 @@ def antigravity_folder_gone(folder: Path, token: str) -> None:
             return
 
 
-def sweep_antigravity_folders() -> list[str]:
-    root = config.data_dir() / "agent-tabs" / "antigravity"
-    owned = {os.path.normcase(os.path.abspath(s.cwd)) for s in list(terminal.SESSIONS.values()) if s.kind == "antigravity"}
+def sweep_tab_folders(kind: str = "antigravity") -> list[str]:
+    root = config.data_dir() / "agent-tabs" / kind
+    owned = {os.path.normcase(os.path.abspath(s.cwd)) for s in list(terminal.SESSIONS.values()) if s.kind == kind}
     try:
         found = sorted(root.iterdir()) if root.is_dir() and not root.is_symlink() else []
     except OSError:
@@ -159,7 +161,7 @@ def sweep_antigravity_folders() -> list[str]:
             continue
         if os.path.normcase(os.path.abspath(folder)) in owned:
             continue
-        path = antigravity_file(folder)
+        path = tab_file(folder, kind)
         try:
             if path.parent.is_symlink() or path.is_symlink():
                 continue
@@ -195,19 +197,26 @@ def open_tab(kind: str, cols: int | None = None, rows: int | None = None, fresh:
     if found.state != "runs":
         raise AgentError(agent_lookup.sentence(found, p["install"], claude_code.otherwise(kind)), 404)
     path = found.path
-    folder = antigravity_folder() if kind == "antigravity" else claude_code.workdir()
+    own = kind in TAB_FILES
+    folder = tab_folder(kind) if own else claude_code.workdir()
     token = claude_code.issue_env(p["client"])
     try:
-        how, extra = ("arguments", codex_args()) if kind == "codex" else (cursor_file(folder), []) if kind == "cursor" else (antigravity_entry(folder, token), [])
-        session = terminal.open_session(str(folder), cols or 100, rows or 30, p["title"], claude_code.wrap([path] + extra), claude_code.child_env(path, {TOKEN_ENV: token}), kind)
+        how, extra = ("arguments", codex_args()) if kind == "codex" else (cursor_file(folder), []) if kind == "cursor" else (tab_entry(folder, token, kind), [])
+        try:
+            cmd = claude_code.wrap([path] + extra)
+        except agent_lookup.CommandLineRefused:
+            if kind != "codex" or not agent_lookup.windows():
+                raise
+            cmd = claude_code.wrap([path] + codex_args(bare=True))
+        session = terminal.open_session(str(folder), cols or 100, rows or 30, p["title"], cmd, claude_code.child_env(path, {TOKEN_ENV: token}), kind)
     except BaseException:
         claude_code.revoke(token)
-        if kind == "antigravity":
-            antigravity_folder_gone(folder, token)
+        if own:
+            tab_folder_gone(folder, token, kind)
         raise
     session.on_close.append(lambda: claude_code.revoke(token))
-    if kind == "antigravity":
-        session.on_close.append(lambda: antigravity_folder_gone(folder, token))
+    if own:
+        session.on_close.append(lambda: tab_folder_gone(folder, token, kind))
     return session.describe() | {"mcp": how}
 
 
@@ -215,12 +224,10 @@ TITLES = {"claude": "Claude Code", **{kind: p["title"] for kind, p in PROGRAMS.i
 
 
 def install_argv(kind: str) -> list[str]:
-    line = agent_lookup.install(kind)
-    if not line:
+    words = agent_lookup.install_argv(kind)
+    if not words:
         raise AgentError(f"formpdf has no install command for {TITLES.get(kind, kind)} on this computer", 404)
-    if agent_lookup.windows():
-        return ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", line]
-    return [terminal.login_shell()[0], "-l", "-c", line]
+    return words
 
 
 def _forget_when_done(session: terminal.Session) -> None:

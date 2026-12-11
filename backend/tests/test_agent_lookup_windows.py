@@ -1,4 +1,4 @@
-"""The shared finder's Windows starter (agent_lookup 1.1.0), run on any system: every test passes platform "win32" and a
+"""The shared finder's Windows starter (agent_lookup 1.2.0), run on any system: every test passes platform "win32" and a
 made-up environment, and the shims are plain files in a temporary folder, so nothing is started."""
 
 import pytest
@@ -106,8 +106,12 @@ def test_a_quoted_program_path_may_not_be_followed_by_a_quoted_word_or_hold_an_a
     spaced = "C:\\Users\\A B\\npm\\tool.cmd"
     assert agent_lookup.start_argv([spaced, "--version"], CMD, "win32") == ["C:\\Windows\\cmd.exe", "/c", spaced, "--version"]
     for words in ([spaced, "two words"], [spaced, ""], [spaced, "tab\there"], ["C:\\Users\\a@b c\\tool.cmd"]):
-        with pytest.raises(agent_lookup.CommandLineRefused):
-            agent_lookup.start_argv(words, CMD, "win32")
+        short = agent_lookup.short_name(words[0])
+        if short == words[0] or "\t" in "".join(words):
+            with pytest.raises(agent_lookup.CommandLineRefused):
+                agent_lookup.start_argv(words, CMD, "win32")
+        else:
+            assert agent_lookup.start_argv(words, CMD, "win32") == ["C:\\Windows\\cmd.exe", "/c", short, *words[1:]]
     assert agent_lookup.start_argv(["C:\\npm\\tool.cmd", "two words", ""], CMD, "win32")[-2:] == ["two words", ""]
 
 

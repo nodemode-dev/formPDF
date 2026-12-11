@@ -48,10 +48,11 @@ async def lifespan(_: FastAPI):
     _write_discovery()
     from app.services import agent_programs
 
-    try:
-        agent_programs.sweep_antigravity_folders()
-    except OSError:
-        pass
+    for kind in agent_programs.TAB_FILES:
+        try:
+            agent_programs.sweep_tab_folders(kind)
+        except OSError:
+            pass
     loop = asyncio.get_running_loop()
     events.bind(loop)
     terminal.bind(loop)

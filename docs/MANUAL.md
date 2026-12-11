@@ -20,7 +20,7 @@ On Windows use `formpdf.bat install` and `formpdf.bat`. The one-click installers
 | `./formpdf install-desktop`, `./formpdf desktop dev`, `./formpdf desktop build` | the Tauri desktop app (checks Rust and PyInstaller, runs it, bundles it) |
 | `./formpdf freeze` | freeze the engine into the desktop sidecar |
 | `./formpdf mcp` | the MCP server over stdio, for Claude Desktop and other stdio clients |
-| `./formpdf agents install`, `./formpdf agents sync` | set up Claude Code, Codex, Cursor and Antigravity; refresh the skills and `agents/manifest.json`; `agents sync --check` changes nothing and fails when they are out of date |
+| `./formpdf agents install`, `./formpdf agents sync` | set up Claude Code, Codex, Cursor, Antigravity and Grok; refresh the skills and `agents/manifest.json`; `agents sync --check` changes nothing and fails when they are out of date |
 | `./formpdf run ...` | a PDF job without the window (see The headless CLI) |
 | `./formpdf clean [--all]` | remove build output (`--all` also the venv and node_modules) |
 
@@ -35,7 +35,7 @@ Home opens when no PDF is open, and from the formpdf mark in the workbench title
 - **Batch** runs one action on many PDFs: add PDFs (or paths), choose the action (page numbers, header and footer with Bates numbers, watermark, crop, redact, protect, metadata, compress, remove hidden information, link web and email addresses, split, Word, PowerPoint, HTML, RTF, Excel), set its options and choose **Run on all files**. With Add Bates numbers on, numbering continues from one file to the next in list order, each row shows its range and `Bates numbers.csv` records them. Your PDFs are not changed; each result goes into a new folder `Exports/Batch [date time] [action]`, the list shows each file's result, and **Download all** gives them as a zip.
 - **Reviews** lists every recent PDF that has comments: its comment and reply counts, who commented (hover for each person's counts and last date), how many threads are still open, how many are resolved (Accepted, Rejected, Completed or Cancelled) and the last activity, newest first. Click a row to open that PDF on the Comment tab. Refresh reads them again.
 - **Picking up again:** when formpdf closed while a PDF was open, the line under the greeting offers it back. After a crash or a reload with unsaved changes it reads "formpdf closed with unsaved changes in [name]. Reopen them": the changes you had applied come back with the Edited badge on, so you can still save them. Comments, field values and page moves you had not applied yet are not recovered. Discard or Dismiss clears the offer; the working copies stay in the data folder.
-- **Create PDF from pictures** and **Merge PDFs** in the side bar do the same as the buttons. **Claude Code, Codex, Cursor, Antigravity** opens the Agents dialog; **Local only** is a reminder that PDFs stay on this computer; **Help** and **Preferences** open those dialogs.
+- **Create PDF from pictures** and **Merge PDFs** in the side bar do the same as the buttons. **Claude Code, Codex, Cursor, Antigravity, Grok** opens the Agents dialog; **Local only** is a reminder that PDFs stay on this computer; **Help** and **Preferences** open those dialogs.
 
 ## The workbench
 
@@ -120,13 +120,13 @@ Extensions live under FormPortal's folder, in `extensions/formpdf/` (`enabled.js
 
 ## Agents
 
-Claude Code, Codex, Cursor, Antigravity and Claude Desktop can work on PDFs through formpdf's MCP server. They see the PDF you have open, and their changes land in the window live.
+Claude Code, Codex, Cursor, Antigravity, Grok and Claude Desktop can work on PDFs through formpdf's MCP server. They see the PDF you have open, and their changes land in the window live.
 
 ### Setup
 
 Start formpdf first (`./formpdf`). Then pick one:
 
-- **All at once**: `./formpdf agents install` writes `.mcp.json` (Claude Code), `.codex/config.toml` (Codex) and `.cursor/mcp.json` (Cursor) in the formpdf folder and in the folder you ran it from, adds formpdf to Antigravity (Google's `agy` program) in `~/.gemini/config/mcp_config.json`, and installs the formpdf skills into `~/.claude/skills` and `~/.agents/skills`. `--dry-run` shows what it would do.
+- **All at once**: `./formpdf agents install` writes `.mcp.json` (Claude Code, and Grok, which reads the same file), `.codex/config.toml` (Codex) and `.cursor/mcp.json` (Cursor) in the formpdf folder and in the folder you ran it from, adds formpdf to Antigravity (Google's `agy` program) in `~/.gemini/config/mcp_config.json`, and installs the formpdf skills into `~/.claude/skills` and `~/.agents/skills`. `--dry-run` shows what it would do.
 - **Claude Code**: `claude mcp add --transport http formpdf http://127.0.0.1:8198/mcp`.
 - **Codex**: add `[mcp_servers.formpdf]` with `url = "http://127.0.0.1:8198/mcp"` to `~/.codex/config.toml`.
 - **Cursor**: add `{"mcpServers": {"formpdf": {"url": "http://127.0.0.1:8198/mcp"}}}` to `~/.cursor/mcp.json` or a project's `.cursor/mcp.json`.

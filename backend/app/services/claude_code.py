@@ -15,8 +15,8 @@ LABELS: dict[str, str] = {}
 FILES: dict[str, list[Path]] = {}
 BESIDE = ".formpdf-tab"
 PASTE = ("\x1b[200~", "\x1b[201~")
-OVERRIDES = {"claude": ("FORMPDF_CLAUDE_BIN",), "codex": ("FORMPDF_CODEX_BIN",), "cursor": ("FORMPDF_CURSOR_BIN",), "antigravity": ("FORMPDF_ANTIGRAVITY_BIN",)}
-SETTINGS = {"claude": "claudeBin", "codex": "codexBin", "cursor": "cursorBin", "antigravity": "antigravityBin"}
+OVERRIDES = {"claude": ("FORMPDF_CLAUDE_BIN",), "codex": ("FORMPDF_CODEX_BIN",), "cursor": ("FORMPDF_CURSOR_BIN",), "antigravity": ("FORMPDF_ANTIGRAVITY_BIN",), "grok": ("FORMPDF_GROK_BIN",)}
+SETTINGS = {"claude": "claudeBin", "codex": "codexBin", "cursor": "cursorBin", "antigravity": "antigravityBin", "grok": "grokBin"}
 OTHERWISE = "give its path in Preferences, Agents"
 NOTE = ("You are Claude Code running in the agent dock inside formpdf, the PDF editor open on this computer. "
         "Work on PDFs with the formpdf MCP server's tools: start with get_context, open_pdf to show a file, the pdf tool for the job, "
@@ -138,19 +138,7 @@ def spaced(word: str) -> bool:
 
 
 def plain(path: str) -> str:
-    if os.name != "nt" or not spaced(path):
-        return path
-    import ctypes
-    from ctypes import wintypes
-
-    short = ctypes.windll.kernel32.GetShortPathNameW
-    short.argtypes = [wintypes.LPCWSTR, wintypes.LPWSTR, wintypes.DWORD]
-    short.restype = wintypes.DWORD
-    size = short(path, None, 0)
-    if not size:
-        return path
-    buf = ctypes.create_unicode_buffer(size)
-    return buf.value if short(path, buf, size) and not spaced(buf.value) else path
+    return agent_lookup.short_name(path) if spaced(path) else path
 
 
 def beside(folder: Path, token: str, *paths: str) -> list[str]:

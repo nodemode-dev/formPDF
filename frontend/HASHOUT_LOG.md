@@ -1088,3 +1088,106 @@ Commands `docusign-send` (File, enabled with a PDF open) and `docusign-envelopes
 26 new strings in every table; parity stays at 104 missing per language. Statuses and field kinds go through `t()` before they are joined with a date or a page.
 
 Checked in Chrome under 4x CPU and network throttling against the engine with a stand-in DocuSign and the loan demo: sign-in (layout shift 0), two signers, the five places with their signers, Send for signature and its toast, the envelope's tabs where the fields are; then Place them in DocuSign opening the sender page in a new tab; then DocuSign envelopes listing both as Completed and Open signed copy asking to save the unsaved demo first, as opening any PDF does. Layout shift 0 overall after the reserved box and the button width. Not checked: Windows, macOS, DocuSign itself.
+
+## 145. The shared dock is 2.3.1: Grok, Install buttons and Claude Code first in the module itself · _v0.70.0, logged 2026-12-11 (dock/ from the family's 2.3.1; dock-adapter.ts terminal.open; backend/tests/test_agent_manifest.py)
+
+kind: feat · logged: v0.70.0 · 2026-12-11
+
+Every file of `frontend/src/dock/` is the family's 2.3.1, `MANIFEST.json` and `CONTRACT.md` included. 2.3.0 adds Grok to the module's program list, Install buttons for a program that is missing (shown only when the adapter gives `install`) and Claude Code as the first tab when the dock opens with none; 2.3.1 gives the Install buttons the adapter's `classes.button` too. The manifest test expects 2.3.1.
+
+Claude Code first is now the module's own: when the dock opens with no tab it opens Claude Code if it is installed, and a shell otherwise. The adapter's answer to the shell seed from entry 142 (open Claude Code in place of the shell while `claudeFirst()` holds) would now turn a New terminal pressed in those 8 seconds into a second Claude Code tab, so the seed only asks `missing('claude')`, which offers the install when Claude Code is not there, and the shell opens as asked. A listed tab still clears the flag.
+
+Removed from `terminal.open` (dock-adapter.ts):
+
+```ts
+        if (kind === 'shell' && o.claudeFirst()) {
+          try {
+            return record(await call('POST', '/api/claude/open', { cols: size.cols, rows: size.rows }));
+          } catch {
+            o.missing('claude');
+          }
+        }
+```
+
+## 146. Grok is the fifth agent program in the dock, Preferences and every sentence that named four · _v0.70.0, logged 2026-12-11 (dock-adapter.ts OwnKind, PROGRAMS, record, tabs, terminal.open, agentStatus; ui/app-dialogs.ts the Grok program field, Provider, the install note, Welcome; ui/home.ts the Agents row; tools/assistant.ts; tools/access.ts; automation/command-meta.ts pdf-agents, home-agents; ui/i18n/*.ts eight strings)
+
+kind: feat · logged: v0.70.0 · 2026-12-11
+
+The adapter's own kinds are `antigravity` and `grok` (`OwnKind`); `tabs().builtin` lists `grok`, `agentStatus()` reports it from `/api/agents/status`, and `terminal.open('grok')` goes to `/api/agents/open` like the other programs. The module draws the Grok button and its More agents row itself (dock 2.3.0). Preferences, Agents has a Grok program field (`grokBin`, sealed like the others).
+
+Six English sentences that named Claude Code, Codex, Cursor and Antigravity now name Grok after them. They are keys of the language tables, so each changed in place in all 23 full tables (es-MX and fr-CA hold none of them): German by hand, the rest by a script that put Grok after Antigravity with the list's own separator and conjunction, and by hand-written replacements where the names take case endings or particles (Hungarian `a Groknak`, `Grokban`, `a Grokot`; Finnish `Grokille`, `Grokissa`, `Grokin`; Turkish `Grok'a`, `Grok'ta`, `Grok'u`; Korean `Grok을`). Every line was read back. "Grok program" is new in every table, and "Grok" (the dock's own word for the tab, which the parity check reads from the module) is in every table as the name it is, so the parity count stays where it was (104 missing, the same as 0.69.0).
+
+## 147. The dock's own Install buttons run the install route, and Grok can be installed from the menus · _v0.70.0, logged 2026-12-11 (dock-adapter.ts install, terminal.open; app.ts AGENT_NAMES, INSTALL_LABELS, installAgent; automation/catalogue.ts WINDOW_ONLY; pdf/workbench.ts the Window menu; ui/i18n/*.ts Install Grok)
+
+kind: feat · logged: v0.70.0 · 2026-12-11
+
+Dock 2.3.x draws an Install button for a missing program in its More agents row and in Claude Code's not-installed note when the adapter gives `install(kind, { cols, rows })`. The adapter's `install` posts `{kind, cols, rows}` to `/api/agents/install` (backend entries 141 and 150) and returns the tab's record; the module shows the tab, says it is installing, asks `agentStatus()` again when the tab ends and opens the program when it is there. One click runs it; the command is the first thing the tab shows.
+
+Entry 142 reached the same route through `terminal.open` with the kind `install:<program>`, which the module did not know about. That path is gone: the palette's and Window menu's Install commands still ask first and show the line, then call the module's own `dock.install(kind)`, so a menu install and a button install are one thing (one at a time, the same reopen at the end). `agent-install-grok` is new, window only like the others, in the palette and the Window menu, and "Install Grok" is in every language table (Turkish `Grok'u yükle`, the rest from each table's own "Install Antigravity").
+
+Removed from `terminal.open` (dock-adapter.ts) and `installAgent` (app.ts):
+
+```ts
+        if (kind.startsWith('install:')) return record(await call('POST', '/api/agents/install', { kind: kind.slice(8), cols: size.cols, rows: size.rows }));
+    await dock.program(`install:${kind}`);
+```
+
+## 148. The applications menu notice and its setting · _v0.70.0, logged 2026-12-11 (ui/desktop-entry.ts new; ui/toast.ts toast; app.ts startApp; ui/app-dialogs.ts the Applications menu group, show; styles/app-dialogs.css .fs-prefs-group[hidden]; ui/i18n/*.ts three strings)
+
+kind: feat · logged: v0.70.0 · 2026-12-11
+
+The shell's `desktop_entry_status` (backend entry 152) is asked once at start, only inside the desktop app on Linux; elsewhere nothing is asked. When this start added the entry, one toast says "FormPDF was added to your applications menu. You can remove it now or turn this off at any time in Preferences." with a Remove button, held 15 seconds. The family's text says Settings; formpdf's settings are Preferences, so the notice names them. The toast is the app's own: `toast` takes an optional action, drawn with the `.fs-dlg-toast` styles that were already in app-dialogs.css, and the button runs it and lets the toast go.
+
+Preferences, General has an Applications menu group with "Add to the applications menu (AppImage)". It is hidden unless this is an AppImage, which is known from the status asked at start, so the group is shown or hidden before the dialog opens and nothing moves. Unticking removes the entry and its icons; ticking writes them again. `.fs-prefs-group[hidden]` makes the group's `display: flex` give way to `hidden`. The three strings are in every language table, each naming Preferences by its own table's word.
+
+## 149. The family's 26 themes, FORM-DARK and the FormPDF accent for new users, and readable text on the accent · _v0.70.0, logged 2026-12-11 (ui/themes.ts THEMES, DEFAULT_THEME, DEFAULT_ACCENT, SAVED_THEME, SAVED_ACCENT, RETIRED, accentInk, readChoice, applyTheme, themeSwatchesHtml; index.html the first-paint script; ui/app-dialogs.ts ACCENTS; styles/tokens.css --accent-contrast, :root[data-oled="black"]; styles/app-dialogs.css; styles/panels.css; styles/tools.css; ui/i18n/*.ts four theme names)
+
+kind: feat · logged: v0.70.0 · 2026-12-11
+
+The Form family offers 26 themes in every app. FormPDF's 13 own themes stay (90s, Duck, Pro Dark, Pro Medium Gray, Pro Light Gray, Pro Light, Classic, Solarized Dark, Adwaita Light, Adwaita Dark, Breeze Dark, Soft Light, Soft Dark), and 13 come from the family set: FORM-DARK (new, FormPortal's AMOLED greys), Studio Dark, NodeMode Dark, Light, GitHub Dark, Midnight Blue, Forest, Sand, AMOLED Black, and the new Paper, Mist, Sage and Blossom; 13 of the 26 are light. The family's dark themes after those, Ember, Violet Haze, Slate, Mono Ink, Deep Ocean, Rose Noir, Terminal Green and High Contrast, leave the picker (`RETIRED`) but stay in `THEMES` and the first-paint profiles, so anyone who saved one keeps it, and the picker shows that one too for them. Graphite, Dusk, Fjord, Aurora and Cocoa are not added.
+
+New users (nothing saved) get FORM-DARK and FormPDF's hue `#ff5d7a`, first among the accent swatches. Saved choices read exactly as before: no storage version changed, and a saved record that lacks a theme or an accent falls back to what that meant when it was saved, Studio Dark and `#f97316` (`SAVED_THEME`, `SAVED_ACCENT`), as does an appearance-2 record with the old lavender. The first-paint script in index.html decides the same way, so nothing flashes.
+
+Text drawn on the accent uses `--accent-contrast`, black or white by contrast from `accentInk()`, set by `applyTheme` and by the first-paint script. formpdf already uses `--accent-ink` for accent-tinted text, so the family's name was not free. It is used by the active Preferences rail tab, the "Add as tab" chip and the accessibility tag-order numbers, the elements filled with the accent; primary buttons are the light call-to-action colour, not the accent. The order numbers named `--text-on`, which no stylesheet defines, so their text fell back to the inherited colour; they read the contrast colour now.
+
+AMOLED Black takes the family's values and sets `data-oled="black"` (FORM-DARK sets `data-oled` with no value and keeps its greys). Under it fields, the raised surface, group heads, the inner panel surface and the Preferences groups are `#000000` as well, so every background and panel is true black; controls keep their hover greys.
+
+Checked in headless Chromium at 1440 by 900 against the engine: a new profile opens FORM-DARK with `#ff5d7a` and black text on the accent, 26 swatches; a saved Deep Ocean with `#2a4bd7` stays, white text on it, 27 swatches for that person; a saved Studio Dark with orange stays; an appearance-2 Light with the old lavender shows Light with orange; AMOLED Black leaves no non-black panel of any size in Home or Preferences but the rail buttons.
+
+## 150. The interface size, applied before the window paints · _v0.70.0, logged 2026-12-11 (ui/ui-scale.ts new; main.ts; index.html the first-paint script; src-tauri/src/ui_scale.rs new; src-tauri/src/main.rs on_page_load, invoke_handler; src-tauri/build.rs; src-tauri/capabilities/default.json)
+
+kind: feat · logged: v0.70.0 · 2026-12-11
+
+`ui/ui-scale.ts` and `src-tauri/src/ui_scale.rs` are the family's files, unchanged. In the desktop app the size is the web view's own page zoom: text stays sharp, each monitor's system scaling still applies on top, and `ui-scale.json` in the app's config folder holds the value. The builder's `on_page_load` applies it to every web view as its page loads, so the window never paints at the wrong size; the splash, a fixed 360 by 200 window, is left at its own size. `ui_scale_get` and `ui_scale_set` are in the build manifest and the capability, with `core:webview:allow-set-webview-zoom`.
+
+In a browser tab the size is CSS `zoom` on the root, kept in `formai.uiScale`. `main.ts` calls `bootScale()` before anything else, and the first-paint script in index.html sets the same zoom before the stylesheets load, so the page does not paint at 100% first; inside the desktop app it leaves zoom alone (the shell has done it). FormPDF had no interface scale before, so there is nothing to carry over.
+
+Checked: `cargo check --locked` with no warnings, `tsc --noEmit`.
+
+## 151. Interface size in Preferences, the View menu and the palette · _v0.70.0, logged 2026-12-11 (ui/app-dialogs.ts the Interface size group, syncScale, show; app.ts scaleCmds, homeCmds, startApp; pdf/workbench.ts the View menu; automation/catalogue.ts WINDOW_ONLY; styles/app-dialogs.css .fs-dlg-scale; ui/i18n/*.ts six strings)
+
+kind: feat · logged: v0.70.0 · 2026-12-11
+
+Preferences, Interface has an Interface size group: the presets 75, 90, 100, 110, 125 and 150% as a segmented row (the same control as Units) and a Custom size field in percent, 50 to 200, which snaps to the clamped value on change. Both follow the `formai:ui-scale` event, so a change from the menu shows in an open dialog, and opening Preferences asks the shell for its value first (`syncScale`), because in the desktop app the engine's port, and so the page's storage, changes from start to start.
+
+Ctrl or Cmd `+`, `-` and `0` already zoom the PDF (Zoom in, Zoom out and Fit width, and the reading view's text size), so the interface commands take no keys and no `scaleChord`: View has Interface Zoom In, Interface Zoom Out and Interface Actual Size after the PDF zoom items, and the palette has them on Home and in the workbench. They are window only, like the dock's commands: the size is the person's choice, not PDF work for an agent. Six strings are new in every table.
+
+Checked in headless Chromium at 1440 by 900 with the size at 75, 100 and 150%: Home, Preferences and the workbench with the loan demo and the dock open have no horizontal scroll, and the root zoom is set before the first paint. At 150% the window is 960 CSS pixels wide, and two things crowd that are the same at 100% in a 960-pixel window: the tab strip ran under the All tools button (fixed in the small-fixes commit) and the Edited chip meets the undo button (in the sprint's bug log).
+
+## 152. Home's side panel header reads FormPDF by nodemode.ai, and its Agents row shows all five names · _v0.70.0, logged 2026-12-11 (ui/home.ts the brand and the Agents row; styles/shell.css .fs-home-brand-text, .fs-home-nav-item.is-wrap)
+
+kind: fix · logged: v0.70.0 · 2026-12-11
+
+Home already had FormDeck's side panel header, the mark, "formpdf" and "by nodemode.ai" on one line, which in the 220-pixel panel broke into "by" and "nodemode.ai" on two. It now follows FormDeck's own: the mark, the product name FormPDF, and "by nodemode.ai" under it, neither wrapping, marked `translate="no"` so the page translator leaves the names alone. The Agents row (`is-wrap`) wraps instead of cutting the names off: "Claude Code, Codex, Cursor, Antigravity, Grok" takes two lines at 100% and 150% and one at 75%. About already shows the version from `version.ts`, in the About dialog and Preferences.
+
+Checked in headless Chromium at 75, 100 and 150%: the header on two lines, the Agents row whole with no overflow.
+
+## 153. The tab strip no longer runs under the All tools button · _v0.70.0, logged 2026-12-11 (styles/pdf.css .fs-pdfwb-tools > .fs-ws-btn)
+
+kind: fix · logged: v0.70.0 · 2026-12-11
+
+The workbench's tab strip scrolls sideways and keeps 140 pixels of padding at its end for the All tools button, which sits in the same grid cell. Padding in a scroller is at the end of the scrolled content, not at the edge of the box, so in a window narrow enough for the tabs to scroll (about 1000 CSS pixels, which an interface size of 150% reaches in a normal window) the tabs ran under the button and their names showed through it: "All tools" and "Assistant" drawn on top of each other. The button now sits above the strip (`--z-local-2`) with the strip's own surface around it, a fade on its left and a solid band over the gap on its right, so the tabs pass under it unseen and stay reachable by scrolling.
+
+Checked in headless Chromium: at 150% in a 1440-pixel window and at 100% in a 1000-pixel window the button reads cleanly over the scrolled tabs.
+
+

@@ -127,15 +127,15 @@ def standins(tmp_path, monkeypatch, names):
 @posix
 def test_agent_status_names_each_program_with_its_version_and_install_line(client, bare, tmp_path, monkeypatch):
     assert bare.get("/api/agents/status").status_code == 403
-    standins(tmp_path, monkeypatch, ["claude", "codex", "cursor-agent", "agy"])
+    standins(tmp_path, monkeypatch, ["claude", "codex", "cursor-agent", "agy", "grok"])
     found = client.get("/api/agents/status?fresh=true", headers=window_headers()).json()
-    assert sorted(found) == ["antigravity", "claude", "codex", "cursor"]
+    assert sorted(found) == ["antigravity", "claude", "codex", "cursor", "grok"]
     for kind, program in found.items():
         assert program["installed"] and program["version"] == "1.2.3" and program["install"]
         assert program["path"].startswith(str(tmp_path))
         assert program["finding"] == "runs" and program["how"] == "path" and program["said"]
     assert found["claude"]["signedIn"] is False
-    assert found["codex"]["signedIn"] is None and found["cursor"]["signedIn"] is None and found["antigravity"]["signedIn"] is None
+    assert found["codex"]["signedIn"] is None and found["cursor"]["signedIn"] is None and found["antigravity"]["signedIn"] is None and found["grok"]["signedIn"] is None
 
 
 @posix
@@ -214,12 +214,12 @@ def test_leftover_antigravity_folders_are_swept_only_when_the_app_made_them_and_
     monkeypatch.setenv("FORMPDF_AGENT_DIR", str(tmp_path / "work"))
     standins(tmp_path, monkeypatch, ["agy"])
     root = config.data_dir() / "agent-tabs" / "antigravity"
-    left = programs.antigravity_folder()
-    assert programs.antigravity_entry(left, "token-of-an-engine-that-ended") == "file"
+    left = programs.tab_folder()
+    assert programs.tab_entry(left, "token-of-an-engine-that-ended") == "file"
     (left / ".agents" / "mcp_config.json.part-4242").write_text("{", encoding="utf-8")
-    bare = programs.antigravity_folder()
-    kept = programs.antigravity_folder()
-    programs.antigravity_entry(kept, "another-dead-token")
+    bare = programs.tab_folder()
+    kept = programs.tab_folder()
+    programs.tab_entry(kept, "another-dead-token")
     (kept / "notes.txt").write_text("theirs", encoding="utf-8")
     theirs = root / "Not-made-by-formpdf"
     (theirs / ".agents").mkdir(parents=True)
@@ -234,14 +234,14 @@ def test_leftover_antigravity_folders_are_swept_only_when_the_app_made_them_and_
         written = os.path.join(tab["cwd"], ".agents", "mcp_config.json")
         with open(written, encoding="utf-8") as f:
             before = f.read()
-        swept = programs.sweep_antigravity_folders()
+        swept = programs.sweep_tab_folders()
         assert sorted(swept) == sorted([left.name, bare.name])
         assert not left.exists() and not bare.exists()
         assert os.path.isdir(tab["cwd"]) and open(written, encoding="utf-8").read() == before
         assert sorted(os.listdir(kept)) == ["notes.txt"]
         assert json.loads((theirs / ".agents" / "mcp_config.json").read_text(encoding="utf-8"))["mcpServers"]["formpdf_tab"] == {"serverUrl": "x"}
         assert linked.is_symlink() and (elsewhere / "keep.txt").exists()
-        assert programs.sweep_antigravity_folders() == []
+        assert programs.sweep_tab_folders() == []
     finally:
         client.post(f"/api/terminals/{tab['id']}/close", headers=window_headers())
     assert not os.path.exists(tab["cwd"])

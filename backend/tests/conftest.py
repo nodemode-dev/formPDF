@@ -34,6 +34,7 @@ CHANGING_TOOL = ("undo", {})
 INAPP_HEADER = "x-formpdf-inapp"
 VERSION_SITES = [
     ("README.md", r'^  <img alt="version (\S+)" src='),
+    ("README.md", r'^  <img alt="Status: Live - v(\S+)" src='),
     ("backend/app/__init__.py", r'^__version__ = "([^"]+)"'),
     ("frontend/package.json", r'^  "version": "([^"]+)"'),
     ("frontend/src/version.ts", r"^export const VERSION = '([^']+)'"),

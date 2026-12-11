@@ -1052,3 +1052,119 @@ Sign-in is the connect.py flow with DocuSign's authorization code grant and PKCE
 Routes, window-only like the others: `GET /api/docusign/places?doc`, `POST /api/docusign/send {doc, subject, message, signers, placement, places}` (the places are matched again against the PDF as it is now, so a field removed since the dialog opened is refused), `GET /api/docusign/envelopes`, `POST /api/docusign/signed {envelopeId}`, `POST /api/docusign/edit {envelopeId}` (back to DocuSign's page for a draft).
 
 Not handled: rotated pages (the field's box is not turned), templates, and signers who sign in person. Checked against a stand-in DocuSign answering the same paths (its authorize page insists on an S256 challenge, its token endpoint on the verifier and the client id): sign-in, userinfo and the account, an envelope sent with two signers whose tabs land at the loan demo's fields (initials and date to signer 1, the witness signature to signer 2), a draft with the sender view, the envelope list with fresh statuses, the signed copy opened. Backend tests pass. Not run against DocuSign itself.
+
+## 145. The family's finder is 1.2.0 · _v0.70.0, logged 2026-12-11 (services/agent_lookup.py; services/agent_programs.py the cursor registration removed; setup/agents.py LOOKUP_HASHES; tests/test_agent_lookup_windows.py; tests/test_agent_manifest.py; docs/AGENT_LOOKUP.md)
+
+kind: feat · logged: v0.70.0 · 2026-12-11
+
+`agent_lookup.py` is the family's 1.2.0, byte for byte (SHA-256 `83cce4f6826747d70ade7f0340e69602187ca27b8e386e0f913ac06b5bfd911b`), recorded in `LOOKUP_HASHES` beside the earlier four. What it adds is what formpdf had done around it in 0.67.1, now in the shared file: Cursor's Windows install line, an `install_argv` for install tabs, and in `start_argv` the short-name retry when a spaced program path meets another spaced word. It also brings Grok (`grok`) as the fifth program.
+
+The Cursor re-registration in agent_programs.py (entry 141) is gone: 1.2.0's table has the same line, and registering it again with `install_windows` now fails with a duplicate keyword. formpdf's own short names (`claude_code.plain`) and the note and settings files stay: they still cover what the finder cannot, a long note or inline settings that the command interpreter refuses whatever the path.
+
+The finder test that refused a spaced program followed by a spaced or empty word now asks `short_name` first: when the path has a short name the words start with it, otherwise they are refused. Its paths do not exist, so both answers are the refusal on every system; with the sprint's stand-in for short names (any existing spaced path gets one) the finder, start, manifest and dock tests pass too. The finder's import test now allows `ctypes`, which 1.2.0 imports inside `short_name`.
+
+## 146. Grok is the fifth agent program · _v0.70.0, logged 2026-12-11 (services/agent_programs.py PROGRAMS, TAB_FILES, tab_file, tab_entry, tab_entry_gone, tab_folder, tab_folder_gone, sweep_tab_folders, open_tab; services/claude_code.py OVERRIDES, SETTINGS; core/seal.py PATHS, LATER; routers/system.py set_settings; routers/agentdock.py OpenAgent, InstallAgent; main.py lifespan; services/ai.py LABEL; setup/agents.py DOCK, USAGE; tests/test_dock_contract.py)
+
+kind: feat · logged: v0.70.0 · 2026-12-11
+
+Grok Build (xAI's `grok` program, found by finder 1.2.0) is a program of the dock like Codex, Cursor and Antigravity: `/api/agents/status` reports it, `POST /api/agents/open {kind: "grok"}` opens it, `FORMPDF_GROK_BIN` and the `grokBin` setting point at it, and `XAI_API_KEY` in the environment counts as signed in. `grokBin` is sealed with the other program paths and, like them, only when it is set, so a seal written before this release still matches.
+
+Grok reads MCP servers from a project `.mcp.json` in Claude Code's format, so a Grok tab gets what an Antigravity tab gets (entries 130 and 135): its own folder, `agent-tabs/grok/<12 hex>` in the data folder (0700), whose `.mcp.json` (0600) holds `formpdf_tab` with `type: http`, the engine's `/mcp` and the tab's own token header. Other entries in the file are kept, the entry is removed when the tab closes, and the folder goes when nothing else is in it. The Antigravity functions became one set with the kind as an argument (`TAB_FILES` names each kind's file; Antigravity's entry keeps `serverUrl`), and the start-up sweep of left-over folders runs for both kinds. The token never goes on the command line.
+
+`./formpdf agents install` already writes the `.mcp.json` Grok reads, in the formpdf folder and the caller's, so only its wording names Grok. The AI provider "Your agent" names Grok too: an agent answers through MCP, whichever it is.
+
+Checked with a stand-in `grok` on PATH: status finds it (version, path, the install line); a tab starts in its own folder with `.mcp.json` mode 0600 holding the tab's token, a second entry written into the file survives the tab's close while `formpdf_tab` goes and the token is revoked. The status test now has Grok among the stand-ins. Not run with the real Grok program.
+
+## 147. Every program the dock starts has a Windows route that does not need the command interpreter's goodwill · _v0.70.0, logged 2026-12-11 (services/claude_code.py plain; services/agent_programs.py codex_args, open_tab; setup/claude_launch.py private, main)
+
+kind: fix · logged: v0.70.0 · 2026-12-11
+
+The family's rule for this release: every program start in the dock and Chat (Claude Code, Codex, Cursor, Antigravity, Grok and the terminal tab) must not fail or be changed by cmd.exe on Windows, and a refusal is never just shown when another route exists. formpdf's Claude Code tab and Chat already had their routes (entry 140): note file, short names, `.formpdf-tab` copies, the first message typed. What was left:
+
+- `plain` (entry 140's own `GetShortPathNameW` call) is now the finder's `short_name`, which 1.2.0 carries and uses itself inside `start_argv`. The rest of the route stays: the finder only shortens a word that names an existing file or folder, so the note still has to be a file, and where the volume keeps no short names the `.formpdf-tab` copies are still the way out.
+- Codex: its tab passes the tab's MCP entry as two `-c` words, `url="..."` and `env_http_headers={"x-formpdf-inapp"="FORMPDF_INAPP_TOKEN"}`, whose quotes and braces the finder refuses when `codex` is a `.cmd` it cannot follow to node and a script. On that refusal, on Windows only, the same entry goes as `-c mcp_servers.formpdf_tab.url=http://127.0.0.1:8198/mcp` and `-c mcp_servers.formpdf_tab.env_http_headers.x-formpdf-inapp=FORMPDF_INAPP_TOKEN`: Codex reads a `-c` value as TOML and, when it does not parse, as the plain string, and the dotted key reaches the same table, so neither word has a character the command interpreter changes. The token itself stays in the environment.
+- Cursor, Antigravity and Grok start with no words of formpdf's (their entries are files in the tab's folder), so a spaced path alone is one quoted word, which the finder accepts.
+- `./formpdf claude` (setup/claude_launch.py) passed its MCP settings as inline JSON and started `claude` directly, so on Windows a `claude.cmd` met cmd.exe with quotes and braces. The settings now go in a private temporary file (mkstemp, 0600) named by `--mcp-config`; on Windows the start goes through the finder, and when the note is refused it goes in a second private file by `--append-system-prompt-file`. Both files are removed when Claude Code ends. Words the person typed after `./formpdf claude` that the interpreter would change are refused with the finder's sentence, as they are the person's own.
+
+Checked on Linux: `./formpdf claude` with a stand-in `claude` gets the settings file (mode 0600, the stdio entry) and no files are left after; with the finder's Windows branch forced and `claude.cmd`, the start is `cmd.exe /c` with the file path, and a typed `a & b` is refused with the sentence. Codex's inline words are refused for a `codex.cmd` that is not a shim and the bare words are accepted. Not run on Windows, and Codex's reading of the bare `-c` words was not run with a real Codex.
+
+Removed from `plain` (claude_code.py) and `main` (claude_launch.py):
+
+```py
+    if os.name != "nt" or not spaced(path):
+        return path
+    import ctypes
+    from ctypes import wintypes
+
+    short = ctypes.windll.kernel32.GetShortPathNameW
+    short.argtypes = [wintypes.LPCWSTR, wintypes.LPWSTR, wintypes.DWORD]
+    short.restype = wintypes.DWORD
+    size = short(path, None, 0)
+    if not size:
+        return path
+    buf = ctypes.create_unicode_buffer(size)
+    return buf.value if short(path, buf, size) and not spaced(buf.value) else path
+    cmd = [claude, "--mcp-config", json.dumps(config), "--allowedTools", "mcp__formpdf", "--append-system-prompt", NOTE, *argv]
+    return subprocess.call(cmd, cwd=os.environ.get("FORMPDF_CALLER_DIR") or os.getcwd())
+```
+
+## 148. The terminal tab on Windows starts a shell that is there · _v0.70.0, logged 2026-12-11 (services/terminal.py login_shell)
+
+kind: fix · logged: v0.70.0 · 2026-12-11
+
+The terminal tab started `COMSPEC` as given, or `cmd.exe`. A `COMSPEC` written with quotes (`"C:\Windows\system32\cmd.exe"`, which some installers leave) or naming a file that is gone made the tab end at once. `login_shell` now strips spaces and quotes and uses `COMSPEC` only when it names a file, then Windows PowerShell, PowerShell 7 and `cmd.exe` from PATH, then plain `cmd.exe`. The shell gets no words of formpdf's, and the tab's folder, spaces and all, goes to the PTY as its working folder, not through a command line, so the command interpreter parses nothing formpdf made. The install tab (entry 141) starts its own words and is not changed here.
+
+Checked by calling `login_shell` with the Windows branch forced: a quoted `COMSPEC` to a file under a spaced folder is used without its quotes; a missing one and an empty one give PowerShell. Not run on Windows.
+
+## 149. Chat's message always goes to Claude Code on standard input · _v0.70.0, logged 2026-12-11 (services/chat.py _argv, _launch, _run)
+
+kind: fix · logged: v0.70.0 · 2026-12-11
+
+Since 0.67.1 (entry 140) Chat piped the message only on the Windows route; everywhere else it was the word after `-p`, where it shows in the process list and where a message beginning with `-` could be read as an option. Now `claude -p` never gets the message as a word: `_argv` has no text, and `_run` always opens standard input, writes the message and closes it, which `claude -p` with no prompt reads as the prompt. The Windows route for the note and the settings is unchanged.
+
+Checked with a stand-in `claude` that records its words and reads standard input: the message `Remove the "red car & del /q *.png` arrives on standard input and is in none of the words; the reply is read as before. Backend tests pass.
+
+Removed from `_argv` and `_run` (chat.py):
+
+```py
+    cmd = [path, "-p", *([text] if text is not None else []), "--output-format", "stream-json", "--verbose", "--include-partial-messages",
+        return _argv(path, text, session, mcp_file), None
+        proc = subprocess.Popen(cmd, cwd=folder, env=claude_code.child_env(path), stdin=subprocess.PIPE if piped is not None else subprocess.DEVNULL,
+        if piped is not None:
+```
+
+## 150. The install tab takes its words from the finder, and Grok can be installed · _v0.70.0, logged 2026-12-11 (services/agent_programs.py install_argv; routers/agentdock.py InstallAgent)
+
+kind: refactor · logged: v0.70.0 · 2026-12-11
+
+Entry 141 built the install tab's words in formpdf: PowerShell `-NoProfile -ExecutionPolicy Bypass -Command <line>` on Windows, the login shell with `-l -c <line>` elsewhere. Finder 1.2.0 has the same as `install_argv(kind)` (with `-NoLogo` added), so `agent_programs.install_argv` now only asks it and keeps formpdf's refusal, a 404 with a sentence, for a program with no line on this system. `POST /api/agents/install` takes `grok` too, whose lines are xAI's own (`curl -fsSL https://x.ai/cli/install.sh | bash`, on Windows `irm https://x.ai/cli/install.ps1 | iex`). Nothing else changed: the tab is a shell tab named "Install <program>", a second request returns the running tab, and the caches are dropped when it ends.
+
+Checked: `install_argv` gives the login shell on Linux and PowerShell with xAI's and Cursor's PowerShell lines for Windows; an install tab with a stand-in line ran, ended and cleared the status cache. The real installers were not run.
+
+Removed from `install_argv` (agent_programs.py):
+
+```py
+    line = agent_lookup.install(kind)
+    if not line:
+    if agent_lookup.windows():
+        return ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", line]
+    return [terminal.login_shell()[0], "-l", "-c", line]
+```
+
+## 151. The Linux AppImage uses the system's Wayland libraries · _v0.70.0, logged 2026-12-11 (src-tauri/src/system_wayland.rs new; src-tauri/src/main.rs main)
+
+kind: fix · logged: v0.70.0 · 2026-12-11
+
+The AppImage carries libwayland-client, -cursor, -egl and -server from the machine that built it. On a newer system the system's Mesa EGL driver needs the newer libwayland-client, and with the AppImage's copy found first WebKitGTK stops at start with "Could not create default EGL display: EGL_BAD_PARAMETER". `system_wayland.rs` is the family's file from FormVis 2.10.1, with `FORMPDF_BUNDLED_WAYLAND` and `formpdf:` in place of FormVis's: when the window runs from an AppImage (`APPDIR`) that carries one of the four libraries and the system has a copy for this processor, it starts itself once more with the system's copies in `LD_PRELOAD`; the web view's processes inherit it. `FORMPDF_BUNDLED_WAYLAND=1` keeps the AppImage's own copies. `main()` calls it first on Linux, before the launch time is marked, so the time counts from the start that stays. deb, rpm and Flatpak have no `APPDIR` and are not affected.
+
+Checked: `cargo check --locked` in src-tauri. Not run on a Wayland desktop or from a built AppImage.
+
+## 152. The AppImage adds itself to the applications menu · _v0.70.0, logged 2026-12-11 (src-tauri/src/desktop_entry.rs new; src-tauri/src/main.rs DESKTOP, desktop_entry_status, desktop_entry_set, invoke_handler, setup; src-tauri/build.rs; src-tauri/capabilities/default.json)
+
+kind: feat · logged: v0.70.0 · 2026-12-11
+
+An AppImage is one file with no installer, so nothing put FormPDF in the desktop's applications menu. `desktop_entry.rs` is the family's file, unchanged. `setup` syncs it on Linux (after the Wayland restart of entry 151, which happens before `main` goes on): from an AppImage it writes `~/.local/share/applications/ai.nodemode.formpdf.desktop` (the bundle identifier as the file name, the AppImage's path in `Exec`, the running program's name as `StartupWMClass`, categories `Office;Viewer;Graphics;`) and the icons under `icons/hicolor`, and keeps the entry pointing at the AppImage when the file moves. A file in the config folder records that the person turned it off. deb and rpm carry their own entry, and there it does nothing.
+
+`desktop_entry_status` and `desktop_entry_set(on)` answer the window: the outcome of this start (`added`, `updated`, `kept`, `off`, `failed`, `none`), whether this is an AppImage, whether the entry is on, and its path; turning it off removes the entry and its icons. On macOS and Windows the two commands answer `none` with `appimage: false`. Both are in the build manifest and the window's capability.
+
+Checked: `cargo check --locked` with no warnings. Not run in a desktop session or from a built AppImage.
