@@ -1115,3 +1115,20 @@ kind: fix · logged: v0.70.0 · 2026-12-11
 The terminal tab started `COMSPEC` as given, or `cmd.exe`. A `COMSPEC` written with quotes (`"C:\Windows\system32\cmd.exe"`, which some installers leave) or naming a file that is gone made the tab end at once. `login_shell` now strips spaces and quotes and uses `COMSPEC` only when it names a file, then Windows PowerShell, PowerShell 7 and `cmd.exe` from PATH, then plain `cmd.exe`. The shell gets no words of formpdf's, and the tab's folder, spaces and all, goes to the PTY as its working folder, not through a command line, so the command interpreter parses nothing formpdf made. The install tab (entry 141) starts its own words and is not changed here.
 
 Checked by calling `login_shell` with the Windows branch forced: a quoted `COMSPEC` to a file under a spaced folder is used without its quotes; a missing one and an empty one give PowerShell. Not run on Windows.
+
+## 149. Chat's message always goes to Claude Code on standard input · _v0.70.0, logged 2026-12-11 (services/chat.py _argv, _launch, _run)
+
+kind: fix · logged: v0.70.0 · 2026-12-11
+
+Since 0.67.1 (entry 140) Chat piped the message only on the Windows route; everywhere else it was the word after `-p`, where it shows in the process list and where a message beginning with `-` could be read as an option. Now `claude -p` never gets the message as a word: `_argv` has no text, and `_run` always opens standard input, writes the message and closes it, which `claude -p` with no prompt reads as the prompt. The Windows route for the note and the settings is unchanged.
+
+Checked with a stand-in `claude` that records its words and reads standard input: the message `Remove the "red car & del /q *.png` arrives on standard input and is in none of the words; the reply is read as before. Backend tests pass.
+
+Removed from `_argv` and `_run` (chat.py):
+
+```py
+    cmd = [path, "-p", *([text] if text is not None else []), "--output-format", "stream-json", "--verbose", "--include-partial-messages",
+        return _argv(path, text, session, mcp_file), None
+        proc = subprocess.Popen(cmd, cwd=folder, env=claude_code.child_env(path), stdin=subprocess.PIPE if piped is not None else subprocess.DEVNULL,
+        if piped is not None:
+```
