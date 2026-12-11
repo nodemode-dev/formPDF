@@ -37,7 +37,7 @@ export class Home {
     this.root = el(`<section class="fs-home" aria-label="Home" hidden>
 <div class="fs-home-drag" data-tauri-drag-region></div>
 <nav class="fs-home-nav">
-<div class="fs-home-brand">${brandMark(26)}formpdf <span>by nodemode.ai</span></div>
+<div class="fs-home-brand">${brandMark(26)}<span class="fs-home-brand-text" translate="no"><b>FormPDF</b><span>by nodemode.ai</span></span></div>
 <button class="fs-home-nav-item is-active" type="button" data-v="start">${icon('sparkle', 16)}<span>Start</span></button>
 <button class="fs-home-nav-item" type="button" data-v="recent">${icon('filePdf', 16)}<span>Recent PDFs</span><span class="fs-badge is-count fs-recent-count">0</span></button>
 <button class="fs-home-nav-item" type="button" data-a="pictures">${icon('fileImage', 16)}<span>Create PDF from pictures</span></button>
@@ -47,7 +47,7 @@ export class Home {
 <button class="fs-home-nav-item" type="button" data-v="reviews">${icon('comments', 16)}<span>Reviews</span></button>
 <div class="fs-home-nav-sep"></div>
 <div class="fs-home-nav-title">Agents</div>
-<button class="fs-home-nav-item" type="button" data-a="agents">${icon('agent', 16)}<span>Claude Code, Codex, Cursor, Antigravity, Grok</span></button>
+<button class="fs-home-nav-item is-wrap" type="button" data-a="agents">${icon('agent', 16)}<span>Claude Code, Codex, Cursor, Antigravity, Grok</span></button>
 <div class="fs-home-nav-foot">
 <button class="fs-home-nav-item" type="button" data-a="local" title="Your PDFs stay on this computer">${icon('cloudOff', 16)}<span>Local only</span></button>
 <button class="fs-home-nav-item" type="button" data-a="help">${icon('info', 16)}<span>Help</span></button>

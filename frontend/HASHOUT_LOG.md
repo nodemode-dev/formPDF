@@ -1174,4 +1174,12 @@ Ctrl or Cmd `+`, `-` and `0` already zoom the PDF (Zoom in, Zoom out and Fit wid
 
 Checked in headless Chromium at 1440 by 900 with the size at 75, 100 and 150%: Home, Preferences and the workbench with the loan demo and the dock open have no horizontal scroll, and the root zoom is set before the first paint. At 150% the window is 960 CSS pixels wide, and two things crowd that are the same at 100% in a 960-pixel window: the tab strip ran under the All tools button (fixed in the small-fixes commit) and the Edited chip meets the undo button (in the sprint's bug log).
 
+## 152. Home's side panel header reads FormPDF by nodemode.ai, and its Agents row shows all five names · _v0.70.0, logged 2026-12-11 (ui/home.ts the brand and the Agents row; styles/shell.css .fs-home-brand-text, .fs-home-nav-item.is-wrap)
+
+kind: fix · logged: v0.70.0 · 2026-12-11
+
+Home already had FormDeck's side panel header, the mark, "formpdf" and "by nodemode.ai" on one line, which in the 220-pixel panel broke into "by" and "nodemode.ai" on two. It now follows FormDeck's own: the mark, the product name FormPDF, and "by nodemode.ai" under it, neither wrapping, marked `translate="no"` so the page translator leaves the names alone. The Agents row (`is-wrap`) wraps instead of cutting the names off: "Claude Code, Codex, Cursor, Antigravity, Grok" takes two lines at 100% and 150% and one at 75%. About already shows the version from `version.ts`, in the About dialog and Preferences.
+
+Checked in headless Chromium at 75, 100 and 150%: the header on two lines, the Agents row whole with no overflow.
+
 
