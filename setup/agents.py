@@ -84,7 +84,7 @@ print(json.dumps({
 PORT = int(os.environ.get("FORMPDF_PORT") or 8198)
 PY = "python" if os.name == "nt" else "python3"
 LAUNCH = str(ROOT / ("formpdf.bat" if os.name == "nt" else "formpdf"))
-USAGE = """usage: ./formpdf agents install [--dry-run]   set up Claude Code, Codex, Cursor and Grok here and in the folder you ran it from, and Antigravity for this user
+USAGE = """usage: ./formpdf agents install [--dry-run]   set up Claude Code, Codex, Cursor and Grok here and in the folder you ran it from, and Claude Code, Antigravity and Grok for this user
        ./formpdf agents sync [--check]       write agents/manifest.json and the window commands reference from the catalogue, then copy the formpdf skills again
                                              (and mirror .claude/skills to .agents/skills)"""
 
@@ -208,6 +208,17 @@ def install_antigravity_user(dry: bool, said: list) -> None:
     merge_json(path, {"formpdf": {"command": PY, "args": [str(ROOT / "setup" / "mcp_stdio.py")]}}, dry, said)
 
 
+def grok_home() -> Path:
+    raw = os.environ.get("GROK_HOME", "").strip()
+    return Path(raw).expanduser() if raw else home() / ".grok"
+
+
+def install_grok_user(dry: bool, said: list) -> None:
+    said.append("Grok (all projects):")
+    block = f"[mcp_servers.formpdf]\ncommand = {json.dumps(PY)}\nargs = [{json.dumps(str(ROOT / 'setup' / 'mcp_stdio.py'))}]\nstartup_timeout_sec = 90\n"
+    merge_toml(grok_home() / "config.toml", block, dry, said)
+
+
 def _files(folder: Path) -> dict:
     return {str(p.relative_to(folder)): p.read_bytes() for p in sorted(folder.rglob("*")) if p.is_file()} if folder.is_dir() else {}
 
@@ -249,6 +260,7 @@ def install(dry: bool) -> int:
         configure(caller(), False, dry, said)
     install_claude_user(dry, said)
     install_antigravity_user(dry, said)
+    install_grok_user(dry, said)
     skills(dry, said)
     print(("Would do (dry run):\n" if dry else "") + "\n".join(said))
     if not dry:

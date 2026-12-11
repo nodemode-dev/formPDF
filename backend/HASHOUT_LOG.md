@@ -1200,3 +1200,15 @@ An agent's input file is planned (and shown in the consent question) with its id
 Inputs now carry `file_identity`: the same three plus `st_ctime_ns`, which every system sets anew when a file is made and moves on any write or permission change, so a swapped or rewritten file is refused with "changed while formpdf was reading it". Folders keep the three-part `identity`: a folder's change time moves whenever a file is added, and `Target.parent` is compared again after earlier outputs of the same call have been placed into it. The swap test plans with `file_identity`, as `call_tool` does; before, with the three-part identity, it passed only where inode numbers are not reused (APFS).
 
 Checked: the swap test fails before this change and passes after it on Linux (tmpfs); backend tests 451 passed.
+
+## 155. `./formpdf agents install` sets Grok up for the user, so Grok finds formpdf in any folder · _v0.71.0, logged 2026-12-11 (setup/agents.py grok_home, install_grok_user, install, USAGE; docs/MANUAL.md Setup and Consent)
+
+kind: feat · logged: v0.71.0 · 2026-12-11
+
+Entry 146 left Grok with only the project `.mcp.json` in the formpdf folder and the caller's, so Grok started anywhere else had no formpdf server. Claude Code is added for the user with `claude mcp add --scope user` and Antigravity in `~/.gemini/config/mcp_config.json`; Grok now gets `[mcp_servers.formpdf]` in its user config, `config.toml` in `$GROK_HOME` when that is set (xAI's settings reference) and `~/.grok` otherwise.
+
+The table is the one xAI documents for a stdio server: `command` (python3, or python on Windows), `args` (the absolute path of `setup/mcp_stdio.py`, the bridge that sends the agent key) and `startup_timeout_sec = 90`, since the bridge may start the engine first. Grok's own default tool timeout (6000 s) is longer than Codex's 3600, so none is set. It is written with `merge_toml`, Codex's writer: the `[mcp_servers.formpdf]` table is replaced up to the next table header and everything else in the file is kept byte for byte, the old file is copied to `config.toml.bak-<date-time>` first, a second run says "already set" and writes nothing, and `--dry-run` only says what it would do. Grok ranks its user `config.toml` above the Claude-style files it also reads (`~/.claude.json`, a project `.mcp.json`), so this entry is the one Grok uses in every folder; the project `.mcp.json` stays for Claude Code.
+
+Checked with a scratch HOME holding a `config.toml` with a model line and another server: dry run (nothing written), install (the formpdf table appended, the other lines kept, one backup), a second install ("already set", no new backup), `tomllib` reads both servers, and `GROK_HOME` pointing at an empty folder makes `config.toml` there. Grok itself was not run.
+
+Known and left: running `agents install` inside the formpdf folder rewrites the committed `.codex/config.toml` (startup 30 to 90, tool timeout 300 to 3600), because `configure(ROOT, True, ...)` writes the portable Codex table with the newer timeouts. That predates this change.
