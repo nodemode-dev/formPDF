@@ -1088,3 +1088,23 @@ Commands `docusign-send` (File, enabled with a PDF open) and `docusign-envelopes
 26 new strings in every table; parity stays at 104 missing per language. Statuses and field kinds go through `t()` before they are joined with a date or a page.
 
 Checked in Chrome under 4x CPU and network throttling against the engine with a stand-in DocuSign and the loan demo: sign-in (layout shift 0), two signers, the five places with their signers, Send for signature and its toast, the envelope's tabs where the fields are; then Place them in DocuSign opening the sender page in a new tab; then DocuSign envelopes listing both as Completed and Open signed copy asking to save the unsaved demo first, as opening any PDF does. Layout shift 0 overall after the reserved box and the button width. Not checked: Windows, macOS, DocuSign itself.
+
+## 145. The shared dock is 2.3.1: Grok, Install buttons and Claude Code first in the module itself · _v0.70.0, logged 2026-12-11 (dock/ from the family's 2.3.1; dock-adapter.ts terminal.open; backend/tests/test_agent_manifest.py)
+
+kind: feat · logged: v0.70.0 · 2026-12-11
+
+Every file of `frontend/src/dock/` is the family's 2.3.1, `MANIFEST.json` and `CONTRACT.md` included. 2.3.0 adds Grok to the module's program list, Install buttons for a program that is missing (shown only when the adapter gives `install`) and Claude Code as the first tab when the dock opens with none; 2.3.1 gives the Install buttons the adapter's `classes.button` too. The manifest test expects 2.3.1.
+
+Claude Code first is now the module's own: when the dock opens with no tab it opens Claude Code if it is installed, and a shell otherwise. The adapter's answer to the shell seed from entry 142 (open Claude Code in place of the shell while `claudeFirst()` holds) would now turn a New terminal pressed in those 8 seconds into a second Claude Code tab, so the seed only asks `missing('claude')`, which offers the install when Claude Code is not there, and the shell opens as asked. A listed tab still clears the flag.
+
+Removed from `terminal.open` (dock-adapter.ts):
+
+```ts
+        if (kind === 'shell' && o.claudeFirst()) {
+          try {
+            return record(await call('POST', '/api/claude/open', { cols: size.cols, rows: size.rows }));
+          } catch {
+            o.missing('claude');
+          }
+        }
+```

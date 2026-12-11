@@ -183,13 +183,7 @@ export function formpdfDock(o: DockHooks): { adapter: DockAdapter<'antigravity'>
       },
       open: async (kind, size) => {
         if (kind.startsWith('install:')) return record(await call('POST', '/api/agents/install', { kind: kind.slice(8), cols: size.cols, rows: size.rows }));
-        if (kind === 'shell' && o.claudeFirst()) {
-          try {
-            return record(await call('POST', '/api/claude/open', { cols: size.cols, rows: size.rows }));
-          } catch {
-            o.missing('claude');
-          }
-        }
+        if (kind === 'shell' && o.claudeFirst()) o.missing('claude');
         if (kind === 'shell') return record(await call('POST', '/api/terminals', { cols: size.cols, rows: size.rows }));
         if (kind === 'codex' || kind === 'cursor' || kind === 'antigravity') return record(await call('POST', '/api/agents/open', { kind, cols: size.cols, rows: size.rows }));
         const extra = size.prompt ? o.context() : '';
