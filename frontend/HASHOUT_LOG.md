@@ -1108,3 +1108,11 @@ Removed from `terminal.open` (dock-adapter.ts):
           }
         }
 ```
+
+## 146. Grok is the fifth agent program in the dock, Preferences and every sentence that named four · _v0.70.0, logged 2026-12-11 (dock-adapter.ts OwnKind, PROGRAMS, record, tabs, terminal.open, agentStatus; ui/app-dialogs.ts the Grok program field, Provider, the install note, Welcome; ui/home.ts the Agents row; tools/assistant.ts; tools/access.ts; automation/command-meta.ts pdf-agents, home-agents; ui/i18n/*.ts eight strings)
+
+kind: feat · logged: v0.70.0 · 2026-12-11
+
+The adapter's own kinds are `antigravity` and `grok` (`OwnKind`); `tabs().builtin` lists `grok`, `agentStatus()` reports it from `/api/agents/status`, and `terminal.open('grok')` goes to `/api/agents/open` like the other programs. The module draws the Grok button and its More agents row itself (dock 2.3.0). Preferences, Agents has a Grok program field (`grokBin`, sealed like the others).
+
+Six English sentences that named Claude Code, Codex, Cursor and Antigravity now name Grok after them. They are keys of the language tables, so each changed in place in all 23 full tables (es-MX and fr-CA hold none of them): German by hand, the rest by a script that put Grok after Antigravity with the list's own separator and conjunction, and by hand-written replacements where the names take case endings or particles (Hungarian `a Groknak`, `Grokban`, `a Grokot`; Finnish `Grokille`, `Grokissa`, `Grokin`; Turkish `Grok'a`, `Grok'ta`, `Grok'u`; Korean `Grok을`). Every line was read back. "Grok program" is new in every table, and "Grok" (the dock's own word for the tab, which the parity check reads from the module) is in every table as the name it is, so the parity count stays where it was (104 missing, the same as 0.69.0).

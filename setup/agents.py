@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SKILLS = ["formpdf-harness", "formpdf-skillset"]
 MANIFEST = ROOT / "agents" / "manifest.json"
 APP = "formpdf"
-DOCK = {"present": True, "positions": ["bottom", "right"], "tabs": ["antigravity", "chat", "claude", "codex", "cursor", "shell"]}
+DOCK = {"present": True, "positions": ["bottom", "right"], "tabs": ["antigravity", "chat", "claude", "codex", "cursor", "grok", "shell"]}
 DOCK_DIR = ROOT / "frontend" / "src" / "dock"
 
 
@@ -83,7 +83,7 @@ print(json.dumps({
 PORT = int(os.environ.get("FORMPDF_PORT") or 8198)
 PY = "python" if os.name == "nt" else "python3"
 LAUNCH = str(ROOT / ("formpdf.bat" if os.name == "nt" else "formpdf"))
-USAGE = """usage: ./formpdf agents install [--dry-run]   set up Claude Code, Codex and Cursor here and in the folder you ran it from, and Antigravity for this user
+USAGE = """usage: ./formpdf agents install [--dry-run]   set up Claude Code, Codex, Cursor and Grok here and in the folder you ran it from, and Antigravity for this user
        ./formpdf agents sync [--check]       write agents/manifest.json and the window commands reference from the catalogue, then copy the formpdf skills again
                                              (and mirror .claude/skills to .agents/skills)"""
 
@@ -250,7 +250,7 @@ def install(dry: bool) -> int:
         print(f"""
 Next:
   1. Start formpdf: ./formpdf (the window at http://localhost:5198; the engine at http://127.0.0.1:{PORT}).
-  2. Open Claude Code, Codex, Cursor or Antigravity in {where} and approve the formpdf MCP server
+  2. Open Claude Code, Codex, Cursor, Antigravity or Grok in {where} and approve the formpdf MCP server
      (Claude Code: /mcp; the formpdf-stdio entry starts the engine itself when it is not running).
   3. Ask: "Use formpdf: add page numbers and a CONFIDENTIAL watermark to ./report.pdf". The first change asks you once, in the formpdf window, to allow agents.""")
     return 0
