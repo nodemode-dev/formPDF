@@ -12,7 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from app.core import config
 from app.core.local_guard import LocalGuard
 from app.core.window_key import WindowKeyGuard
-from app.routers import agentdock, ai, batch, commands, extensions, identity, lists, live, mcp, media, pdf, reviews, scan, system
+from app.routers import agentdock, ai, batch, commands, connect, extensions, identity, lists, live, mcp, media, pdf, reviews, scan, system
 from app.services import events, plugins, terminal
 
 mimetypes.add_type("text/javascript", ".js")
@@ -59,10 +59,11 @@ async def lifespan(_: FastAPI):
     window_key.restore(config.data_dir())
     window_key.announce(os.environ.get("FORMPDF_WINDOW_URL", "").rstrip("/") or f"http://127.0.0.1:{config.port()}")
 
-    try:
-        agent_programs.sweep_antigravity_folders()
-    except OSError:
-        pass
+    for kind in agent_programs.TAB_FILES:
+        try:
+            agent_programs.sweep_tab_folders(kind)
+        except OSError:
+            pass
     loop = asyncio.get_running_loop()
     events.bind(loop)
     terminal.bind(loop)
@@ -86,6 +87,7 @@ app.include_router(identity.router, prefix="/api")
 app.include_router(lists.router, prefix="/api")
 app.include_router(reviews.router, prefix="/api")
 app.include_router(ai.router, prefix="/api")
+app.include_router(connect.router)
 app.include_router(live.router)
 app.include_router(agentdock.router)
 app.include_router(commands.router)

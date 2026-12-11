@@ -3,6 +3,7 @@ import { loadPlugins, type PluginInfo } from '../pdf/plugins';
 import { VERSION } from '../version';
 import { brandMark } from './brand';
 import { formatKeys, type Command, type Commands } from './commands';
+import { menuEntry, setMenuEntry } from './desktop-entry';
 import { confirmAction, Dialog } from './dialogs';
 import { language, languages, setLanguage, t } from './i18n';
 import { isLang } from './i18n/langs';
@@ -11,6 +12,7 @@ import { icon } from './icons';
 import { keyHeaders } from '../io/window-key';
 import { STORAGE_KEY, THEMES, readChoice, setAccent, setTheme, themeSwatchesHtml } from './themes';
 import { toast } from './toast';
+import { setScale, syncScale, UI_SCALE_EVENT, UI_SCALE_PRESETS } from './ui-scale';
 
 interface NetRow { id: string; name: string; state: string; note: string }
 interface AiInfo { provider: string; model: string; base: string; imageModel: string; imageBase: string; keys: Record<string, boolean>; defaults: Record<string, Record<string, string>> }
@@ -37,7 +39,7 @@ const setAttr = (node: Element, name: string, value: string): void => { if (node
 const RAIL_KEY = 'formpdf.prefsRailCollapsed';
 const KEY_PREFIXES = ['formpdf.', 'fs-'];
 const RAIL_ICONS: Record<string, string> = { General: 'pfGeneral', Interface: 'pfInterface', 'Units & Rulers': 'pfUnits', Type: 'pfType', 'File Handling': 'pfFile', Plugins: 'pfPlugins', AI: 'pfAssistant', About: 'pfAbout' };
-const ACCENTS = ['#f97316', '#ef4444', '#ec4899', '#a855f7', '#6366f1', '#3b82f6', '#14b8a6', '#22c55e', '#eab308'];
+const ACCENTS = ['#ff5d7a', '#f97316', '#ef4444', '#ec4899', '#a855f7', '#6366f1', '#3b82f6', '#14b8a6', '#22c55e', '#eab308'];
 
 async function copyText(text: string): Promise<boolean> {
   try {
@@ -115,6 +117,7 @@ class PreferencesDialog extends Dialog {
   private spyMuted = 0;
   private wireD = '';
   private portY = -1;
+  private syncScale: () => void = () => undefined;
 
   constructor() {
     super('Preferences', 560);
@@ -127,8 +130,15 @@ class PreferencesDialog extends Dialog {
 <div class="fs-field is-stack"><span>Theme</span><div><div class="nm-theme-grid fs-dlg-themes">${themeSwatchesHtml(c.theme, c.accentColor)}</div><div class="fs-note fs-dlg-theme-name"></div></div></div>
 <div class="fs-field"><span>Accent</span><div class="fs-dlg-accents">${ACCENTS.map((a) => `<button class="fs-swatch" type="button" data-accent="${a}" style="--swatch:${a}" aria-label="Accent ${a}" title="${a}"></button>`).join('')}<label class="fs-dlg-color" title="Custom accent">${icon('palette', 14)}<input type="color" aria-label="Custom accent colour"></label></div></div>
 </section>
+<section class="fs-prefs-group" data-in="Interface"><h3 class="fs-prefs-label">Interface size</h3>
+<div class="fs-field"><span>Size</span><div class="fs-seg is-quiet" data-seg="uiscale">${UI_SCALE_PRESETS.map((p) => `<button type="button" data-v="${p}">${Math.round(p * 100)}%</button>`).join('')}</div></div>
+<label class="fs-field"><span>Custom size</span><span class="fs-dlg-scale"><input class="fs-input fs-dlg-pref-uiscale" type="number" min="50" max="200" step="5" inputmode="numeric" aria-label="Custom size in percent"><span>%</span></span></label>
+</section>
 <section class="fs-prefs-group" data-in="General"><h3 class="fs-prefs-label">Comments and stamps</h3>
 <label class="fs-field"><span>Author</span><input class="fs-input fs-dlg-pref-author" type="text" spellcheck="false" placeholder="Your name, written on comments you apply"></label>
+</section>
+<section class="fs-prefs-group fs-dlg-menuentry" data-in="General" hidden><h3 class="fs-prefs-label">Applications menu</h3>
+<div class="fs-field"><span></span><label class="fs-check"><input type="checkbox" data-f="menuentry"><span>Add to the applications menu (AppImage)</span></label></div>
 </section>
 <section class="fs-prefs-group" data-in="Units &amp; Rulers"><h3 class="fs-prefs-label">Measurements</h3>
 <div class="fs-field"><span>Units</span><div class="fs-seg is-quiet" data-seg="units"><button type="button" data-v="pt">Points</button><button type="button" data-v="in">Inches</button><button type="button" data-v="cm">Centimetres</button></div></div>
@@ -149,7 +159,7 @@ class PreferencesDialog extends Dialog {
 </section>
 <section class="fs-prefs-group" data-in="AI"><h3 class="fs-prefs-label">AI</h3>
 <p class="fs-note fs-dlg-ai-note">The Assistant tab asks questions, summarises, drafts presentations and makes pictures with the provider you choose. Nothing is sent anywhere until you choose one and use it.</p>
-<label class="fs-field"><span>Provider</span><select class="fs-input fs-dlg-ai-provider"><option value="off">Off</option><option value="agent">Your agent (Claude Code, Codex, Cursor or Antigravity)</option><option value="anthropic">Anthropic, with your API key</option><option value="openai">OpenAI, with your API key</option><option value="local">A model on this computer (Ollama, LM Studio or similar)</option></select></label>
+<label class="fs-field"><span>Provider</span><select class="fs-input fs-dlg-ai-provider"><option value="off">Off</option><option value="agent">Your agent (Claude Code, Codex, Cursor, Antigravity or Grok)</option><option value="anthropic">Anthropic, with your API key</option><option value="openai">OpenAI, with your API key</option><option value="local">A model on this computer (Ollama, LM Studio or similar)</option></select></label>
 <label class="fs-field"><span>Model</span><input class="fs-input fs-dlg-ai-model" type="text" spellcheck="false"></label>
 <label class="fs-field"><span>Server</span><input class="fs-input fs-dlg-ai-base" type="url" spellcheck="false"></label>
 <label class="fs-field"><span>API key</span><input class="fs-input fs-dlg-ai-key" type="password" autocomplete="off" spellcheck="false"></label>
@@ -163,6 +173,7 @@ class PreferencesDialog extends Dialog {
 <label class="fs-field"><span>Codex program</span><input class="fs-input fs-dlg-pref-codexbin" type="text" spellcheck="false" placeholder="Leave empty to find it automatically"></label>
 <label class="fs-field"><span>Cursor program</span><input class="fs-input fs-dlg-pref-cursorbin" type="text" spellcheck="false" placeholder="Leave empty to find it automatically"></label>
 <label class="fs-field"><span>Antigravity program</span><input class="fs-input fs-dlg-pref-antigravitybin" type="text" spellcheck="false" placeholder="Leave empty to find it automatically"></label>
+<label class="fs-field"><span>Grok program</span><input class="fs-input fs-dlg-pref-grokbin" type="text" spellcheck="false" placeholder="Leave empty to find it automatically"></label>
 <label class="fs-field"><span>Claude Code folder</span><input class="fs-input fs-dlg-pref-claudefolder" type="text" spellcheck="false" placeholder="Leave empty to use the Agent folder in Formpdf"></label>
 <label class="fs-field"><span>First message</span><input class="fs-input fs-dlg-pref-claudefirst" type="text" spellcheck="false" placeholder="Optional; sent when Claude Code starts"></label>
 <div class="fs-field"><span></span><span class="fs-note fs-dlg-claude-say" aria-live="polite"></span></div>
@@ -197,6 +208,15 @@ class PreferencesDialog extends Dialog {
     this.tsa = q<HTMLInputElement>(box, '.fs-dlg-pref-tsa');
     this.formScripts = q<HTMLInputElement>(box, '[data-f="formscripts"]');
     this.formScripts.addEventListener('change', () => this.persist({ formScripts: this.formScripts.checked }));
+    const scaleSeg = q(box, '[data-seg="uiscale"]');
+    const scaleBox = q<HTMLInputElement>(box, '.fs-dlg-pref-uiscale');
+    const showScale = (s: number): void => { segSet(scaleSeg, String(s)); if (document.activeElement !== scaleBox) setValue(scaleBox, String(Math.round(s * 100))); };
+    segOn(scaleSeg, (v) => void setScale(Number(v)));
+    scaleBox.addEventListener('change', () => { const n = Number(scaleBox.value); if (Number.isFinite(n) && n > 0) void setScale(n / 100).then((s) => setValue(scaleBox, String(Math.round(s * 100)))); });
+    document.addEventListener(UI_SCALE_EVENT, (e) => showScale((e as CustomEvent<{ scale: number }>).detail.scale));
+    this.syncScale = () => void syncScale().then(showScale);
+    const entry = q<HTMLInputElement>(box, '[data-f="menuentry"]');
+    entry.addEventListener('change', () => void setMenuEntry(entry.checked).then(() => setChecked(entry, menuEntry()?.enabled === true)));
     q(box, '.fs-dlg-plugs').addEventListener('change', (e) => {
       const t = e.target as HTMLInputElement;
       const id = t.closest<HTMLElement>('[data-key]')?.dataset.key;
@@ -221,7 +241,7 @@ class PreferencesDialog extends Dialog {
     ui.addEventListener('change', () => { if (isLang(ui.value)) { this.persist({ language: ui.value }); void setLanguage(ui.value); } });
     this.words.addEventListener('change', () => this.persist({ dictionary: this.words.value.split(/\s*\n\s*/).filter(Boolean) }));
     this.access.addEventListener('change', () => this.h?.setAccess(this.access.value));
-    for (const [k, key] of [['claudebin', 'claudeBin'], ['codexbin', 'codexBin'], ['cursorbin', 'cursorBin'], ['antigravitybin', 'antigravityBin'], ['claudefolder', 'claudeFolder'], ['claudefirst', 'claudeFirstMessage']] as const) {
+    for (const [k, key] of [['claudebin', 'claudeBin'], ['codexbin', 'codexBin'], ['cursorbin', 'cursorBin'], ['antigravitybin', 'antigravityBin'], ['grokbin', 'grokBin'], ['claudefolder', 'claudeFolder'], ['claudefirst', 'claudeFirstMessage']] as const) {
       const f = q<HTMLInputElement>(box, `.fs-dlg-pref-${k}`);
       f.addEventListener('change', () => { this.persist({ [key]: f.value.trim() }); window.setTimeout(() => void this.loadClaude(), 300); });
     }
@@ -516,6 +536,10 @@ class PreferencesDialog extends Dialog {
   show(h: AgentHooks): void {
     this.h = h;
     this.syncLook();
+    this.syncScale();
+    const entry = menuEntry();
+    setHidden(q(this.body, '.fs-dlg-menuentry'), entry?.appimage !== true);
+    setChecked(q<HTMLInputElement>(this.body, '[data-f="menuentry"]'), entry?.enabled === true);
     setValue(this.access, h.agentAccess());
     this.open(this.nav.querySelector<HTMLElement>('.is-active') ?? this.nav.querySelector<HTMLElement>('.fs-prefs-railtab'));
     this.markSection(this.current || 'General');
@@ -530,6 +554,7 @@ class PreferencesDialog extends Dialog {
       setValue(q<HTMLInputElement>(this.body, '.fs-dlg-pref-codexbin'), str(s.codexBin));
       setValue(q<HTMLInputElement>(this.body, '.fs-dlg-pref-cursorbin'), str(s.cursorBin));
       setValue(q<HTMLInputElement>(this.body, '.fs-dlg-pref-antigravitybin'), str(s.antigravityBin));
+      setValue(q<HTMLInputElement>(this.body, '.fs-dlg-pref-grokbin'), str(s.grokBin));
       setValue(q<HTMLInputElement>(this.body, '.fs-dlg-pref-claudefolder'), str(s.claudeFolder));
       setValue(q<HTMLInputElement>(this.body, '.fs-dlg-pref-claudefirst'), str(s.claudeFirstMessage));
       setValue(this.tsa, str(s.timestampUrl));
@@ -564,7 +589,7 @@ export function preferencesDialog(h: AgentHooks): void {
 }
 
 const SETUP: Array<{ id: string; tab: string; title: string; note: string; text: (url: string) => string }> = [
-  { id: 'install', tab: 'All at once', title: 'In the formpdf folder', note: 'Writes the Claude Code, Codex, Cursor and Antigravity configs and installs the formpdf skills, so agents know the tools and the PDF actions.', text: () => './formpdf agents install' },
+  { id: 'install', tab: 'All at once', title: 'In the formpdf folder', note: 'Writes the Claude Code, Codex, Cursor, Antigravity and Grok configs and installs the formpdf skills, so agents know the tools and the PDF actions.', text: () => './formpdf agents install' },
   { id: 'claude', tab: 'Claude Code', title: 'In a terminal', note: 'Run once. Then ask Claude Code to do PDF work with formpdf.', text: (u) => `claude mcp add --transport http formpdf ${u}` },
   { id: 'codex', tab: 'Codex', title: '~/.codex/config.toml', note: 'Add this table, then restart Codex.', text: (u) => `[mcp_servers.formpdf]\nurl = "${u}"` },
   { id: 'cursor', tab: 'Cursor', title: '~/.cursor/mcp.json', note: 'Or .cursor/mcp.json inside a project. Cursor picks it up on the next chat.', text: (u) => `{\n  "mcpServers": {\n    "formpdf": { "url": "${u}" }\n  }\n}` },
@@ -673,7 +698,7 @@ class HelpDialog extends Dialog {
 <li><strong>Open a PDF.</strong> Drop it on Home, choose Open PDF, open one by path, or pick a recent one.</li>
 <li><strong>Pick a tab.</strong> View, Comment, Fill Forms and Sign, Prepare form, Edit, Organize, Extract, Protect and Convert each have their tools above the page and their settings on the right.</li>
 <li><strong>Changes build up in a working copy.</strong> Undo steps back through them; Save writes the PDF.</li>
-<li><strong>Bring in your agent.</strong> Connect Claude Code, Codex, Cursor or Antigravity from Help &gt; Agents and MCP. Its changes show live and every turn undoes as one step.</li>
+<li><strong>Bring in your agent.</strong> Connect Claude Code, Codex, Cursor, Antigravity or Grok from Help &gt; Agents and MCP. Its changes show live and every turn undoes as one step.</li>
 </ol></section>
 <section class="fs-dlg-section"><div class="fs-dlg-section-title">Learn more</div>
 <p class="fs-dlg-text">The full manual is docs/MANUAL.md in your formpdf folder.</p>

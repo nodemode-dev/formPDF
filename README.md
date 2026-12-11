@@ -11,12 +11,12 @@
 </p>
 
 <p align="center">
-  <img alt="version 0.68.0" src="https://img.shields.io/badge/version-0.68.0-eef0f4?style=flat-square">
+  <img alt="version 0.70.0" src="https://img.shields.io/badge/version-0.70.0-eef0f4?style=flat-square">
   <img alt="Python" src="https://img.shields.io/badge/python-3.12%2B-3776ab?style=flat-square&logo=python&logoColor=white">
   <img alt="TypeScript" src="https://img.shields.io/badge/typescript-vite-3178c6?style=flat-square">
   <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
   <img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Status: released" src="https://img.shields.io/badge/status-released-d69e2e?style=flat-square">
+  <img alt="Status: Live - v0.70.0" src="https://img.shields.io/badge/status-Live%20--%20v0.70.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -65,7 +65,7 @@
     </td>
     <td width="50%" valign="top">
       <img src="docs/images/formpdf-dock.webp" alt="A quarterly report open in FormPDF with the agent dock at the bottom holding a Claude Code terminal" width="100%"><br><sub>Agent dock: a Claude Code terminal under the open PDF.</sub>
-      <h3>Agents in the window</h3>Ctrl+J opens real terminals already connected to FormPDF's tools, plus a Chat tab that answers about the open PDF.
+      <h3>Agents in the window</h3>Ctrl+J opens real terminals already connected to FormPDF's tools: Claude Code, Codex, Cursor, Antigravity and Grok, each installed with one click when it is missing, plus a Chat tab that answers about the open PDF.
     </td>
   </tr>
 </table>
@@ -80,6 +80,10 @@
   </tr>
 </table>
 
+Connected services: open from and save to NetDocuments (new versions, new documents, and check-in of PDFs opened through ndOffice on Windows), and send for signature with DocuSign (fields placed in formpdf or in DocuSign, status, and the signed copy back), each with a browser sign-in and no keys to type. The registration each service needs is described in [docs/CONNECT.md](docs/CONNECT.md).
+
+Appearance: the Form family's 26 themes (FORM-DARK for a new install), any accent colour, and an interface size from 50 to 200% in Preferences, Interface.
+
 ## Built for agents
 
 90 PDF actions sit in one registry; the window, the command line and the MCP server call the same ones.
@@ -88,10 +92,10 @@
 ./formpdf run actions                                          # list every action
 ./formpdf run page_numbers report.pdf --format "Page {n} of {total}"   # a job without the window
 ./formpdf cli list                                             # every window command
-./formpdf mcp                                                  # MCP server on stdio for Claude Code, Codex, Cursor and Antigravity
+./formpdf mcp                                                  # MCP server on stdio for Claude Code, Codex, Cursor, Antigravity and Grok
 ```
 
-`.mcp.json`, `.codex/config.toml` and `.cursor/mcp.json` are already wired in this repo. With the engine running, Claude Code can also use `claude mcp add --transport http formpdf http://127.0.0.1:8198/mcp`. Ctrl+J (Cmd+J on a Mac) opens an agent dock with real terminals. See [`AGENTS.md`](AGENTS.md).
+`.mcp.json`, `.codex/config.toml` and `.cursor/mcp.json` are already wired in this repo. With the engine running, Claude Code can also use `claude mcp add --transport http formpdf http://127.0.0.1:8198/mcp`. Grok Build reads the same `.mcp.json` as Claude Code. Ctrl+J (Cmd+J on a Mac) opens an agent dock with real terminals and a tab for each of the five agent programs. See [`AGENTS.md`](AGENTS.md).
 
 **Who decides what agents may do.** Only the FormPDF window can change agent access, open the agent dock, change which Claude program it runs, or answer the question "Allow agents to edit?". Agents and other programs, including `./formpdf run` and `./formpdf cli`, follow the choice the person made: they can read, and they ask before changing anything unless the person allowed it. If agent access is changed outside the app, FormPDF treats it as Ask until the person sets it again in the window (the check uses your system keychain; without one it is skipped). This protects the choice, not your files: any program running as you can still read the files you can. Running from source is weaker than the installed app, because there the first program on this computer to ask the engine for the window's key gets it. Details in [`SECURITY.md`](SECURITY.md).
 
@@ -149,7 +153,7 @@ cd formpdf
 | `FORMPDF_ENGINE_WINDOWED` | On Windows the engine is frozen with no console window; set to `0` before `setup/freeze_backend` to keep the console |
 
 > [!IMPORTANT]
-> **Status:** released. FormPDF is built and bundled for macOS, Windows and Linux and has been tested on all three. Gaps include hosted sharing, form JavaScript beyond the standard AcroForm functions and print production (CMYK, flattening). See [`docs/PARITY.md`](docs/PARITY.md).
+> **Status:** live. FormPDF is built and released for macOS, Windows and Linux. Gaps include hosted sharing, form JavaScript beyond the standard AcroForm functions and print production (CMYK, flattening). See [`docs/PARITY.md`](docs/PARITY.md).
 
 **Contributing:** branch from `main`, keep changes to source here, and leave packaging and releases to FormCompiler. See [`CLAUDE.md`](CLAUDE.md) and [`AGENTS.md`](AGENTS.md).
 

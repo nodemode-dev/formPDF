@@ -83,7 +83,7 @@ const SHELL = `<div class="fs-pdfwb" tabindex="-1" role="region" aria-label="PDF
 <button class="fs-tt-btn fs-pdfwb-openbtn" type="button" data-a="open-menu" title="Open or create a PDF" aria-label="Open or create a PDF" aria-haspopup="menu">${icon('folderOpen', 16)}${icon('chevronDown', 10)}</button>
 <button class="fs-tt-btn fs-pdfwb-viewbtn" type="button" data-a="viewer" title="View only: hide the editing tools" aria-label="View only" aria-pressed="false">${icon('eye', 16)}<span class="fs-pdfwb-viewlbl">View only</span></button>
 <button class="fs-tt-btn" type="button" data-a="print" title="Print" aria-label="Print">${svg(LOCAL.print)}</button>
-<button class="fs-tt-btn fs-agent-btn" type="button" data-a="claude" title="Claude Code" aria-label="Claude Code">${icon('agent', 16)}</button>
+<button class="fs-tt-btn fs-agent-btn" type="button" data-a="claude" title="Claude Code" aria-label="Claude Code">${icon('claudeCode', 16)}</button>
 <button class="fs-tt-btn" type="button" data-a="terminal" title="Terminal" aria-label="Terminal">${icon('terminal', 16)}</button>
 <button class="fs-share-btn" type="button" data-a="save">${icon('save', 14)}<span>Save</span></button>
 <button class="fs-icon-btn fs-pdfwb-close" type="button" data-a="close" title="Close" aria-label="Close">${icon('close', 16)}</button>
@@ -320,12 +320,12 @@ class Workbench {
     lateTools(this.panes.root, this.host, (cmds) => { this.cmds.add(...cmds); syncTools(this.host); void this.native?.build().catch(() => undefined); });
     void loadPlugins();
     const menus: MenuDef[] = [
-      { label: 'File', items: ['pdf-home', 'pdf-open', 'pdf-create-pictures', 'pdf-create-files', 'pdf-scan', '-', 'pdf-save', 'pdf-save-as', 'pdf-preview', 'pdf-print', '-', 'pdf-close'] },
+      { label: 'File', items: ['pdf-home', 'pdf-open', 'netdocs-open', 'pdf-create-pictures', 'pdf-create-files', 'pdf-scan', '-', 'pdf-save', 'pdf-save-as', 'netdocs-save', 'pdf-preview', 'pdf-print', '-', 'docusign-send', 'docusign-envelopes', '-', 'pdf-close'] },
       { label: 'Edit', items: ['pdf-undo', 'pdf-redo', 'pdf-undo-agent', '-', 'tool-content-select', 'tool-add-text', 'tool-add-picture', '-', 'tool-fonts', 'tool-move-to-page', '-', 'pdf-find'] },
-      { label: 'View', items: ['pdf-viewer', '-', ...LAYOUTS.map(([v]) => `pdf-layout-${v}`), 'pdf-cover', '-', 'pdf-reading', '-', 'pdf-zoom-in', 'pdf-zoom-out', 'pdf-fit-width', 'pdf-fit-page', 'pdf-rotate', '-', 'pdf-compare', '-', 'pdf-custom-title-bar', 'pdf-menus-in-window'] },
+      { label: 'View', items: ['pdf-viewer', '-', ...LAYOUTS.map(([v]) => `pdf-layout-${v}`), 'pdf-cover', '-', 'pdf-reading', '-', 'pdf-zoom-in', 'pdf-zoom-out', 'pdf-fit-width', 'pdf-fit-page', 'pdf-rotate', '-', 'view-ui-zoom-in', 'view-ui-zoom-out', 'view-ui-actual-size', '-', 'pdf-compare', '-', 'pdf-custom-title-bar', 'pdf-menus-in-window'] },
       { label: 'Tools', items: [...TABS.map(([t]) => `pdf-tab-${t}`), '-', 'tool-lists', 'tool-lists-record'] },
       { label: 'Extensions', items: () => extensionMenu() },
-      { label: 'Window', items: () => [...this.ws.menuItems(), '-', 'view-agent-dock', 'view-new-terminal', 'agent-claude-code', 'agent-chat'] },
+      { label: 'Window', items: () => [...this.ws.menuItems(), '-', 'view-agent-dock', 'view-new-terminal', 'agent-claude-code', 'agent-chat', '-', 'agent-install-claude', 'agent-install-codex', 'agent-install-cursor', 'agent-install-antigravity', 'agent-install-grok'] },
       { label: 'Help', items: ['pdf-palette', 'pdf-help', 'pdf-shortcuts', '-', 'demo-pages', 'demo-sign', 'demo-protect', '-', 'pdf-agents', 'pdf-preferences'] },
     ];
     this.menubar = new MenuBar(q(this.root, '.fs-pdfwb-menubar'), this.cmds, menus);
@@ -339,7 +339,7 @@ class Workbench {
     this.openMenu = new PopupMenu(this.cmds, null, true);
     this.openMenu.panel.classList.add('fs-pdfwb-menu');
     this.openMenu.onClose = () => { this.menuClosed = performance.now(); };
-    this.openMenu.setItems(['pdf-open', 'pdf-create-pictures', 'pdf-create-files', 'pdf-scan', '-', 'pdf-compare']);
+    this.openMenu.setItems(['pdf-open', 'netdocs-open', 'pdf-create-pictures', 'pdf-create-files', 'pdf-scan', '-', 'pdf-compare']);
     this.layoutMenu = new PopupMenu(this.cmds, null, true);
     this.layoutMenu.panel.classList.add('fs-pdfwb-menu');
     this.layoutMenu.onClose = () => { this.menuClosed = performance.now(); };
@@ -691,7 +691,7 @@ class Workbench {
       case 'home': this.close(); break;
       case 'agents': this.opts.app.agents(); break;
       case 'claude': this.cmds.run('agent-claude-code'); break;
-      case 'terminal': this.cmds.run('view-agent-dock'); break;
+      case 'terminal': this.cmds.run('view-terminal'); break;
       case 'undo-agent': void this.undoAgent(); break;
       case 'undo': this.undo(); break;
       case 'redo': this.redo(); break;
@@ -1404,6 +1404,28 @@ class Workbench {
     this.syncChrome();
     toast(chosen.kind === 'download' ? `Downloaded ${d.name}` : `Saved to ${where}`);
     return true;
+  }
+
+  async saveThrough(send: (id: string, name: string) => Promise<boolean>): Promise<boolean> {
+    if (!this.doc) return false;
+    if (this.annot.areas.length) { toast('Apply or clear the redaction marks first.', 'error'); return false; }
+    if (this.organizer.dirty) await this.applyOrganize();
+    if (this.organizer.dirty) return false;
+    const name = this.doc.name;
+    const id = await this.run('Saving', () => this.flush());
+    if (!id || !this.doc) return false;
+    if (!(await this.run('Saving', () => send(id, name)))) return false;
+    this.savedId = id;
+    this.syncChrome();
+    return true;
+  }
+
+  async readyCopy(): Promise<string | null> {
+    if (!this.doc) return null;
+    if (this.annot.areas.length) { toast('Apply or clear the redaction marks first.', 'error'); return null; }
+    if (this.organizer.dirty) await this.applyOrganize();
+    if (this.organizer.dirty) return null;
+    return (await this.run('Sending', () => this.flush())) ?? null;
   }
 
   async dropped(given: File[]): Promise<void> {

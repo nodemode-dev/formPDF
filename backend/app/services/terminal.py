@@ -69,7 +69,10 @@ def bind(loop: asyncio.AbstractEventLoop) -> None:
 
 def login_shell() -> list[str]:
     if os.name == "nt":
-        return [os.environ.get("COMSPEC", "cmd.exe")]
+        named = os.environ.get("COMSPEC", "").strip().strip('"')
+        if named and os.path.isfile(named):
+            return [named]
+        return [shutil.which("powershell.exe") or shutil.which("pwsh.exe") or shutil.which("cmd.exe") or "cmd.exe"]
     shell = os.environ.get("SHELL") or shutil.which("bash") or "/bin/sh"
     return [shell, "-l"]
 

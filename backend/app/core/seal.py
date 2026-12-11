@@ -9,9 +9,9 @@ FIELD = "seal"
 SHAPE_ACCOUNT = "settings-seal-shape"
 SHAPE = "2"
 NOTE = "sealNote"
-PATHS = ("claudeBin", "codexBin", "cursorBin", "antigravityBin")
+PATHS = ("claudeBin", "codexBin", "cursorBin", "antigravityBin", "grokBin")
 WORDS = ("claudeFolder", "claudeFirstMessage")
-LATER = ("codexBin", "cursorBin", "antigravityBin") + WORDS
+LATER = ("codexBin", "cursorBin", "antigravityBin", "grokBin") + WORDS
 SEALED = ("outsideAgents", "agentsAllowed") + PATHS + WORDS
 _CACHE: dict = {"tried": False, "available": False, "key": None, "shape": None}
 

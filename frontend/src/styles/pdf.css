@@ -537,7 +537,7 @@
 .fs-pdfwb-pane.has-chips > .fs-pdfwb-sec:not(.is-ws-float) { border-bottom: 0; }
 .fs-pdfwb-tab.is-ws-off:not(.is-on) { display: none; }
 .fs-ws-btn { flex: none; display: inline-flex; align-items: center; gap: 6px; width: auto; margin-left: auto; padding: 0 8px; font-size: var(--fs-12); }
-.fs-pdfwb-tools > .fs-ws-btn { grid-row: 1; grid-column: 1; justify-self: end; align-self: center; height: 24px; margin-right: var(--space-3); }
+.fs-pdfwb-tools > .fs-ws-btn { position: relative; z-index: var(--z-local-2); grid-row: 1; grid-column: 1; justify-self: end; align-self: center; height: 24px; margin-right: var(--space-3); box-shadow: -18px 0 12px -2px var(--surface-1), var(--space-3) 0 0 2px var(--surface-1); }
 .fs-pdfwb-tools > .fs-pdfwb-tabs { grid-column: 1; padding-right: 140px; }
 .fs-pdfwb-tools > .fs-pdfwb-set { grid-column: 1; }
 .fs-ws-notes { display: flex; flex-direction: column; flex: 0 0 42%; min-height: 0; border-top: 1px solid var(--line-0); }
