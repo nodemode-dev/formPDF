@@ -1131,3 +1131,12 @@ Removed from `terminal.open` (dock-adapter.ts) and `installAgent` (app.ts):
         if (kind.startsWith('install:')) return record(await call('POST', '/api/agents/install', { kind: kind.slice(8), cols: size.cols, rows: size.rows }));
     await dock.program(`install:${kind}`);
 ```
+
+## 148. The applications menu notice and its setting · _v0.70.0, logged 2026-12-11 (ui/desktop-entry.ts new; ui/toast.ts toast; app.ts startApp; ui/app-dialogs.ts the Applications menu group, show; styles/app-dialogs.css .fs-prefs-group[hidden]; ui/i18n/*.ts three strings)
+
+kind: feat · logged: v0.70.0 · 2026-12-11
+
+The shell's `desktop_entry_status` (backend entry 152) is asked once at start, only inside the desktop app on Linux; elsewhere nothing is asked. When this start added the entry, one toast says "FormPDF was added to your applications menu. You can remove it now or turn this off at any time in Preferences." with a Remove button, held 15 seconds. The family's text says Settings; formpdf's settings are Preferences, so the notice names them. The toast is the app's own: `toast` takes an optional action, drawn with the `.fs-dlg-toast` styles that were already in app-dialogs.css, and the button runs it and lets the toast go.
+
+Preferences, General has an Applications menu group with "Add to the applications menu (AppImage)". It is hidden unless this is an AppImage, which is known from the status asked at start, so the group is shown or hidden before the dialog opens and nothing moves. Unticking removes the entry and its icons; ticking writes them again. `.fs-prefs-group[hidden]` makes the group's `display: flex` give way to `hidden`. The three strings are in every language table, each naming Preferences by its own table's word.
+

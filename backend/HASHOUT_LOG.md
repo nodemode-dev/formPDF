@@ -1158,3 +1158,13 @@ kind: fix · logged: v0.70.0 · 2026-12-11
 The AppImage carries libwayland-client, -cursor, -egl and -server from the machine that built it. On a newer system the system's Mesa EGL driver needs the newer libwayland-client, and with the AppImage's copy found first WebKitGTK stops at start with "Could not create default EGL display: EGL_BAD_PARAMETER". `system_wayland.rs` is the family's file from FormVis 2.10.1, with `FORMPDF_BUNDLED_WAYLAND` and `formpdf:` in place of FormVis's: when the window runs from an AppImage (`APPDIR`) that carries one of the four libraries and the system has a copy for this processor, it starts itself once more with the system's copies in `LD_PRELOAD`; the web view's processes inherit it. `FORMPDF_BUNDLED_WAYLAND=1` keeps the AppImage's own copies. `main()` calls it first on Linux, before the launch time is marked, so the time counts from the start that stays. deb, rpm and Flatpak have no `APPDIR` and are not affected.
 
 Checked: `cargo check --locked` in src-tauri. Not run on a Wayland desktop or from a built AppImage.
+
+## 152. The AppImage adds itself to the applications menu · _v0.70.0, logged 2026-12-11 (src-tauri/src/desktop_entry.rs new; src-tauri/src/main.rs DESKTOP, desktop_entry_status, desktop_entry_set, invoke_handler, setup; src-tauri/build.rs; src-tauri/capabilities/default.json)
+
+kind: feat · logged: v0.70.0 · 2026-12-11
+
+An AppImage is one file with no installer, so nothing put FormPDF in the desktop's applications menu. `desktop_entry.rs` is the family's file, unchanged. `setup` syncs it on Linux (after the Wayland restart of entry 151, which happens before `main` goes on): from an AppImage it writes `~/.local/share/applications/ai.nodemode.formpdf.desktop` (the bundle identifier as the file name, the AppImage's path in `Exec`, the running program's name as `StartupWMClass`, categories `Office;Viewer;Graphics;`) and the icons under `icons/hicolor`, and keeps the entry pointing at the AppImage when the file moves. A file in the config folder records that the person turned it off. deb and rpm carry their own entry, and there it does nothing.
+
+`desktop_entry_status` and `desktop_entry_set(on)` answer the window: the outcome of this start (`added`, `updated`, `kept`, `off`, `failed`, `none`), whether this is an AppImage, whether the entry is on, and its path; turning it off removes the entry and its icons. On macOS and Windows the two commands answer `none` with `appimage: false`. Both are in the build manifest and the window's capability.
+
+Checked: `cargo check --locked` with no warnings. Not run in a desktop session or from a built AppImage.

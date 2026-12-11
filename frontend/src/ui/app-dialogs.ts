@@ -3,6 +3,7 @@ import { loadPlugins, type PluginInfo } from '../pdf/plugins';
 import { VERSION } from '../version';
 import { brandMark } from './brand';
 import { formatKeys, type Command, type Commands } from './commands';
+import { menuEntry, setMenuEntry } from './desktop-entry';
 import { confirmAction, Dialog } from './dialogs';
 import { language, languages, setLanguage, t } from './i18n';
 import { isLang } from './i18n/langs';
@@ -130,6 +131,9 @@ class PreferencesDialog extends Dialog {
 <section class="fs-prefs-group" data-in="General"><h3 class="fs-prefs-label">Comments and stamps</h3>
 <label class="fs-field"><span>Author</span><input class="fs-input fs-dlg-pref-author" type="text" spellcheck="false" placeholder="Your name, written on comments you apply"></label>
 </section>
+<section class="fs-prefs-group fs-dlg-menuentry" data-in="General" hidden><h3 class="fs-prefs-label">Applications menu</h3>
+<div class="fs-field"><span></span><label class="fs-check"><input type="checkbox" data-f="menuentry"><span>Add to the applications menu (AppImage)</span></label></div>
+</section>
 <section class="fs-prefs-group" data-in="Units &amp; Rulers"><h3 class="fs-prefs-label">Measurements</h3>
 <div class="fs-field"><span>Units</span><div class="fs-seg is-quiet" data-seg="units"><button type="button" data-v="pt">Points</button><button type="button" data-v="in">Inches</button><button type="button" data-v="cm">Centimetres</button></div></div>
 </section>
@@ -198,6 +202,8 @@ class PreferencesDialog extends Dialog {
     this.tsa = q<HTMLInputElement>(box, '.fs-dlg-pref-tsa');
     this.formScripts = q<HTMLInputElement>(box, '[data-f="formscripts"]');
     this.formScripts.addEventListener('change', () => this.persist({ formScripts: this.formScripts.checked }));
+    const entry = q<HTMLInputElement>(box, '[data-f="menuentry"]');
+    entry.addEventListener('change', () => void setMenuEntry(entry.checked).then(() => setChecked(entry, menuEntry()?.enabled === true)));
     q(box, '.fs-dlg-plugs').addEventListener('change', (e) => {
       const t = e.target as HTMLInputElement;
       const id = t.closest<HTMLElement>('[data-key]')?.dataset.key;
@@ -517,6 +523,9 @@ class PreferencesDialog extends Dialog {
   show(h: AgentHooks): void {
     this.h = h;
     this.syncLook();
+    const entry = menuEntry();
+    setHidden(q(this.body, '.fs-dlg-menuentry'), entry?.appimage !== true);
+    setChecked(q<HTMLInputElement>(this.body, '[data-f="menuentry"]'), entry?.enabled === true);
     setValue(this.access, h.agentAccess());
     this.open(this.nav.querySelector<HTMLElement>('.is-active') ?? this.nav.querySelector<HTMLElement>('.fs-prefs-railtab'));
     this.markSection(this.current || 'General');

@@ -17,6 +17,7 @@ import { Batch } from './ui/batch';
 import { comboOf, type Command } from './ui/commands';
 import { anyDialogOpen, confirmAction, promptName } from './ui/dialogs';
 import { language, setLanguage, startLanguage, startPageTranslator, tf } from './ui/i18n';
+import { startMenuEntry } from './ui/desktop-entry';
 import { docusignEnvelopes, docusignSend } from './ui/docusign';
 import { netdocsOpen, netdocsSave } from './ui/netdocs';
 import { isLang } from './ui/i18n/langs';
@@ -43,6 +44,7 @@ export async function startApp(): Promise<void> {
   await loadWindowKey();
   await startLanguage(() => api.settings().then((s) => s.language));
   startPageTranslator();
+  void startMenuEntry();
   document.title = `FormPDF ${VERSION}`;
   const live = new LiveClient(navigator.platform || 'window');
   let agentAccess = 'ask';
