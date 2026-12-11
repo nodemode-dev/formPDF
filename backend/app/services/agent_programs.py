@@ -224,12 +224,10 @@ TITLES = {"claude": "Claude Code", **{kind: p["title"] for kind, p in PROGRAMS.i
 
 
 def install_argv(kind: str) -> list[str]:
-    line = agent_lookup.install(kind)
-    if not line:
+    words = agent_lookup.install_argv(kind)
+    if not words:
         raise AgentError(f"formpdf has no install command for {TITLES.get(kind, kind)} on this computer", 404)
-    if agent_lookup.windows():
-        return ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", line]
-    return [terminal.login_shell()[0], "-l", "-c", line]
+    return words
 
 
 def _forget_when_done(session: terminal.Session) -> None:

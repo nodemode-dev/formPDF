@@ -2426,6 +2426,7 @@ export const ko: Record<string, string> = {
 "Install Codex": "Codex 설치",
 "Install Cursor": "Cursor 설치",
 "Install Antigravity": "Antigravity 설치",
+"Install Grok": "Grok 설치",
 "{0} is not on this computer yet. formpdf can install it with its maker’s own command, run in a terminal tab in the dock:": "이 컴퓨터에는 아직 {0}이(가) 없습니다. formpdf는 에이전트 도크의 터미널 탭에서 제작사의 공식 명령으로 설치할 수 있습니다:",
 "formpdf installs {0} with its maker’s own command, run in a terminal tab in the dock:": "formpdf는 에이전트 도크의 터미널 탭에서 제작사의 공식 명령으로 {0}을(를) 설치합니다:",
 "Add it to a NetDocuments cabinet as a new document.": "새 문서로 NetDocuments 캐비닛에 추가합니다.",

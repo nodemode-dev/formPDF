@@ -2426,6 +2426,7 @@ export const zhTW: Record<string, string> = {
 "Install Codex": "安裝 Codex",
 "Install Cursor": "安裝 Cursor",
 "Install Antigravity": "安裝 Antigravity",
+"Install Grok": "安裝 Grok",
 "{0} is not on this computer yet. formpdf can install it with its maker’s own command, run in a terminal tab in the dock:": "這台電腦上還沒有 {0}。formpdf 可以在代理程式停駐列的終端機分頁中，用其開發商自己的指令安裝它：",
 "formpdf installs {0} with its maker’s own command, run in a terminal tab in the dock:": "formpdf 會在代理程式停駐列的終端機分頁中，用開發商自己的指令安裝 {0}：",
 "Add it to a NetDocuments cabinet as a new document.": "將其作為新文件加入 NetDocuments 檔案櫃。",

@@ -2426,6 +2426,7 @@ export const ja: Record<string, string> = {
 "Install Codex": "Codex をインストール",
 "Install Cursor": "Cursor をインストール",
 "Install Antigravity": "Antigravity をインストール",
+"Install Grok": "Grok をインストール",
 "{0} is not on this computer yet. formpdf can install it with its maker’s own command, run in a terminal tab in the dock:": "{0} はまだこのコンピューターにありません。formpdf はエージェントドックのターミナルタブで、提供元の公式コマンドを使ってインストールできます:",
 "formpdf installs {0} with its maker’s own command, run in a terminal tab in the dock:": "formpdf はエージェントドックのターミナルタブで、提供元の公式コマンドを使って {0} をインストールします:",
 "Add it to a NetDocuments cabinet as a new document.": "新しい文書として NetDocuments のキャビネットに追加します。",

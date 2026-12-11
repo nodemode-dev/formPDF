@@ -1132,3 +1132,21 @@ Removed from `_argv` and `_run` (chat.py):
         proc = subprocess.Popen(cmd, cwd=folder, env=claude_code.child_env(path), stdin=subprocess.PIPE if piped is not None else subprocess.DEVNULL,
         if piped is not None:
 ```
+
+## 150. The install tab takes its words from the finder, and Grok can be installed · _v0.70.0, logged 2026-12-11 (services/agent_programs.py install_argv; routers/agentdock.py InstallAgent)
+
+kind: refactor · logged: v0.70.0 · 2026-12-11
+
+Entry 141 built the install tab's words in formpdf: PowerShell `-NoProfile -ExecutionPolicy Bypass -Command <line>` on Windows, the login shell with `-l -c <line>` elsewhere. Finder 1.2.0 has the same as `install_argv(kind)` (with `-NoLogo` added), so `agent_programs.install_argv` now only asks it and keeps formpdf's refusal, a 404 with a sentence, for a program with no line on this system. `POST /api/agents/install` takes `grok` too, whose lines are xAI's own (`curl -fsSL https://x.ai/cli/install.sh | bash`, on Windows `irm https://x.ai/cli/install.ps1 | iex`). Nothing else changed: the tab is a shell tab named "Install <program>", a second request returns the running tab, and the caches are dropped when it ends.
+
+Checked: `install_argv` gives the login shell on Linux and PowerShell with xAI's and Cursor's PowerShell lines for Windows; an install tab with a stand-in line ran, ended and cleared the status cache. The real installers were not run.
+
+Removed from `install_argv` (agent_programs.py):
+
+```py
+    line = agent_lookup.install(kind)
+    if not line:
+    if agent_lookup.windows():
+        return ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", line]
+    return [terminal.login_shell()[0], "-l", "-c", line]
+```

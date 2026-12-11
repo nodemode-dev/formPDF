@@ -2426,6 +2426,7 @@ export const nl: Record<string, string> = {
 "Install Codex": "Codex installeren",
 "Install Cursor": "Cursor installeren",
 "Install Antigravity": "Antigravity installeren",
+"Install Grok": "Grok installeren",
 "{0} is not on this computer yet. formpdf can install it with its maker’s own command, run in a terminal tab in the dock:": "{0} staat nog niet op deze computer. formpdf kan het installeren met de eigen opdracht van de maker, in een terminaltabblad in het agentpaneel:",
 "formpdf installs {0} with its maker’s own command, run in a terminal tab in the dock:": "formpdf installeert {0} met de eigen opdracht van de maker, in een terminaltabblad in het agentpaneel:",
 "Add it to a NetDocuments cabinet as a new document.": "Voeg het als nieuw document toe aan een NetDocuments-kast.",

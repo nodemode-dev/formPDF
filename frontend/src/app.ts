@@ -30,9 +30,9 @@ import { applyTheme } from './ui/themes';
 import { toast } from './ui/toast';
 import { VERSION } from './version';
 
-const AGENT_NAMES = { claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor', antigravity: 'Antigravity' } as const;
+const AGENT_NAMES = { claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor', antigravity: 'Antigravity', grok: 'Grok' } as const;
 type AgentId = keyof typeof AGENT_NAMES;
-const INSTALL_LABELS: Record<AgentId, string> = { claude: 'Install Claude Code', codex: 'Install Codex', cursor: 'Install Cursor', antigravity: 'Install Antigravity' };
+const INSTALL_LABELS: Record<AgentId, string> = { claude: 'Install Claude Code', codex: 'Install Codex', cursor: 'Install Cursor', antigravity: 'Install Antigravity', grok: 'Install Grok' };
 
 function dockWasOpen(): boolean {
   try { return (JSON.parse(localStorage.getItem(DOCK_KEY) ?? '{}') as { open?: unknown }).open === true; } catch { return false; }
@@ -78,7 +78,7 @@ export async function startApp(): Promise<void> {
       ? tf('{0} is not on this computer yet. formpdf can install it with its maker’s own command, run in a terminal tab in the dock:', AGENT_NAMES[kind])
       : tf('formpdf installs {0} with its maker’s own command, run in a terminal tab in the dock:', AGENT_NAMES[kind]);
     if (!(await confirmAction(INSTALL_LABELS[kind], `${lead} ${now?.install ?? ''}`.trim(), INSTALL_LABELS[kind]))) return;
-    await dock.program(`install:${kind}`);
+    await dock.install(kind);
   };
   const claudeMissing = async (): Promise<void> => {
     if ((await agentNow('claude'))?.installed === false) await installAgent('claude', true);

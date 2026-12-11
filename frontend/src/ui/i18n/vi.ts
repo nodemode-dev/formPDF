@@ -2426,6 +2426,7 @@ export const vi: Record<string, string> = {
 "Install Codex": "Cài đặt Codex",
 "Install Cursor": "Cài đặt Cursor",
 "Install Antigravity": "Cài đặt Antigravity",
+"Install Grok": "Cài đặt Grok",
 "{0} is not on this computer yet. formpdf can install it with its maker’s own command, run in a terminal tab in the dock:": "{0} chưa có trên máy tính này. formpdf có thể cài đặt bằng lệnh riêng của nhà phát triển, trong một thẻ terminal trên thanh neo tác nhân:",
 "formpdf installs {0} with its maker’s own command, run in a terminal tab in the dock:": "formpdf cài đặt {0} bằng lệnh riêng của nhà phát triển, trong một thẻ terminal trên thanh neo tác nhân:",
 "Add it to a NetDocuments cabinet as a new document.": "Thêm vào một tủ NetDocuments dưới dạng tài liệu mới.",

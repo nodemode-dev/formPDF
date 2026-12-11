@@ -2426,6 +2426,7 @@ export const da: Record<string, string> = {
 "Install Codex": "Installér Codex",
 "Install Cursor": "Installér Cursor",
 "Install Antigravity": "Installér Antigravity",
+"Install Grok": "Installér Grok",
 "{0} is not on this computer yet. formpdf can install it with its maker’s own command, run in a terminal tab in the dock:": "{0} er ikke på denne computer endnu. formpdf kan installere det med producentens egen kommando i en terminalfane i agentpanelet:",
 "formpdf installs {0} with its maker’s own command, run in a terminal tab in the dock:": "formpdf installerer {0} med producentens egen kommando i en terminalfane i agentpanelet:",
 "Add it to a NetDocuments cabinet as a new document.": "Føj det til et NetDocuments-skab som et nyt dokument.",

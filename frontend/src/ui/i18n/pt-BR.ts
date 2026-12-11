@@ -2426,6 +2426,7 @@ export const ptBR: Record<string, string> = {
 "Install Codex": "Instalar Codex",
 "Install Cursor": "Instalar Cursor",
 "Install Antigravity": "Instalar Antigravity",
+"Install Grok": "Instalar Grok",
 "{0} is not on this computer yet. formpdf can install it with its maker’s own command, run in a terminal tab in the dock:": "{0} ainda não está neste computador. O formpdf pode instalá-lo com o comando do próprio fabricante, em uma aba de terminal do painel de agentes:",
 "formpdf installs {0} with its maker’s own command, run in a terminal tab in the dock:": "O formpdf instala {0} com o comando do próprio fabricante, em uma aba de terminal do painel de agentes:",
 "Add it to a NetDocuments cabinet as a new document.": "Adicione-o a um gabinete do NetDocuments como um documento novo.",

@@ -2426,6 +2426,7 @@ export const tr: Record<string, string> = {
 "Install Codex": "Codex'i yükle",
 "Install Cursor": "Cursor'ı yükle",
 "Install Antigravity": "Antigravity'yi yükle",
+"Install Grok": "Grok'u yükle",
 "{0} is not on this computer yet. formpdf can install it with its maker’s own command, run in a terminal tab in the dock:": "{0} henüz bu bilgisayarda yok. formpdf onu üreticisinin kendi komutuyla, aracı panelindeki bir terminal sekmesinde yükleyebilir:",
 "formpdf installs {0} with its maker’s own command, run in a terminal tab in the dock:": "formpdf, {0} uygulamasını üreticisinin kendi komutuyla aracı panelindeki bir terminal sekmesinde yükler:",
 "Add it to a NetDocuments cabinet as a new document.": "Yeni bir belge olarak bir NetDocuments dolabına ekleyin.",

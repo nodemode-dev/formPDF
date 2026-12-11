@@ -185,7 +185,6 @@ export function formpdfDock(o: DockHooks): { adapter: DockAdapter<OwnKind>; desk
         return tabs;
       },
       open: async (kind, size) => {
-        if (kind.startsWith('install:')) return record(await call('POST', '/api/agents/install', { kind: kind.slice(8), cols: size.cols, rows: size.rows }));
         if (kind === 'shell' && o.claudeFirst()) o.missing('claude');
         if (kind === 'shell') return record(await call('POST', '/api/terminals', { cols: size.cols, rows: size.rows }));
         if (kind === 'codex' || kind === 'cursor' || kind === 'antigravity' || kind === 'grok') return record(await call('POST', '/api/agents/open', { kind, cols: size.cols, rows: size.rows }));
@@ -206,6 +205,7 @@ export function formpdfDock(o: DockHooks): { adapter: DockAdapter<OwnKind>; desk
       }
       return out;
     },
+    install: async (kind, size) => record(await call('POST', '/api/agents/install', { kind, cols: size.cols, rows: size.rows })),
     chat: {
       pane: (host) => {
         const chat = new ChatPane();

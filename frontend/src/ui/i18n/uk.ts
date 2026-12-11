@@ -2426,6 +2426,7 @@ export const uk: Record<string, string> = {
 "Install Codex": "Установити Codex",
 "Install Cursor": "Установити Cursor",
 "Install Antigravity": "Установити Antigravity",
+"Install Grok": "Установити Grok",
 "{0} is not on this computer yet. formpdf can install it with its maker’s own command, run in a terminal tab in the dock:": "{0} ще немає на цьому комп’ютері. formpdf може встановити його власною командою розробника у вкладці термінала на панелі агента:",
 "formpdf installs {0} with its maker’s own command, run in a terminal tab in the dock:": "formpdf встановлює {0} власною командою розробника у вкладці термінала на панелі агента:",
 "Add it to a NetDocuments cabinet as a new document.": "Додайте його до шафи NetDocuments як новий документ.",

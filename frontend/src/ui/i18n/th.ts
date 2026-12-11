@@ -2426,6 +2426,7 @@ export const th: Record<string, string> = {
 "Install Codex": "ติดตั้ง Codex",
 "Install Cursor": "ติดตั้ง Cursor",
 "Install Antigravity": "ติดตั้ง Antigravity",
+"Install Grok": "ติดตั้ง Grok",
 "{0} is not on this computer yet. formpdf can install it with its maker’s own command, run in a terminal tab in the dock:": "ยังไม่มี {0} ในคอมพิวเตอร์เครื่องนี้ formpdf ติดตั้งให้ได้ด้วยคำสั่งของผู้พัฒนาเอง ในแท็บเทอร์มินัลบนแท่นเอเจนต์:",
 "formpdf installs {0} with its maker’s own command, run in a terminal tab in the dock:": "formpdf ติดตั้ง {0} ด้วยคำสั่งของผู้พัฒนาเอง ในแท็บเทอร์มินัลบนแท่นเอเจนต์:",
 "Add it to a NetDocuments cabinet as a new document.": "เพิ่มลงในตู้เอกสาร NetDocuments เป็นเอกสารใหม่",

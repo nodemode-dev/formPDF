@@ -2426,6 +2426,7 @@ export const zhCN: Record<string, string> = {
 "Install Codex": "安装 Codex",
 "Install Cursor": "安装 Cursor",
 "Install Antigravity": "安装 Antigravity",
+"Install Grok": "安装 Grok",
 "{0} is not on this computer yet. formpdf can install it with its maker’s own command, run in a terminal tab in the dock:": "此电脑上还没有 {0}。formpdf 可以在智能体停靠栏的终端标签页中，用其开发商自己的命令安装它：",
 "formpdf installs {0} with its maker’s own command, run in a terminal tab in the dock:": "formpdf 会在智能体停靠栏的终端标签页中，用开发商自己的命令安装 {0}：",
 "Add it to a NetDocuments cabinet as a new document.": "将其作为新文档添加到 NetDocuments 文件柜。",

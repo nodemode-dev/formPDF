@@ -2426,6 +2426,7 @@ export const hu: Record<string, string> = {
 "Install Codex": "Codex telepítése",
 "Install Cursor": "Cursor telepítése",
 "Install Antigravity": "Antigravity telepítése",
+"Install Grok": "Grok telepítése",
 "{0} is not on this computer yet. formpdf can install it with its maker’s own command, run in a terminal tab in the dock:": "{0} még nincs ezen a számítógépen. A formpdf telepítheti a készítő saját parancsával, az ügynökpanel egyik terminállapján:",
 "formpdf installs {0} with its maker’s own command, run in a terminal tab in the dock:": "A formpdf a készítő saját parancsával telepíti ezt: {0}, az ügynökpanel egyik terminállapján:",
 "Add it to a NetDocuments cabinet as a new document.": "Adja hozzá egy NetDocuments-szekrényhez új dokumentumként.",

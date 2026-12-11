@@ -1116,3 +1116,18 @@ kind: feat · logged: v0.70.0 · 2026-12-11
 The adapter's own kinds are `antigravity` and `grok` (`OwnKind`); `tabs().builtin` lists `grok`, `agentStatus()` reports it from `/api/agents/status`, and `terminal.open('grok')` goes to `/api/agents/open` like the other programs. The module draws the Grok button and its More agents row itself (dock 2.3.0). Preferences, Agents has a Grok program field (`grokBin`, sealed like the others).
 
 Six English sentences that named Claude Code, Codex, Cursor and Antigravity now name Grok after them. They are keys of the language tables, so each changed in place in all 23 full tables (es-MX and fr-CA hold none of them): German by hand, the rest by a script that put Grok after Antigravity with the list's own separator and conjunction, and by hand-written replacements where the names take case endings or particles (Hungarian `a Groknak`, `Grokban`, `a Grokot`; Finnish `Grokille`, `Grokissa`, `Grokin`; Turkish `Grok'a`, `Grok'ta`, `Grok'u`; Korean `Grok을`). Every line was read back. "Grok program" is new in every table, and "Grok" (the dock's own word for the tab, which the parity check reads from the module) is in every table as the name it is, so the parity count stays where it was (104 missing, the same as 0.69.0).
+
+## 147. The dock's own Install buttons run the install route, and Grok can be installed from the menus · _v0.70.0, logged 2026-12-11 (dock-adapter.ts install, terminal.open; app.ts AGENT_NAMES, INSTALL_LABELS, installAgent; automation/catalogue.ts WINDOW_ONLY; pdf/workbench.ts the Window menu; ui/i18n/*.ts Install Grok)
+
+kind: feat · logged: v0.70.0 · 2026-12-11
+
+Dock 2.3.x draws an Install button for a missing program in its More agents row and in Claude Code's not-installed note when the adapter gives `install(kind, { cols, rows })`. The adapter's `install` posts `{kind, cols, rows}` to `/api/agents/install` (backend entries 141 and 150) and returns the tab's record; the module shows the tab, says it is installing, asks `agentStatus()` again when the tab ends and opens the program when it is there. One click runs it; the command is the first thing the tab shows.
+
+Entry 142 reached the same route through `terminal.open` with the kind `install:<program>`, which the module did not know about. That path is gone: the palette's and Window menu's Install commands still ask first and show the line, then call the module's own `dock.install(kind)`, so a menu install and a button install are one thing (one at a time, the same reopen at the end). `agent-install-grok` is new, window only like the others, in the palette and the Window menu, and "Install Grok" is in every language table (Turkish `Grok'u yükle`, the rest from each table's own "Install Antigravity").
+
+Removed from `terminal.open` (dock-adapter.ts) and `installAgent` (app.ts):
+
+```ts
+        if (kind.startsWith('install:')) return record(await call('POST', '/api/agents/install', { kind: kind.slice(8), cols: size.cols, rows: size.rows }));
+    await dock.program(`install:${kind}`);
+```
