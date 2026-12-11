@@ -139,4 +139,4 @@ def test_agents_install_adds_formpdf_to_antigravity_and_keeps_what_is_there(tmp_
 
 def test_the_shared_finder_imports_nothing_from_the_app():
     imports = set(re.findall(r"^\s*(?:from|import)\s+([\w.]+)", (REPO / LOOKUP).read_text(encoding="utf-8"), re.M))
-    assert imports == {"__future__", "dataclasses", "os", "pathlib", "re", "shutil", "signal", "subprocess", "sys", "threading", "time", "winreg"}
+    assert imports == {"__future__", "ctypes", "dataclasses", "os", "pathlib", "re", "shutil", "signal", "subprocess", "sys", "threading", "time", "winreg"}

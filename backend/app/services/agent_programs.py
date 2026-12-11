@@ -12,9 +12,6 @@ from app.services.claude_code import AgentError
 
 TOKEN_ENV = "FORMPDF_INAPP_TOKEN"
 HEADER = "x-formpdf-inapp"
-_cursor = agent_lookup.PROGRAMS["cursor"]
-agent_lookup.register("cursor", _cursor["title"], _cursor["names"], **{k: v for k, v in _cursor.items() if k not in ("title", "names")},
-                      install_windows="irm 'https://cursor.com/install?win32=true' | iex")
 CLAUDE_INSTALL = agent_lookup.install("claude")
 CLAUDE_KEYS = ("ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN")
 PROGRAMS = {
