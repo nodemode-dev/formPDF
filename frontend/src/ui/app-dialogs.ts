@@ -38,7 +38,7 @@ const setAttr = (node: Element, name: string, value: string): void => { if (node
 const RAIL_KEY = 'formpdf.prefsRailCollapsed';
 const KEY_PREFIXES = ['formpdf.', 'fs-'];
 const RAIL_ICONS: Record<string, string> = { General: 'pfGeneral', Interface: 'pfInterface', 'Units & Rulers': 'pfUnits', Type: 'pfType', 'File Handling': 'pfFile', Plugins: 'pfPlugins', AI: 'pfAssistant', About: 'pfAbout' };
-const ACCENTS = ['#f97316', '#ef4444', '#ec4899', '#a855f7', '#6366f1', '#3b82f6', '#14b8a6', '#22c55e', '#eab308'];
+const ACCENTS = ['#ff5d7a', '#f97316', '#ef4444', '#ec4899', '#a855f7', '#6366f1', '#3b82f6', '#14b8a6', '#22c55e', '#eab308'];
 
 async function copyText(text: string): Promise<boolean> {
   try {

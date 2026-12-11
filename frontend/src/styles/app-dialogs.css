@@ -131,7 +131,7 @@
 .fs-prefs-dlg.is-rail-collapsed .fs-prefs-nav { align-items: center; }
 .fs-prefs-railtab { position: relative; z-index: var(--z-raised); display: flex; align-items: center; gap: 10px; flex: none; width: 100%; height: var(--ctl-xl); padding: 0 10px; box-sizing: border-box; border: 1px solid var(--border-soft); border-radius: var(--radius-lg); background: var(--bg-tertiary); box-shadow: var(--shadow-sm); color: var(--text-secondary); font: inherit; font-size: var(--fs-12); font-weight: 500; text-align: left; white-space: nowrap; cursor: pointer; }
 .fs-prefs-railtab:hover { background: var(--bg-hover); color: var(--text-primary); }
-.fs-prefs-railtab.is-active { background: var(--accent-color); border-color: var(--accent-color); color: var(--text-on-accent); }
+.fs-prefs-railtab.is-active { background: var(--accent-color); border-color: var(--accent-color); color: var(--accent-contrast); }
 .fs-prefs-tabicon { display: inline-flex; flex: none; color: var(--accent-color); }
 .fs-prefs-railtab.is-active .fs-prefs-tabicon { color: currentColor; }
 .fs-prefs-tablabel { overflow: hidden; text-overflow: ellipsis; }
@@ -160,6 +160,7 @@
 .fs-prefs-secbody[hidden] { display: none; }
 .fs-prefs-group { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; padding: 12px 14px 14px; border-radius: var(--radius-lg); background: color-mix(in srgb, var(--bg-tertiary) 55%, var(--bg-secondary)); box-shadow: var(--shadow-sm); }
 .fs-prefs-group[hidden] { display: none; }
+:root[data-oled="black"] .fs-prefs-group { background: #000000; }
 .fs-prefs-label { margin: 0; color: var(--accent-color); font-size: var(--fs-11); font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; }
 .fs-prefs-line { display: flex; align-items: center; min-width: 0; padding: 6px 12px; border: 1px solid var(--line-2); border-radius: var(--radius-md); background: var(--surface-field); }
 .fs-prefs-code { min-width: 0; overflow-x: auto; color: var(--text-primary); font-family: var(--font-mono); font-size: var(--fs-12); white-space: nowrap; user-select: text; -webkit-user-select: text; }
