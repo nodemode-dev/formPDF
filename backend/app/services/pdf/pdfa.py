@@ -10,6 +10,7 @@ from pypdf.generic import (ArrayObject, BooleanObject, ByteStringObject, Decoded
                            NameObject, NumberObject, StreamObject, TextStringObject)
 
 from app.core import config
+from app.services import agent_paths
 
 from . import actions, colour, core
 from .content.fonts import FontInfo
@@ -1064,7 +1065,7 @@ def pdfx(src, out, *, args: dict | None = None, pages=None, passwords: list[str]
     p = Path(prof_path).expanduser()
     if not p.is_file():
         raise ValueError(f"No ICC profile at {prof_path}")
-    profile = p.read_bytes()
+    profile = agent_paths.read_bytes(p)
     if len(profile) < 132 or profile[36:40] != b"acsp":
         raise ValueError("That file is not an ICC profile")
     space = profile[16:20]

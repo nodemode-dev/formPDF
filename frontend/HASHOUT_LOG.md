@@ -1190,4 +1190,46 @@ The workbench's tab strip scrolls sideways and keeps 140 pixels of padding at it
 
 Checked in headless Chromium: at 150% in a 1440-pixel window and at 100% in a 1000-pixel window the button reads cleanly over the scrolled tabs.
 
+## 154. The window claims its key, signs its picture and file URLs, and Always no longer allows every agent · _v0.68.0 on fix/mcp-standard, released in v0.71.0, logged 2026-12-09 (io/window-key.ts rewritten; io/signed-url.ts new; pdf/api.ts fileUrl, renderUrl, previewUrl, images; tools/content.ts under; tools/richtext.ts docFace; ui/chat-pane.ts images; pdf/plugins.ts window.js import; dock-adapter.ts SETTLE_MS, changed, consent.answer, strings.consentAlwaysAll; live/socket.ts connect; tests/window/test_window.py)
+
+kind: fix · logged: v0.68.0 · 2026-12-09
+
+This entry was 142 on the branch that carried it (pull request 22); main used 142 to 153 meanwhile, so it took the next number when 0.70.0 was merged into that branch.
+
+The engine no longer hands its window key to the first caller (backend entry 153). `loadWindowKey` takes the desktop shell's injected key, or the key it remembered in sessionStorage if `/api/window/ticket` still accepts it, or claims with the `#claim=` code from the address. The code is removed from the address with `history.replaceState` at once and from sessionStorage after the claim answers; a remembered key that fails is forgotten, never retried. `window.fetch` is wrapped so every same-origin `/api/` request carries the key header after the key has loaded. Then the window fetches the engine's signing key.
+
+Elements that load URLs themselves (img, FontFace, dynamic import) cannot send a header, so `signedUrl` appends `fpx` and `fps` (the formshot design: HMAC-SHA256 over expiry, decoded path and sorted query, synchronous so it works in the same places a string URL did). Signed: page renders and previews, the file (pdf.js and downloads), extracted picture URLs from `images`, web fonts, the text-under image, chat pictures and plugin window scripts. The expiry is on 15 minute steps, so a URL stays stable for caching.
+
+The consent dialog's Always no longer calls `setAccess('allowed')`: it answers allowed without once, and the engine keeps that tool allowed in memory. The label says so: `consentAlwaysAll` is overridden to "Always allow this tool, for any outside agent, until {app} restarts". The adapter keeps the dock's labels in English, so no translation tables change. An answer within 1 second of the queue changing is not sent; the question is shown again, so a click meant for one question cannot land on the next and none is lost. After the live socket reconnects (an engine restart), the window fetches the signing key again so new picture and page URLs load. The shared `dock/` folder is not touched.
+
+The window test opens the engine with a claim code and the page with `#claim=`.
+
+## 155. The Agents dialog's setup lines start the stdio bridge, and Grok has its own · _v0.71.0, logged 2026-12-11 (ui/app-dialogs.ts SETUP; ui/i18n/*.ts one string; docs/MANUAL.md Setup)
+
+kind: fix · logged: v0.71.0 · 2026-12-11
+
+Since the MCP standard (backend entry 153) `/mcp` answers 403 unless the caller sends formpdf's agent key or a tab token. The Claude Code, Codex and Cursor lines in the Agents dialog, and the same three in the manual, still pointed the program at `http://127.0.0.1:8198/mcp` with no key, so anyone who followed them got a server that refused every call. Each now starts `/path/to/formpdf/formpdf mcp`, the stdio bridge that reads the key and starts the engine when needed, as the Claude Desktop line already did: `claude mcp add --scope user formpdf -- ... mcp` (what `agents install` runs), a Codex table with `command` and `args`, and a Cursor entry with the same two. The `(u)` parameter is left on the type because the dialog still passes the address to every line.
+
+A sixth tab, Grok, shows the table for `~/.grok/config.toml` (backend entry 155) with the note "Add this table, then restart Grok.", which every table has, made from that language's Codex sentence with the name changed (Hungarian Grokot, Turkish Grok'u, Korean Grok을). Parity stays at 104 missing per language.
+
+With six tabs the segmented row's equal shares (`flex: 1`, `min-width: 0`) were narrower than "Claude Desktop", which ran into the row's border at an interface size of 150%. `.fs-dlg-tabs button` is now `flex: 1 0 auto`: each tab is at least as wide as its words and the spare width is still shared; below 760 pixels the row already scrolls.
+
+Checked: `tsc --noEmit` clean, `setup/i18n.py parity` unchanged (104 missing per language). In Chrome under 4x CPU and network throttling against the engine from source, the Agents dialog at 1440 pixels and 150% and at 800 pixels and 100%: six tabs, every name whole, the Grok tab shows the table and its note.
+
+## 156. The workbench's top bar has a narrow layout, and below 860 pixels its menus fold into one button · _v0.71.0, logged 2026-12-11 (styles/pdf.css .fs-pdfwb-title container, .fs-pdfwb-doc, .fs-pdfwb-edited, the three @container fs-wbtitle blocks; styles/shell.css .fs-menu-fold, .fs-menu-btn:focus-visible; ui/menu.ts MenuBar foldBtn, foldMenu, openFold, isOpen, close; ui/icons.ts menuBars; pdf/workbench.ts the Save button)
+
+kind: fix · logged: v0.71.0 · 2026-12-11
+
+The report: below about 980 CSS pixels of window width, which an interface size of 125 to 150% reaches in a normal desktop window, the Edited chip overlapped the Undo button and the menu bar ran into the document's name. Measured at 1440 pixels and 150%: the menu bar ended at 693, the chip spanned 692 to 765 and Undo began at 752. The title bar is a four-column grid whose brand, menu bar and actions columns are `auto`, so only the document column shrinks; at 0 wide its chip still painted over both neighbours. The brand (80), menus (358) and actions (452) need 926 pixels before the document gets any.
+
+The title bar is now a size container (`container: fs-wbtitle / inline-size`). A container query, not a media query, because in a browser the interface size is CSS `zoom` on the root, which media queries do not see; a container query does, and the desktop app's page zoom changes both. Tiers by the bar's own content width (its padding, and the caption buttons' padding on Windows and Linux, already taken off):
+
+- 1100 or less: the brand's name and the View only label go; their icons stay (about 126 pixels back).
+- 860 or less: the seven menu buttons go and one button with three bars, "Main menu" (a string every table has), opens a menu whose rows are File, Edit, View, Tools, Extensions, Window and Help, each opening its own items beside it. It is the same `PopupMenu` with `SubMenu` rows the menus already use, so labels, shortcuts, checks and disabled states are the commands' own. Escape, a click outside, a window resize or blur close it, and `MenuBar.isOpen` counts it, so the workbench's Escape handling needed no change. A keyboard press (a click with `detail` 0) opens it too.
+- 600 or less: the document's name and the Save label go; the Edited chip stays. Save keeps "Save" as its title and accessible name, which it did not have before.
+
+At every width `.fs-pdfwb-doc` clips what does not fit and the chip does not shrink, so the chip can disappear at an extreme width but never lies over a button again. Nothing is built or rebuilt by width: the fold button is made once with the bar and CSS alone shows one or the other, so a resize repaints and moves nothing else.
+
+Checked in Chrome against the engine from source with the loan demo open (Edited showing), under 4x CPU and network throttling: at 1440 pixels and 150% the menus end at 602, the chip spans 756 to 828 and Undo starts at 846; at 1280 and 125%, 980, 860, 800 and 600 at 100% nothing overlaps. At 860 the folded menu lists the seven menus, File opens beside it, Escape closes both, and opening it shifted nothing (layout shift 0 after the page had settled). At 1440 and 100% the bar is as it was. Not run in the desktop app.
+
 

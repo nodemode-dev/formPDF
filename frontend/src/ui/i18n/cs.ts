@@ -96,6 +96,7 @@ export const cs: Record<string, string> = {
 "Add text and pictures that stay editable, or select what is on the page to move, resize, rotate, crop, arrange and align it.": "Přidávejte text a obrázky, které zůstanou upravitelné, nebo vyberte obsah stránky a přesouvejte jej, měňte jeho velikost, otáčejte, ořezávejte, řaďte a zarovnávejte.",
 "Add the pages to the end of the open PDF": "Přidat stránky na konec otevřeného PDF",
 "Add this table, then restart Codex.": "Přidejte tuto tabulku a poté restartujte Codex.",
+"Add this table, then restart Grok.": "Přidejte tuto tabulku a poté restartujte Grok.",
 "Add to dictionary": "Přidat do slovníku",
 "Add to the tags": "Přidat do značek",
 "Add watermark": "Přidat vodoznak",

@@ -85,7 +85,7 @@ const SHELL = `<div class="fs-pdfwb" tabindex="-1" role="region" aria-label="PDF
 <button class="fs-tt-btn" type="button" data-a="print" title="Print" aria-label="Print">${svg(LOCAL.print)}</button>
 <button class="fs-tt-btn fs-agent-btn" type="button" data-a="claude" title="Claude Code" aria-label="Claude Code">${icon('claudeCode', 16)}</button>
 <button class="fs-tt-btn" type="button" data-a="terminal" title="Terminal" aria-label="Terminal">${icon('terminal', 16)}</button>
-<button class="fs-share-btn" type="button" data-a="save">${icon('save', 14)}<span>Save</span></button>
+<button class="fs-share-btn" type="button" data-a="save" title="Save" aria-label="Save">${icon('save', 14)}<span class="fs-pdfwb-savelbl">Save</span></button>
 <button class="fs-icon-btn fs-pdfwb-close" type="button" data-a="close" title="Close" aria-label="Close">${icon('close', 16)}</button>
 </div>
 </header>

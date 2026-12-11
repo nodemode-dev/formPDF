@@ -48,7 +48,7 @@ def _clean_steps(steps) -> list[dict]:
         if name == "run_list" or act.kind == "export":
             raise ValueError(f"Step {i}: {act.label} cannot be a step; lists hold reading and changing actions")
         args = st.get("args") if isinstance(st.get("args"), dict) else {}
-        args = {k: v for k, v in args.items() if k not in ("path", "out", "doc", "action")}
+        args = {k: v for k, v in args.items() if k not in ("path", "out", "doc", "action", "save", "overwrite", "list")}
         out.append({"action": name, "args": json.loads(json.dumps(args))})
     return out
 

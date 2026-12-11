@@ -11,6 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_PORT = 8198
+AGENT_KEY_FILE = "mcp-agent.key"
 STATE = {"session": None, "version": None, "started": False, "agent": None}
 
 
@@ -21,6 +22,18 @@ def say(text: str) -> None:
 def data_dir() -> Path:
     raw = os.environ.get("FORMPDF_DATA_DIR")
     return Path(raw).expanduser() if raw else Path.home() / "Formpdf"
+
+
+def agent_key() -> str:
+    try:
+        return (data_dir() / AGENT_KEY_FILE).read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+def agent_headers() -> dict:
+    token = agent_key()
+    return {"Authorization": f"Bearer {token}"} if token else {}
 
 
 def port() -> int:
@@ -64,7 +77,7 @@ def start_engine() -> bool:
     if cmd is None:
         say("no engine found: run ./formpdf install in the formpdf folder")
         return False
-    env = dict(os.environ)
+    env = {k: v for k, v in os.environ.items() if k not in ("FORMPDF_WINDOW_CLAIM_CODE", "FORMPDF_WINDOW_CLAIM_PRINT")}
     env.setdefault("FORMPDF_PORT", str(port()))
     dist = ROOT / "frontend" / "dist"
     if (dist / "index.html").is_file():
@@ -83,7 +96,7 @@ def start_engine() -> bool:
 
 def post(line: str, msg: dict) -> tuple[str, dict]:
     version = ((msg.get("params") or {}).get("_meta") or {}).get("io.modelcontextprotocol/protocolVersion") or STATE["version"] or (msg.get("params") or {}).get("protocolVersion") or "2025-11-25"
-    headers = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream", "MCP-Protocol-Version": version}
+    headers = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream", "MCP-Protocol-Version": version, **agent_headers()}
     if STATE["session"] and msg.get("method") != "initialize":
         headers["Mcp-Session-Id"] = STATE["session"]
     info = (msg.get("params") or {}).get("clientInfo") if msg.get("method") == "initialize" else None
@@ -129,6 +142,9 @@ def forward(line: str) -> str | None:
 
 
 def main() -> None:
+    if "--headers" in sys.argv[1:]:
+        print(json.dumps(agent_headers()))
+        return
     if hasattr(sys.stdin, "reconfigure"):
         sys.stdin.reconfigure(encoding="utf-8")
         sys.stdout.reconfigure(encoding="utf-8")

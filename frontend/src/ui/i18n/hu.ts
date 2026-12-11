@@ -96,6 +96,7 @@ export const hu: Record<string, string> = {
 "Add text and pictures that stay editable, or select what is on the page to move, resize, rotate, crop, arrange and align it.": "Adjon hozzá szerkeszthető szöveget és képeket, vagy jelölje ki az oldalon lévőket, hogy áthelyezze, átméretezze, elforgassa, körülvágja, rendezze és igazítsa őket.",
 "Add the pages to the end of the open PDF": "Oldalak hozzáadása a megnyitott PDF végéhez",
 "Add this table, then restart Codex.": "Adja hozzá ezt a táblázatot, majd indítsa újra a Codexet.",
+"Add this table, then restart Grok.": "Adja hozzá ezt a táblázatot, majd indítsa újra a Grokot.",
 "Add to dictionary": "Hozzáadás a szótárhoz",
 "Add to the tags": "Hozzáadás a címkékhez",
 "Add watermark": "Vízjel hozzáadása",

@@ -2,6 +2,32 @@
 
 FormPDF's releases from 0.70.0 on. Earlier releases are described in their release commits and in `backend/HASHOUT_LOG.md` and `frontend/HASHOUT_LOG.md`.
 
+## 0.71.0
+
+Agents get a safer, stricter way in: the window owns its key, outside agents need FormPDF's agent key, and every change an agent asks for is shown to you before it happens.
+
+### New
+
+- Agents: FormPDF keeps a folder that agents may use without asking (`Formpdf/Agent`), with Exports and any folders you add in Preferences. A file anywhere else, or replacing a file that is already there, is asked about every time.
+- Agents: the question FormPDF asks shows the tool and everything it was given, with passwords hidden. Always allows that one tool until FormPDF restarts, and never for signing, protecting, unlocking, window commands or replacing a file.
+- Grok: `./formpdf agents install` now sets Grok up for your user account too, so Grok finds FormPDF in any folder, not only the FormPDF folder and the folder you ran it from.
+- Agents and MCP dialog: a Grok tab with the lines for `~/.grok/config.toml`.
+
+### Improved
+
+- In a narrow window, or at an interface size of 125 to 150%, the workbench's top bar makes room: the brand name and the View only label give way first, then the menus fold into one Main menu button that opens File to Help, then the document's name and the Save label.
+
+### Changed
+
+- The window claims its key once, from the address the launcher prints, and pictures and pages load through signed addresses. An outside program that calls FormPDF's MCP address without the agent key is refused.
+- The setup lines for Claude Code, Codex and Cursor in the Agents and MCP dialog and in the manual start `formpdf mcp`, which sends the agent key. Lines copied from an earlier version point at the bare address and are refused now; copy them again, or run `./formpdf agents install`.
+
+### Fixed
+
+- Workbench: the Edited chip no longer covers the Undo button, and the menu bar no longer runs into the document's name, in a narrow window.
+- Agents: a file deleted and written again under the same name while FormPDF was asking about it is no longer taken; FormPDF says it changed.
+- Agents and MCP dialog: Claude Desktop's tab no longer runs into the edge of the tab row.
+
 ## 0.70.0
 
 ### Added

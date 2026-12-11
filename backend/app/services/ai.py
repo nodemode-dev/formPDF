@@ -10,6 +10,7 @@ import uuid
 from pathlib import Path
 
 from app.core import config
+from app.services import agent_paths
 from app.services.pdf import actions, core
 
 PROVIDERS = ("off", "agent", "anthropic", "openai", "local")
@@ -253,7 +254,7 @@ def _sources(src, args: dict, passwords) -> tuple[str, list[str]]:
 
     parts, names = [], []
     paths = [src] if src else []
-    paths += [Path(str(p)).expanduser() for p in (args.get("paths") or [])][:10]
+    paths += [agent_paths.check(Path(str(p)).expanduser()) for p in (args.get("paths") or [])][:10]
     budget = BUDGET // max(1, len(paths))
     for i, p in enumerate(paths):
         name = Path(str(p)).name

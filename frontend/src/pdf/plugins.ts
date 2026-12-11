@@ -1,4 +1,5 @@
 import { api } from '../io/api';
+import { signedUrl } from '../io/signed-url';
 import type { Command } from '../ui/commands';
 import { Dialog } from '../ui/dialogs';
 import { el, patchList, q, setDisabled, setHidden, setText } from '../ui/dom';
@@ -57,7 +58,7 @@ export async function loadPlugins(): Promise<void> {
     }
     if (!p.window) continue;
     try {
-      const mod = await import(/* @vite-ignore */ `/api/plugins/${encodeURIComponent(p.id)}/window.js`) as { default?: (api: unknown) => void };
+      const mod = await import(/* @vite-ignore */ signedUrl(`/api/plugins/${encodeURIComponent(p.id)}/window.js`)) as { default?: (api: unknown) => void };
       mod.default?.({
         plugin: p,
         registerTool: (t: Tool) => registerTool({ ...t, id: `plugin-${p.id}-${t.id}` }),

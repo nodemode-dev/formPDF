@@ -96,6 +96,7 @@ export const zhTW: Record<string, string> = {
 "Add text and pictures that stay editable, or select what is on the page to move, resize, rotate, crop, arrange and align it.": "加入可繼續編輯的文字和圖片，或選取頁面上的內容來移動、調整大小、旋轉、裁切、排列和對齊。",
 "Add the pages to the end of the open PDF": "將頁面加入已開啟 PDF 的結尾",
 "Add this table, then restart Codex.": "加入此表後，請重新啟動 Codex。",
+"Add this table, then restart Grok.": "加入此表後，請重新啟動 Grok。",
 "Add to dictionary": "加入字典",
 "Add to the tags": "加入標籤",
 "Add watermark": "加入浮水印",

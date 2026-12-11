@@ -96,6 +96,7 @@ export const th: Record<string, string> = {
 "Add text and pictures that stay editable, or select what is on the page to move, resize, rotate, crop, arrange and align it.": "เพิ่มข้อความและรูปภาพที่ยังแก้ไขได้ หรือเลือกสิ่งที่อยู่บนหน้าเพื่อย้าย ปรับขนาด หมุน ครอบตัด จัดเรียง และจัดแนว",
 "Add the pages to the end of the open PDF": "เพิ่มหน้าต่อท้าย PDF ที่เปิดอยู่",
 "Add this table, then restart Codex.": "เพิ่มตารางนี้ แล้วเริ่ม Codex ใหม่",
+"Add this table, then restart Grok.": "เพิ่มตารางนี้ แล้วเริ่ม Grok ใหม่",
 "Add to dictionary": "เพิ่มลงในพจนานุกรม",
 "Add to the tags": "เพิ่มลงในแท็ก",
 "Add watermark": "เพิ่มลายน้ำ",

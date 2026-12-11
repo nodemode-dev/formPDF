@@ -96,6 +96,7 @@ export const id: Record<string, string> = {
 "Add text and pictures that stay editable, or select what is on the page to move, resize, rotate, crop, arrange and align it.": "Tambahkan teks dan gambar yang tetap dapat diedit, atau pilih isi halaman untuk memindahkan, mengubah ukuran, memutar, memangkas, menata, dan meratakannya.",
 "Add the pages to the end of the open PDF": "Tambahkan halaman ke akhir PDF yang terbuka",
 "Add this table, then restart Codex.": "Tambahkan tabel ini, lalu mulai ulang Codex.",
+"Add this table, then restart Grok.": "Tambahkan tabel ini, lalu mulai ulang Grok.",
 "Add to dictionary": "Tambah ke kamus",
 "Add to the tags": "Tambah ke tag",
 "Add watermark": "Tambah tanda air",

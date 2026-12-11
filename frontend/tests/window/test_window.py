@@ -16,7 +16,8 @@ REPO = WINDOW_DIR.parents[2]
 APP_ID = "formpdf"
 ENGINE_DIR = REPO / "backend"
 ENGINE_CMD = [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "{port}"]
-ENGINE_ENV = {"FORMPDF_DATA_DIR": "{data}", "FORMPDF_PORT": "{port}", "FORMPDF_DIST": "{dist}"}
+CLAIM = "window-test-claim-0123456789"
+ENGINE_ENV = {"FORMPDF_DATA_DIR": "{data}", "FORMPDF_PORT": "{port}", "FORMPDF_DIST": "{dist}", "FORMPDF_WINDOW_CLAIM_CODE": CLAIM, "FORMPDF_WINDOW_CLAIM_PRINT": "1"}
 CLEAR_ENV_PREFIX = "FORMPDF_"
 DIST = REPO / "frontend" / "dist"
 HEALTH_PATH = "/api/health"
@@ -103,7 +104,7 @@ def test_window_loads_throttled_without_shift_errors_or_refusals(engine, path):
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("requestfailed", lambda r: failed.append(f"{r.url} {r.failure}") if not ignored(r.url) else None)
         page.on("response", lambda r: failed.append(f"{r.url} {r.status}") if r.status >= 400 and not ignored(r.url) else None)
-        page.goto(engine + path, wait_until="load", timeout=120_000)
+        page.goto(f"{engine}{path}#claim={CLAIM}", wait_until="load", timeout=120_000)
         page.wait_for_load_state("networkidle", timeout=120_000)
         page.wait_for_timeout(SETTLE_MS)
         cls = page.evaluate("window.__cls")
@@ -128,7 +129,7 @@ def test_every_demo_opens_from_start_as_a_new_pdf(engine):
         browser = p.chromium.launch()
         page = browser.new_page(viewport={"width": 1440, "height": 900})
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(engine + "/", wait_until="networkidle", timeout=120_000)
+        page.goto(f"{engine}/#claim={CLAIM}", wait_until="networkidle", timeout=120_000)
         for demo, tab, name, pages in DEMOS:
             page.wait_for_selector(".fs-home:not([hidden])", timeout=30_000)
             page.locator(f"[data-home-demos] [data-demo='{demo}']").click()

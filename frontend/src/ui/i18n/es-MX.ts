@@ -31,6 +31,7 @@ export const esMX: Record<string, string> = {
 "Add text": "Agregar texto",
 "Add the pages to the end of the open PDF": "Agregar las páginas al final del PDF abierto",
 "Add this table, then restart Codex.": "Agregue esta tabla y reinicie Codex.",
+"Add this table, then restart Grok.": "Agregue esta tabla y reinicie Grok.",
 "Add to dictionary": "Agregar al diccionario",
 "Add to the tags": "Agregar a las etiquetas",
 "Add watermark": "Agregar marca de agua",

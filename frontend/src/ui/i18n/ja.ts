@@ -96,6 +96,7 @@ export const ja: Record<string, string> = {
 "Add text and pictures that stay editable, or select what is on the page to move, resize, rotate, crop, arrange and align it.": "編集可能なテキストや画像を追加するか、ページ上の要素を選択して移動、サイズ変更、回転、トリミング、配置、整列を行います。",
 "Add the pages to the end of the open PDF": "開いている PDF の末尾にページを追加します",
 "Add this table, then restart Codex.": "このテーブルを追加してから、Codex を再起動してください。",
+"Add this table, then restart Grok.": "このテーブルを追加してから、Grok を再起動してください。",
 "Add to dictionary": "辞書に追加",
 "Add to the tags": "タグに追加",
 "Add watermark": "透かしを追加",

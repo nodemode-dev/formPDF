@@ -41,11 +41,12 @@ def test_window_only_route_works_with_the_key(client, method, path, body):
 def test_bootstrap_answers_once_then_refuses(client, monkeypatch):
     from app.core import window_key
 
+    monkeypatch.setenv(window_key.CLAIM_PRINT_ENV, "1")
     monkeypatch.setitem(window_key.STATE, "claimed", False)
     monkeypatch.setitem(window_key.STATE, "secondClaim", False)
-    first = client.post("/api/window/key")
+    first = client.post("/api/window/key", json={"code": window_key.CLAIM_CODE})
     assert first.status_code == 200 and first.json()["key"] == window_key.KEY
-    assert client.post("/api/window/key").status_code == 409
+    assert client.post("/api/window/key", json={"code": window_key.CLAIM_CODE}).status_code == 409
     assert client.get("/api/settings").json()["secondWindowClaim"] is True
 
 
@@ -104,10 +105,10 @@ def test_inapp_token_lives_in_a_private_file_until_revoked():
     from app.services import claude_code
 
     token, path = claude_code.issue()
-    assert claude_code.is_inapp(token)
     if os.name != "nt":
         assert stat.S_IMODE(os.stat(path).st_mode) == 0o600
     assert json.loads(open(path, encoding="utf-8").read())["mcpServers"]["formpdf_tab"]["headers"]["x-formpdf-inapp"] == token
+    assert claude_code.is_inapp(token)
     claude_code.revoke(token)
     assert not os.path.exists(path)
     assert not claude_code.is_inapp(token)
@@ -135,7 +136,8 @@ def test_engine_prints_the_key_line_once_before_its_address(tmp_path):
 def test_command_line_under_ask_refuses_and_keeps_the_choice(tmp_path):
     from reportlab.pdfgen import canvas
 
-    pdf = tmp_path / "mail.pdf"
+    (tmp_path / "Agent").mkdir()
+    pdf = tmp_path / "Agent" / "mail.pdf"
     c = canvas.Canvas(str(pdf))
     c.drawString(72, 720, "Write to ann@example.com today.")
     c.save()
@@ -146,5 +148,5 @@ def test_command_line_under_ask_refuses_and_keeps_the_choice(tmp_path):
     assert out.returncode == 1
     assert "nobody can approve agents" in out.stdout + out.stderr
     assert json.loads((tmp_path / "settings.json").read_text(encoding="utf-8"))["outsideAgents"] == "ask"
-    assert not (tmp_path / "mail-redact.pdf").exists()
+    assert not list((tmp_path / "Agent").glob("mail-*.pdf"))
     set_policy("ask")

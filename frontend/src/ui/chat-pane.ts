@@ -1,4 +1,5 @@
 import { api } from '../io/api';
+import { signedUrl } from '../io/signed-url';
 import { events, type EngineEvent } from '../io/events';
 import { Dialog } from './dialogs';
 import { el, q, setClass, setHidden, setText } from './dom';
@@ -215,7 +216,7 @@ export class ChatPane {
     const row = el('<div class="fs-chat-images"></div>');
     for (const name of names.slice(0, 6)) {
       const img = el<HTMLImageElement>('<img alt="What Claude looked at" decoding="async" draggable="false" width="260" height="180">');
-      img.src = `/api/chat/image/${encodeURIComponent(name)}`;
+      img.src = signedUrl(`/api/chat/image/${encodeURIComponent(name)}`);
       row.appendChild(img);
     }
     after.after(row);

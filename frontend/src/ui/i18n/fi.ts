@@ -96,6 +96,7 @@ export const fi: Record<string, string> = {
 "Add text and pictures that stay editable, or select what is on the page to move, resize, rotate, crop, arrange and align it.": "Lisää tekstiä ja kuvia, jotka pysyvät muokattavina, tai valitse sivun sisältöä siirtääksesi, muuttaaksesi kokoa, kiertääksesi, rajataksesi, järjestääksesi ja tasataksesi sitä.",
 "Add the pages to the end of the open PDF": "Lisää sivut avoimen PDF-tiedoston loppuun",
 "Add this table, then restart Codex.": "Lisää tämä taulukko ja käynnistä sitten Codex uudelleen.",
+"Add this table, then restart Grok.": "Lisää tämä taulukko ja käynnistä sitten Grok uudelleen.",
 "Add to dictionary": "Lisää sanakirjaan",
 "Add to the tags": "Lisää tunnisteisiin",
 "Add watermark": "Lisää vesileima",

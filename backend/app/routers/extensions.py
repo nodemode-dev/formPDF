@@ -98,6 +98,8 @@ async def extension_apply(body: dict, request: Request) -> dict:
         command, args = op["command"], op.get("args") if isinstance(op.get("args"), dict) else {}
         if command not in mcp.CHANGE_ACTIONS or command in KEPT_OUT:
             raise HTTPException(400, f"{command} is not a formpdf change an extension can make")
+        if mcp.takes_files(command, args):
+            raise HTTPException(400, f"{command}: extensions work on the open PDF and cannot name files")
         src = _source(current)
         try:
             out = await mcp._change(agent, src, command, dict(args), mcp._pages(args.get("pages")), land=False)
@@ -125,6 +127,8 @@ async def extension_read(body: dict, request: Request) -> dict:
     args = body.get("args") if isinstance(body.get("args"), dict) else {}
     if action not in mcp.READ_ACTIONS:
         raise HTTPException(400, f"{action} is not a formpdf read action")
+    if mcp.takes_files(action, args):
+        raise HTTPException(400, f"{action}: extensions work on the open PDF and cannot name files")
     try:
         out = await mcp._read(_source(str(body.get("doc") or "")), action, dict(args), mcp._pages(args.get("pages")))
     except mcp.ToolError as exc:

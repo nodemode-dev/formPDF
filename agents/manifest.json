@@ -24,7 +24,6 @@
       "get_context",
       "get_agent_access",
       "render_pages",
-      "extract",
       "list_commands",
       "describe_command",
       "extensions_list"

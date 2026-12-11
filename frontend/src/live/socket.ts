@@ -1,4 +1,4 @@
-import { windowKey } from '../io/window-key';
+import { refreshSigningKey, windowKey } from '../io/window-key';
 
 type ToolHandler =(name: string, args: Record<string, unknown>) => Promise<unknown>;
 
@@ -21,6 +21,7 @@ export class LiveClient {
     const ws = new WebSocket(`${proto}://${location.host}/api/live`);
     this.ws = ws;
     ws.onopen = () => {
+      if (this.retry > 0) void refreshSigningKey();
       this.retry = 0;
       this.connected = true;
       this.raw({ t: 'hello', kind: 'window', name: this.name, agents: this.agents, key: windowKey() });

@@ -9,6 +9,7 @@ from pypdf.generic import (ArrayObject, DecodedStreamObject, DictionaryObject, F
                            TextStringObject)
 
 from app.core import config
+from app.services import agent_paths
 
 from . import actions, core, frame
 
@@ -169,7 +170,7 @@ def _data(item: dict) -> bytes:
             raise ValueError(f"{p} does not exist")
         if p.stat().st_size > MAX_BYTES:
             raise ValueError(f"{p.name} is larger than 200 MB")
-        return p.read_bytes()
+        return agent_paths.read_bytes(p)
     if not isinstance(raw, str):
         raise ValueError("Each file needs data (base64) or a path")
     data = base64.b64decode(raw.split(",", 1)[1] if raw.startswith("data:") else raw, validate=False)
@@ -267,7 +268,10 @@ def read(path, *, args: dict, pages=None, passwords: list[str] | None = None):
         dest = Path(str(args["out"])).expanduser() if args.get("out") else config.exports_dir() / safe
         if dest.is_dir():
             dest = dest / safe
-        dest.write_bytes(data)
+        dest = agent_paths.free_name(dest.parent, dest.name)
+        agent_paths.check(dest.parent)
+        with open(dest, "xb") as fh:
+            fh.write(data)
         return f"Saved {name} to {dest} ({len(data)} bytes).", {"path": str(dest), **got}
     lines = [f"{f['name']} · {f['bytes'] if f['bytes'] is not None else '?'} bytes{' · ' + f['description'] if f['description'] else ''}" for f in got["files"]]
     lines += [f"p{p['page']} pin #{p['index']} · {p['name']}{' · ' + p['description'] if p.get('description') else ''}" for p in got["pins"]]

@@ -6,4 +6,8 @@ act=venv/bin/activate
 [ -f "$act" ] || { echo "[formpdf] backend venv missing, run ./formpdf install" >&2; exit 1; }
 # shellcheck disable=SC1090
 source "$act"
+if [ -t 2 ] && [ -z "${FORMPDF_WINDOW_CLAIM_CODE:-}" ]; then
+  FORMPDF_WINDOW_CLAIM_CODE="$(python -c 'import secrets; print(secrets.token_urlsafe(18))')"
+  export FORMPDF_WINDOW_CLAIM_CODE
+fi
 exec uvicorn app.main:app --reload --host "${FORMPDF_HOST:-127.0.0.1}" --port "${FORMPDF_PORT:-8198}"

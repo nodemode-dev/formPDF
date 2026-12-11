@@ -590,9 +590,10 @@ export function preferencesDialog(h: AgentHooks): void {
 
 const SETUP: Array<{ id: string; tab: string; title: string; note: string; text: (url: string) => string }> = [
   { id: 'install', tab: 'All at once', title: 'In the formpdf folder', note: 'Writes the Claude Code, Codex, Cursor, Antigravity and Grok configs and installs the formpdf skills, so agents know the tools and the PDF actions.', text: () => './formpdf agents install' },
-  { id: 'claude', tab: 'Claude Code', title: 'In a terminal', note: 'Run once. Then ask Claude Code to do PDF work with formpdf.', text: (u) => `claude mcp add --transport http formpdf ${u}` },
-  { id: 'codex', tab: 'Codex', title: '~/.codex/config.toml', note: 'Add this table, then restart Codex.', text: (u) => `[mcp_servers.formpdf]\nurl = "${u}"` },
-  { id: 'cursor', tab: 'Cursor', title: '~/.cursor/mcp.json', note: 'Or .cursor/mcp.json inside a project. Cursor picks it up on the next chat.', text: (u) => `{\n  "mcpServers": {\n    "formpdf": { "url": "${u}" }\n  }\n}` },
+  { id: 'claude', tab: 'Claude Code', title: 'In a terminal', note: 'Run once. Then ask Claude Code to do PDF work with formpdf.', text: () => 'claude mcp add --scope user formpdf -- /path/to/formpdf/formpdf mcp' },
+  { id: 'codex', tab: 'Codex', title: '~/.codex/config.toml', note: 'Add this table, then restart Codex.', text: () => '[mcp_servers.formpdf]\ncommand = "/path/to/formpdf/formpdf"\nargs = ["mcp"]' },
+  { id: 'cursor', tab: 'Cursor', title: '~/.cursor/mcp.json', note: 'Or .cursor/mcp.json inside a project. Cursor picks it up on the next chat.', text: () => '{\n  "mcpServers": {\n    "formpdf": { "command": "/path/to/formpdf/formpdf", "args": ["mcp"] }\n  }\n}' },
+  { id: 'grok', tab: 'Grok', title: '~/.grok/config.toml', note: 'Add this table, then restart Grok.', text: () => '[mcp_servers.formpdf]\ncommand = "/path/to/formpdf/formpdf"\nargs = ["mcp"]' },
   { id: 'desktop', tab: 'Claude Desktop', title: 'claude_desktop_config.json', note: 'Claude Desktop starts local servers over stdio: ./formpdf mcp runs the same tools. Use the full path to your formpdf folder.', text: () => '{\n  "mcpServers": {\n    "formpdf": { "command": "/path/to/formpdf/formpdf", "args": ["mcp"] }\n  }\n}' },
 ];
 

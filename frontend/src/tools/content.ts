@@ -1,3 +1,4 @@
+import { signedUrl } from '../io/signed-url';
 import { alignMoves, type AlignHow } from '../pdf/align';
 import { bounds, shifted, type PageTool } from '../pdf/annotate';
 import { pdfApi, type Annot, type Derived } from '../pdf/api';
@@ -409,7 +410,7 @@ async function editText(host: ToolHost, o: Obj | null, page: number, g: Geo, at?
   editing = { key: o?.key ?? null, page, geo: g, font0: JSON.stringify(f), busy: false };
   const size = host.ctx.viewer.sizes[page - 1] ?? { w: 612, h: 792 };
   const base = `/api/pdf/${encodeURIComponent(d.id)}/items/under?page=${page}&scale=2`;
-  const under = it ? `${base}&id=${encodeURIComponent(it.id)}` : t ? `${base}&paragraph=${encodeURIComponent(t.key)}` : null;
+  const under = it ? signedUrl(`${base}&id=${encodeURIComponent(it.id)}`) : t ? signedUrl(`${base}&paragraph=${encodeURIComponent(t.key)}`) : null;
   const orig = (f as Font & { orig?: OrigFont }).orig;
   const open = async (): Promise<void> => {
     const face = orig?.name ? await docFace(d.id, page, orig) : null;

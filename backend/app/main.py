@@ -20,6 +20,12 @@ mimetypes.add_type("text/javascript", ".mjs")
 mimetypes.add_type("text/css", ".css")
 
 
+def _inapp(token) -> bool:
+    from app.services import claude_code
+
+    return claude_code.is_inapp(token)
+
+
 def _write_discovery() -> None:
     info = {"port": config.port(), "pid": os.getpid(), "version": config.VERSION, "desktop": config.is_desktop(), "started": time.time()}
     try:
@@ -46,7 +52,12 @@ async def lifespan(_: FastAPI):
     except OSError:
         pass
     _write_discovery()
+    from app.core import agent_key, window_key
     from app.services import agent_programs
+
+    agent_key.issue(config.data_dir())
+    window_key.restore(config.data_dir())
+    window_key.announce(os.environ.get("FORMPDF_WINDOW_URL", "").rstrip("/") or f"http://127.0.0.1:{config.port()}")
 
     for kind in agent_programs.TAB_FILES:
         try:
@@ -59,11 +70,12 @@ async def lifespan(_: FastAPI):
     plugins.start()
     yield
     terminal.close_all()
+    agent_key.withdraw()
     _clear_discovery()
 
 
 app = FastAPI(title=config.APP_NAME, version=config.VERSION, lifespan=lifespan)
-app.add_middleware(WindowKeyGuard)
+app.add_middleware(WindowKeyGuard, tab_token=lambda h: _inapp(h.get("x-formpdf-inapp")))
 app.add_middleware(CORSMiddleware, allow_origins=config.cors_origins(), allow_methods=["*"], allow_headers=["*"], expose_headers=["X-Slides", "X-Text-Boxes"])
 app.add_middleware(LocalGuard, origins=config.cors_origins())
 app.include_router(system.router, prefix="/api")

@@ -96,6 +96,7 @@ export const ko: Record<string, string> = {
 "Add text and pictures that stay editable, or select what is on the page to move, resize, rotate, crop, arrange and align it.": "편집 가능한 텍스트와 그림을 추가하거나, 페이지의 내용을 선택하여 이동, 크기 조정, 회전, 자르기, 정렬, 맞춤을 할 수 있습니다.",
 "Add the pages to the end of the open PDF": "열려 있는 PDF의 끝에 페이지를 추가합니다",
 "Add this table, then restart Codex.": "이 테이블을 추가한 다음 Codex를 다시 시작하세요.",
+"Add this table, then restart Grok.": "이 테이블을 추가한 다음 Grok을 다시 시작하세요.",
 "Add to dictionary": "사전에 추가",
 "Add to the tags": "태그에 추가",
 "Add watermark": "워터마크 추가",

@@ -1,3 +1,4 @@
+import { signedUrl } from '../io/signed-url';
 import { el, escapeHtml } from '../ui/dom';
 import { calc } from './overlay';
 
@@ -158,7 +159,7 @@ export function docFace(docId: string, page: number, orig: OrigFont): Promise<st
   let got = docFaces.get(key);
   if (!got) {
     const family = `FpDoc${docFaces.size + 1}`;
-    const face = new FontFace(family, `url("/api/pdf/${encodeURIComponent(docId)}/webfont?page=${page}&name=${encodeURIComponent(orig.name)}")`, { weight: '100 900', style: orig.i ? 'italic' : 'normal' });
+    const face = new FontFace(family, `url("${signedUrl(`/api/pdf/${encodeURIComponent(docId)}/webfont?page=${page}&name=${encodeURIComponent(orig.name)}`)}")`, { weight: '100 900', style: orig.i ? 'italic' : 'normal' });
     got = face.load().then((f) => { document.fonts.add(f); return `"${family}"`; }, () => STANDARD_FACES.find(([re]) => re.test(orig.name))?.[1] ?? null);
     docFaces.set(key, got);
   }
