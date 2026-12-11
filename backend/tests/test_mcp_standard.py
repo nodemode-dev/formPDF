@@ -510,7 +510,7 @@ def test_a_file_swapped_after_the_plan_is_not_snapshotted(tmp_path):
     planned.write_bytes(b"approved words")
     secret = tmp_path / "secret.pdf"
     secret.write_bytes(b"secret words")
-    ident = agent_paths.identity(planned)
+    ident = agent_paths.file_identity(planned)
     work = agent_paths.new_work_dir()
     try:
         planned.unlink()

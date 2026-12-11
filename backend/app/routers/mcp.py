@@ -1459,7 +1459,7 @@ async def call_tool(a: Agent, name: str, args: dict) -> dict:
         args = _inline_list(name, args)
         inputs = _inputs(name, args)
         writes = _writes(name, args)
-        idents = [agent_paths.identity(p) for _, p in inputs]
+        idents = [agent_paths.file_identity(p) for _, p in inputs]
     except agent_paths.BadPath as exc:
         return _fail(str(exc))
     except (ToolError, OSError) as exc:

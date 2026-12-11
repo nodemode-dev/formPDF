@@ -1190,3 +1190,13 @@ After review. Extension reads and changes (`/api/extensions/read`, `/api/extensi
 The dev reload record (`window-session.json`) holds the window key's digest and an HMAC over it keyed by the claim code, which only the launcher holds; it keeps no digest of the code. It is read only when it is a regular file owned by this user that nobody else can read or write, only when the engine was started with a claim code, and a record whose HMAC does not match is removed. A record written into the data folder by anything else does not restore.
 
 Left as they were: the `pdf` tool both reads and changes, so its hints are the conservative ones; tool names keep no `formpdf_` prefix.
+
+## 154. A file deleted and written again after the plan is not taken, even when it gets the same inode number · _v0.71.0, logged 2026-12-11 (services/agent_paths.py file_identity, open_checked, snapshot; routers/mcp.py call_tool; tests/test_mcp_standard.py the swap test's planning call)
+
+kind: fix · logged: v0.71.0 · 2026-12-11
+
+An agent's input file is planned (and shown in the consent question) with its identity, then copied into the private work folder after the answer, up to 90 seconds later. The identity was the real path, the device and the inode number. ext4, tmpfs and most Linux file systems hand a freed inode number to the next file made, so a file deleted and written again under the same name during the question had the same identity and was copied: the person approved one file and the agent's action read another. `test_a_file_swapped_after_the_plan_is_not_snapshotted` failed this way on Linux.
+
+Inputs now carry `file_identity`: the same three plus `st_ctime_ns`, which every system sets anew when a file is made and moves on any write or permission change, so a swapped or rewritten file is refused with "changed while formpdf was reading it". Folders keep the three-part `identity`: a folder's change time moves whenever a file is added, and `Target.parent` is compared again after earlier outputs of the same call have been placed into it. The swap test plans with `file_identity`, as `call_tool` does; before, with the three-part identity, it passed only where inode numbers are not reused (APFS).
+
+Checked: the swap test fails before this change and passes after it on Linux (tmpfs); backend tests 451 passed.

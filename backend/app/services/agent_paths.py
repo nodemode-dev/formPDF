@@ -154,6 +154,12 @@ def identity(path) -> tuple[str, int, int]:
     return str(target), st.st_dev, st.st_ino
 
 
+def file_identity(path) -> tuple[str, int, int, int]:
+    target = real(path)
+    st = os.stat(target)
+    return str(target), st.st_dev, st.st_ino, st.st_ctime_ns
+
+
 def gate(folders: list[Path]):
     return _GATE.set(Gate(tuple(real(f) for f in folders)))
 
@@ -197,7 +203,7 @@ def fd_path(fd: int) -> Path | None:
     return None
 
 
-def open_checked(path, folders: list[Path] | None = None, expect: tuple[str, int, int] | None = None) -> int:
+def open_checked(path, folders: list[Path] | None = None, expect: tuple[str, int, int, int] | None = None) -> int:
     target = real(path)
     if folders is not None and not inside(target, folders):
         raise _refused(path)
@@ -213,7 +219,7 @@ def open_checked(path, folders: list[Path] | None = None, expect: tuple[str, int
             raise _refused(path, f"{path} has other names (a hard link), so formpdf cannot tell where it really lives; agents may not use it. Copy it into formpdf's Agent folder instead.")
         now = os.lstat(target)
         moved = (now.st_dev, now.st_ino) != (st.st_dev, st.st_ino) or real(path) != target
-        if expect is not None and (str(target), st.st_dev, st.st_ino) != expect:
+        if expect is not None and (str(target), st.st_dev, st.st_ino, st.st_ctime_ns) != expect:
             moved = True
         opened = fd_path(fd)
         if opened is not None and folders is not None and not inside(opened, folders):
@@ -243,7 +249,7 @@ def read_bytes(path) -> bytes:
         os.close(fd)
 
 
-def snapshot(path, expect: tuple[str, int, int], into: Path, limit: int) -> Path:
+def snapshot(path, expect: tuple[str, int, int, int], into: Path, limit: int) -> Path:
     fd = open_checked(path, None, expect)
     try:
         if os.fstat(fd).st_size > limit:
