@@ -1074,3 +1074,36 @@ Grok reads MCP servers from a project `.mcp.json` in Claude Code's format, so a 
 `./formpdf agents install` already writes the `.mcp.json` Grok reads, in the formpdf folder and the caller's, so only its wording names Grok. The AI provider "Your agent" names Grok too: an agent answers through MCP, whichever it is.
 
 Checked with a stand-in `grok` on PATH: status finds it (version, path, the install line); a tab starts in its own folder with `.mcp.json` mode 0600 holding the tab's token, a second entry written into the file survives the tab's close while `formpdf_tab` goes and the token is revoked. The status test now has Grok among the stand-ins. Not run with the real Grok program.
+
+## 147. Every program the dock starts has a Windows route that does not need the command interpreter's goodwill · _v0.70.0, logged 2026-12-11 (services/claude_code.py plain; services/agent_programs.py codex_args, open_tab; setup/claude_launch.py private, main)
+
+kind: fix · logged: v0.70.0 · 2026-12-11
+
+The family's rule for this release: every program start in the dock and Chat (Claude Code, Codex, Cursor, Antigravity, Grok and the terminal tab) must not fail or be changed by cmd.exe on Windows, and a refusal is never just shown when another route exists. formpdf's Claude Code tab and Chat already had their routes (entry 140): note file, short names, `.formpdf-tab` copies, the first message typed. What was left:
+
+- `plain` (entry 140's own `GetShortPathNameW` call) is now the finder's `short_name`, which 1.2.0 carries and uses itself inside `start_argv`. The rest of the route stays: the finder only shortens a word that names an existing file or folder, so the note still has to be a file, and where the volume keeps no short names the `.formpdf-tab` copies are still the way out.
+- Codex: its tab passes the tab's MCP entry as two `-c` words, `url="..."` and `env_http_headers={"x-formpdf-inapp"="FORMPDF_INAPP_TOKEN"}`, whose quotes and braces the finder refuses when `codex` is a `.cmd` it cannot follow to node and a script. On that refusal, on Windows only, the same entry goes as `-c mcp_servers.formpdf_tab.url=http://127.0.0.1:8198/mcp` and `-c mcp_servers.formpdf_tab.env_http_headers.x-formpdf-inapp=FORMPDF_INAPP_TOKEN`: Codex reads a `-c` value as TOML and, when it does not parse, as the plain string, and the dotted key reaches the same table, so neither word has a character the command interpreter changes. The token itself stays in the environment.
+- Cursor, Antigravity and Grok start with no words of formpdf's (their entries are files in the tab's folder), so a spaced path alone is one quoted word, which the finder accepts.
+- `./formpdf claude` (setup/claude_launch.py) passed its MCP settings as inline JSON and started `claude` directly, so on Windows a `claude.cmd` met cmd.exe with quotes and braces. The settings now go in a private temporary file (mkstemp, 0600) named by `--mcp-config`; on Windows the start goes through the finder, and when the note is refused it goes in a second private file by `--append-system-prompt-file`. Both files are removed when Claude Code ends. Words the person typed after `./formpdf claude` that the interpreter would change are refused with the finder's sentence, as they are the person's own.
+
+Checked on Linux: `./formpdf claude` with a stand-in `claude` gets the settings file (mode 0600, the stdio entry) and no files are left after; with the finder's Windows branch forced and `claude.cmd`, the start is `cmd.exe /c` with the file path, and a typed `a & b` is refused with the sentence. Codex's inline words are refused for a `codex.cmd` that is not a shim and the bare words are accepted. Not run on Windows, and Codex's reading of the bare `-c` words was not run with a real Codex.
+
+Removed from `plain` (claude_code.py) and `main` (claude_launch.py):
+
+```py
+    if os.name != "nt" or not spaced(path):
+        return path
+    import ctypes
+    from ctypes import wintypes
+
+    short = ctypes.windll.kernel32.GetShortPathNameW
+    short.argtypes = [wintypes.LPCWSTR, wintypes.LPWSTR, wintypes.DWORD]
+    short.restype = wintypes.DWORD
+    size = short(path, None, 0)
+    if not size:
+        return path
+    buf = ctypes.create_unicode_buffer(size)
+    return buf.value if short(path, buf, size) and not spaced(buf.value) else path
+    cmd = [claude, "--mcp-config", json.dumps(config), "--allowedTools", "mcp__formpdf", "--append-system-prompt", NOTE, *argv]
+    return subprocess.call(cmd, cwd=os.environ.get("FORMPDF_CALLER_DIR") or os.getcwd())
+```

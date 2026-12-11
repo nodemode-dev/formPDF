@@ -138,19 +138,7 @@ def spaced(word: str) -> bool:
 
 
 def plain(path: str) -> str:
-    if os.name != "nt" or not spaced(path):
-        return path
-    import ctypes
-    from ctypes import wintypes
-
-    short = ctypes.windll.kernel32.GetShortPathNameW
-    short.argtypes = [wintypes.LPCWSTR, wintypes.LPWSTR, wintypes.DWORD]
-    short.restype = wintypes.DWORD
-    size = short(path, None, 0)
-    if not size:
-        return path
-    buf = ctypes.create_unicode_buffer(size)
-    return buf.value if short(path, buf, size) and not spaced(buf.value) else path
+    return agent_lookup.short_name(path) if spaced(path) else path
 
 
 def beside(folder: Path, token: str, *paths: str) -> list[str]:

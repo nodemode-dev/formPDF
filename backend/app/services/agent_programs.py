@@ -52,8 +52,10 @@ def status(fresh: bool = False) -> dict:
     return out
 
 
-def codex_args() -> list[str]:
+def codex_args(bare: bool = False) -> list[str]:
     url = config.engine_url() + "/mcp"
+    if bare:
+        return ["-c", f"mcp_servers.formpdf_tab.url={url}", "-c", f"mcp_servers.formpdf_tab.env_http_headers.{HEADER}={TOKEN_ENV}"]
     return ["-c", f"mcp_servers.formpdf_tab.url={json.dumps(url)}", "-c", f"mcp_servers.formpdf_tab.env_http_headers={{{json.dumps(HEADER)}={json.dumps(TOKEN_ENV)}}}"]
 
 
@@ -200,7 +202,13 @@ def open_tab(kind: str, cols: int | None = None, rows: int | None = None, fresh:
     token = claude_code.issue_env(p["client"])
     try:
         how, extra = ("arguments", codex_args()) if kind == "codex" else (cursor_file(folder), []) if kind == "cursor" else (tab_entry(folder, token, kind), [])
-        session = terminal.open_session(str(folder), cols or 100, rows or 30, p["title"], claude_code.wrap([path] + extra), claude_code.child_env(path, {TOKEN_ENV: token}), kind)
+        try:
+            cmd = claude_code.wrap([path] + extra)
+        except agent_lookup.CommandLineRefused:
+            if kind != "codex" or not agent_lookup.windows():
+                raise
+            cmd = claude_code.wrap([path] + codex_args(bare=True))
+        session = terminal.open_session(str(folder), cols or 100, rows or 30, p["title"], cmd, claude_code.child_env(path, {TOKEN_ENV: token}), kind)
     except BaseException:
         claude_code.revoke(token)
         if own:
