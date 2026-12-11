@@ -2,6 +2,8 @@
 
 mod engine_start;
 mod reveal;
+#[cfg(target_os = "linux")]
+mod system_wayland;
 mod text_edit;
 mod traffic_lights;
 #[cfg(windows)]
@@ -122,6 +124,8 @@ async fn print_window(app: tauri::AppHandle, label: String) -> Result<(), String
 }
 
 fn main() {
+    #[cfg(target_os = "linux")]
+    system_wayland::use_system_wayland();
     reveal::mark_launch();
     let app = tauri::Builder::default()
         .on_window_event(|window, event| {

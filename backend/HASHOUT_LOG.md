@@ -1150,3 +1150,11 @@ Removed from `install_argv` (agent_programs.py):
         return ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", line]
     return [terminal.login_shell()[0], "-l", "-c", line]
 ```
+
+## 151. The Linux AppImage uses the system's Wayland libraries · _v0.70.0, logged 2026-12-11 (src-tauri/src/system_wayland.rs new; src-tauri/src/main.rs main)
+
+kind: fix · logged: v0.70.0 · 2026-12-11
+
+The AppImage carries libwayland-client, -cursor, -egl and -server from the machine that built it. On a newer system the system's Mesa EGL driver needs the newer libwayland-client, and with the AppImage's copy found first WebKitGTK stops at start with "Could not create default EGL display: EGL_BAD_PARAMETER". `system_wayland.rs` is the family's file from FormVis 2.10.1, with `FORMPDF_BUNDLED_WAYLAND` and `formpdf:` in place of FormVis's: when the window runs from an AppImage (`APPDIR`) that carries one of the four libraries and the system has a copy for this processor, it starts itself once more with the system's copies in `LD_PRELOAD`; the web view's processes inherit it. `FORMPDF_BUNDLED_WAYLAND=1` keeps the AppImage's own copies. `main()` calls it first on Linux, before the launch time is marked, so the time counts from the start that stays. deb, rpm and Flatpak have no `APPDIR` and are not affected.
+
+Checked: `cargo check --locked` in src-tauri. Not run on a Wayland desktop or from a built AppImage.
