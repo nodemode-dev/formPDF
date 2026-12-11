@@ -1154,4 +1154,14 @@ AMOLED Black takes the family's values and sets `data-oled="black"` (FORM-DARK s
 
 Checked in headless Chromium at 1440 by 900 against the engine: a new profile opens FORM-DARK with `#ff5d7a` and black text on the accent, 26 swatches; a saved Deep Ocean with `#2a4bd7` stays, white text on it, 27 swatches for that person; a saved Studio Dark with orange stays; an appearance-2 Light with the old lavender shows Light with orange; AMOLED Black leaves no non-black panel of any size in Home or Preferences but the rail buttons.
 
+## 150. The interface size, applied before the window paints · _v0.70.0, logged 2026-12-11 (ui/ui-scale.ts new; main.ts; index.html the first-paint script; src-tauri/src/ui_scale.rs new; src-tauri/src/main.rs on_page_load, invoke_handler; src-tauri/build.rs; src-tauri/capabilities/default.json)
+
+kind: feat · logged: v0.70.0 · 2026-12-11
+
+`ui/ui-scale.ts` and `src-tauri/src/ui_scale.rs` are the family's files, unchanged. In the desktop app the size is the web view's own page zoom: text stays sharp, each monitor's system scaling still applies on top, and `ui-scale.json` in the app's config folder holds the value. The builder's `on_page_load` applies it to every web view as its page loads, so the window never paints at the wrong size; the splash, a fixed 360 by 200 window, is left at its own size. `ui_scale_get` and `ui_scale_set` are in the build manifest and the capability, with `core:webview:allow-set-webview-zoom`.
+
+In a browser tab the size is CSS `zoom` on the root, kept in `formai.uiScale`. `main.ts` calls `bootScale()` before anything else, and the first-paint script in index.html sets the same zoom before the stylesheets load, so the page does not paint at 100% first; inside the desktop app it leaves zoom alone (the shell has done it). FormPDF had no interface scale before, so there is nothing to carry over.
+
+Checked: `cargo check --locked` with no warnings, `tsc --noEmit`.
+
 

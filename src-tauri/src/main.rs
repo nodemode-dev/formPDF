@@ -8,6 +8,7 @@ mod reveal;
 mod system_wayland;
 mod text_edit;
 mod traffic_lights;
+mod ui_scale;
 #[cfg(windows)]
 mod win_job;
 
@@ -193,7 +194,12 @@ fn main() {
                 let _ = window.set_focus();
             }
         }))
-        .invoke_handler(tauri::generate_handler![print_window, traffic_lights::set_window_title, reveal::app_ready, text_edit::text_edit, desktop_entry_status, desktop_entry_set])
+        .invoke_handler(tauri::generate_handler![print_window, traffic_lights::set_window_title, reveal::app_ready, text_edit::text_edit, desktop_entry_status, desktop_entry_set, ui_scale::ui_scale_get, ui_scale::ui_scale_set])
+        .on_page_load(|webview, _payload| {
+            if webview.label() != "splash" {
+                ui_scale::apply(webview);
+            }
+        })
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())

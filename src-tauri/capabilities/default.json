@@ -1,10 +1,10 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The windows load the engine's page from the loopback address; through Tauri the page prints a window and closes it, and reads and turns off the AppImage's applications menu entry.",
+  "description": "The windows load the engine's page from the loopback address; through Tauri the page prints a window and closes it, reads and turns off the AppImage's applications menu entry, and reads and sets the interface size (the window's page zoom).",
   "windows": ["splash", "main"],
   "remote": {
     "urls": ["http://127.0.0.1:*", "http://localhost:*"]
   },
-  "permissions": ["core:default", "core:window:allow-close", "core:window:allow-start-dragging", "core:window:allow-toggle-maximize", "core:window:allow-set-title", "core:window:allow-minimize", "core:window:allow-maximize", "core:window:allow-unmaximize", "core:window:allow-is-maximized", "core:window:allow-set-decorations", "allow-print-window", "allow-set-window-title", "allow-app-ready", "allow-text-edit", "allow-desktop-entry-status", "allow-desktop-entry-set", "dialog:allow-save"]
+  "permissions": ["core:default", "core:window:allow-close", "core:window:allow-start-dragging", "core:window:allow-toggle-maximize", "core:window:allow-set-title", "core:window:allow-minimize", "core:window:allow-maximize", "core:window:allow-unmaximize", "core:window:allow-is-maximized", "core:window:allow-set-decorations", "allow-print-window", "allow-set-window-title", "allow-app-ready", "allow-text-edit", "allow-desktop-entry-status", "allow-desktop-entry-set", "allow-ui-scale-get", "allow-ui-scale-set", "core:webview:allow-set-webview-zoom", "dialog:allow-save"]
 }
