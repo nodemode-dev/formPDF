@@ -1226,3 +1226,13 @@ Android has no place for a frozen sidecar, so the app embeds CPython through Cha
 The set was checked on Linux with Python 3.13 and the same versions: `formpdf_engine.py --selfcheck` reports every module, and the whole backend suite passes except `test_notices`, which checks the desktop notices against what is installed and so lists the Android-only packages. `formpdf_android.start` then served `/api/health`, refused `/api/capabilities` without the key, answered 404 on the claim route, and returned the same address on a second call.
 
 The APK's notices are made on every build from the packages pip installs for Android (`pip --target` with the Android platform tags), so they list exactly what ships, Chaquopy's native library wheels included; `setup/licence_texts/android/` keeps the texts for Chaquopy, the libraries its Python links (OpenSSL, SQLite, bzip2, XZ), AndroidX, Kotlin, and FreeType, whose wheel carries none. They are kept apart from `licence_texts/python` so the desktop check does not report them as no longer shipping.
+
+## 157. The NDK install no longer fails on its own pipe · _v0.72.1, logged 2026-12-14 (setup/build_android the NDK block; setup/android_wheels.py build)
+
+kind: fix · logged: v0.72.1 · 2026-12-14
+
+formcompiler runs an extra with `bash -eo pipefail`, and the script itself sets `pipefail`. The NDK line was `yes | sdkmanager --install ... >/dev/null`: when sdkmanager has read what it needs and exits, `yes` dies on SIGPIPE with 141, and `pipefail` makes that the status of the whole line, so release run 49259785283 stopped there with "yes: standard output: Broken pipe" after 15 seconds and 0.72.0 shipped without its APK. The 0.72.0 build in the session never reached the line because `NDK_HOME` named an NDK already. Now `(yes || true)` feeds sdkmanager, its lines are shown with the progress bars left out, and the script stops with its own sentence when the NDK's toolchain folder is not there afterwards, so a real install failure is still caught and named.
+
+`android_wheels.py` took the NDK's compiler from `prebuilt/linux-x86_64`; on macOS the NDK keeps it in `prebuilt/darwin-x86_64` (one folder for Apple silicon and Intel), so the wheel step chooses by `sys.platform` and `setup/build_android` can run on a Mac.
+
+Checked by running the old and the new NDK line under `set -euo pipefail` (141, then 0), and `bash -eo pipefail -c 'setup/build_android 0.72.1'` on Linux with no NDK installed and no wheel built, as the release runner has it. Not run on a Mac.

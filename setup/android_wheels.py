@@ -101,7 +101,7 @@ def built_already(name: str, out: Path) -> Path | None:
 def build(name: str, ndk: Path, out: Path, work: Path, libs: Path) -> Path:
     version = pinned(name)
     source = sdist(name, version, work)
-    tools = ndk / "toolchains" / "llvm" / "prebuilt" / "linux-x86_64" / "bin"
+    tools = ndk / "toolchains" / "llvm" / "prebuilt" / ("darwin-x86_64" if sys.platform == "darwin" else "linux-x86_64") / "bin"
     clang = tools / f"{TRIPLE}{API}-clang"
     if not clang.is_file():
         raise SystemExit(f"no {clang.name} in {tools}: is --ndk the NDK folder?")
