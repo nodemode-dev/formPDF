@@ -35,7 +35,7 @@ def health() -> dict:
 
 @router.get("/version")
 def version() -> dict:
-    return {"app": config.APP_NAME, "version": config.VERSION, "python": sys.version.split()[0], "platform": platform.system().lower()}
+    return {"app": config.APP_NAME, "version": config.VERSION, "python": sys.version.split()[0], "platform": "android" if config.is_android() else platform.system().lower()}
 
 
 @router.get("/fonts/{name}")
@@ -73,6 +73,7 @@ def capabilities() -> dict:
         "xlsx": _available("openpyxl"),
         "pdfCompose": _available("reportlab"),
         "desktop": config.is_desktop(),
+        "android": config.is_android(),
         "dataDir": str(config.data_dir()),
         "port": config.port(),
         "fonts": sum(len(f["styles"]) for f in fontkit.available()),

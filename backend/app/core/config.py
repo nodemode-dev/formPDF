@@ -76,6 +76,9 @@ NOTICES_NAME = "THIRD-PARTY-NOTICES.txt"
 
 
 def notices_path() -> Path:
+    given = os.environ.get("FORMPDF_NOTICES")
+    if given:
+        return Path(given)
     return resource_dir() / NOTICES_NAME if getattr(sys, "frozen", False) else REPO_DIR / NOTICES_NAME
 
 
@@ -95,6 +98,10 @@ def models_dir() -> Path:
 
 def is_desktop() -> bool:
     return os.environ.get("FORMPDF_DESKTOP") == "1"
+
+
+def is_android() -> bool:
+    return os.environ.get("FORMPDF_PLATFORM") == "android"
 
 
 def cors_origins() -> list[str]:
