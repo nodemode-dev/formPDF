@@ -1,0 +1,5 @@
+The chaquopy-freetype wheel carries no licence file; this is the FreeType licence (FTL) from the FreeType source at the version it builds.
+Repository: https://github.com/freetype/freetype
+Ref: VER-2-9-1
+Files:
+  FTL.TXT: https://github.com/freetype/freetype/blob/VER-2-9-1/docs/FTL.TXT

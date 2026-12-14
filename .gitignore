@@ -1,6 +1,7 @@
 node_modules/
 frontend/dist/
 dist/
+release-dist/
 backend/venv/
 venv/
 backend/build/
