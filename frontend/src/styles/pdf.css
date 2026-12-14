@@ -569,7 +569,7 @@
   .fs-pdfwb-main { grid-template-columns: 0 minmax(0, 1fr) 292px; }
   .fs-pdfwb-side { display: none; }
   .fs-pdfwb-main[data-ws] { grid-template-areas: none; grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) 292px; }
-  .fs-pdfwb-main[data-ws] > * { grid-area: auto; }
+  .fs-pdfwb-main[data-ws] > *, .fs-pdfwb-main[data-ws] > .fs-pdfwb-center, .fs-pdfwb-main[data-ws] > .fs-pdfwb-panel { grid-area: auto; }
   .fs-pdfwb-main[data-ws] > .fs-pdfwb-side, .fs-ws-split { display: none; }
 }
 @media (max-width: 719px) {
