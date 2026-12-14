@@ -1,3 +1,4 @@
+import { androidPrint, onAndroid } from '../io/android';
 import { el } from '../ui/dom';
 import { isTauri } from './api';
 import { openDocument } from './viewer';
@@ -8,6 +9,10 @@ let busy = false;
 
 export async function printBlob(blob: Blob, run: Run): Promise<void> {
   if (busy) return;
+  if (onAndroid()) {
+    await run('Preparing to print', () => androidPrint(blob, 'formpdf-print.pdf'));
+    return;
+  }
   busy = true;
   const urls: string[] = [];
   const host = el('<div class="fs-pdf-print" aria-hidden="true"></div>');

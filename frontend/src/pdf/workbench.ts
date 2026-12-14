@@ -11,6 +11,7 @@ import { onLanguage, tf } from '../ui/i18n';
 import { NativeMenus, wantsNativeMenus, menusInWindow, MENUS_IN_WINDOW_KEY } from '../ui/native-menu';
 import { Annotator, DRAW_TOOLS, MARKUP_TOOLS, type Tool } from './annotate';
 import { chooseSave, deliver, isTauri, pdfApi, Quiet, writeTo, type SaveTarget, type Annot, type Derived, type NewFieldType, type Opened, type PdfInfo, type RecentItem } from './api';
+import { onAndroid } from '../io/android';
 import { Comparer, ComparePanel } from './compare';
 import { askCreate } from './create';
 import { showPreview } from './preview';
@@ -1402,7 +1403,7 @@ class Workbench {
     if (chosen.kind !== 'download') this.saveTo = { key: d.key, target: chosen };
     this.savedId = id;
     this.syncChrome();
-    toast(chosen.kind === 'download' ? `Downloaded ${d.name}` : `Saved to ${where}`);
+    toast(chosen.kind === 'download' && !onAndroid() ? `Downloaded ${d.name}` : `Saved to ${where}`);
     return true;
   }
 

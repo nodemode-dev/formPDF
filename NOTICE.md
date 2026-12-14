@@ -61,11 +61,26 @@ The formpdf mark, the stamps and the agent skills are original work of this repo
 | aiohappyeyeballs | PSF-2.0 | engine, signing dependency |
 | certifi | MPL-2.0, files unmodified | engine, signing dependency |
 
+## Android app
+
+The Android app (`android/`, built by `setup/build_android`) carries the same window, fonts and dictionary, and the engine with the packages of `backend/requirements_android.txt` instead of a frozen executable. Its own `THIRD-PARTY-NOTICES.txt` is written on every build by `setup/notices_android.py` from the packages installed for Android, ships inside the app, and is what Preferences > About shows there.
+
+| Component | Licence | Why it is there |
+| --- | --- | --- |
+| Chaquopy 17.2.0 runtime | MIT | runs the engine's Python inside the app |
+| CPython 3.13 as built by Chaquopy, with OpenSSL 3 (Apache-2.0), SQLite (public domain), bzip2 (bzip2 licence) and XZ (0BSD and public domain) | PSF-2.0 and as listed | the engine's interpreter and the libraries it links |
+| Chaquopy's native library wheels: libjpeg (IJG), FreeType (FTL), libxml2 and libxslt (MIT), libyaml (MIT), libffi (MIT) | as listed | Pillow, lxml, PyYAML and cffi on Android |
+| Pillow 11.0.0, lxml 5.3.0, cryptography 42.0.8, cffi 1.17.1, PyYAML 6.0.3 from Chaquopy's repository; pypdfium2 5.13.0 from PyPI; pydantic-core 2.50.5 built from its PyPI source by `setup/android_wheels.py` | MIT-CMU, BSD-3-Clause, Apache-2.0 OR BSD-3-Clause, MIT, MIT, Apache-2.0 OR BSD-3-Clause (PDFium BSD-3-Clause), MIT | engine |
+| pdfplumber 0.11.9 with pdfminer.six 20251230, pyHanko 0.25.1 with pyhanko-certvalidator 0.26.8, oscrypto, requests, urllib3, idna, qrcode, click, wsproto | MIT, MIT, MIT, MIT, MIT, Apache-2.0, MIT, BSD-3-Clause, BSD-3-Clause, BSD-3-Clause, MIT | engine: the releases that run on Chaquopy's Pillow, lxml and cryptography, and the pure-Python server parts |
+| AndroidX AppCompat, Activity, Core and WebKit | Apache-2.0 | the app shell |
+| Kotlin standard library 2.2.21 | Apache-2.0 | the app shell |
+
 ## Build tools, not distributed
 
 | Tool | License |
 | --- | --- |
 | TypeScript, Vite, @tauri-apps/cli | Apache-2.0, MIT, MIT or Apache-2.0 |
+| Gradle 8.14.3 with its wrapper (`android/gradlew`, `android/gradle/wrapper/`), the Android Gradle Plugin, the Kotlin Gradle plugin, the Chaquopy Gradle plugin, the Android SDK and NDK, maturin 1.16.0 (Android app build only) | Apache-2.0, Apache-2.0, Apache-2.0, MIT, Android SDK licence, MIT or Apache-2.0 |
 | PyInstaller | GPL-2.0 with the bootloader exception, which permits distributing the frozen engine |
 | pytest 9.1.1, httpx 0.28.1 (`backend/requirements-test.txt`, the test suite in `backend/tests` and CI only) | MIT, BSD-3-Clause |
 | Playwright for Python 1.63.0 (`frontend/tests/window`, the window smoke and CI only) | Apache-2.0 |

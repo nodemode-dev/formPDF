@@ -2,6 +2,29 @@
 
 FormPDF's releases from 0.70.0 on. Earlier releases are described in their release commits and in `backend/HASHOUT_LOG.md` and `frontend/HASHOUT_LOG.md`.
 
+## 0.72.0
+
+FormPDF comes to Android: tablets, Samsung DeX, Chromebooks with Arm processors, and phones.
+
+### New
+
+- Android: an app with the same window and the same engine as the desktop app. The engine runs inside the app, so PDFs never leave the device.
+- Android: FormPDF is offered when you open a PDF from Files, Drive, a mail attachment or any other app, and Share to FormPDF opens it too.
+- Android: saving and exporting use Android's save sheet, so a file can go to the device, an SD card or any cloud storage the device has; printing uses Android's print system.
+- Android: resizing a DeX or ChromeOS window, rotating a tablet or connecting a keyboard reflows the window without reloading it.
+- Build: `setup/build_android` builds the APK, signed with the release key when one is set and with Android's debug key otherwise.
+
+### Fixed
+
+- Workbench: in a window narrower than 1024 pixels, and on a tablet held upright, the page no longer drops into the bottom corner under an empty area; it fills the free width with the side panel beside it.
+
+### Known issues
+
+- Android: the agent dock, terminals and agent programs, OCR and Office to PDF stay on the desktop apps and show as not available.
+- Android: the app needs a 64-bit Arm device; Intel and AMD Chromebooks are not covered yet.
+- Android: Save always asks where to save, even for a file you opened from another app.
+- Android: until the release is signed with a release key, a new version may not install over the last one; remove the old app first.
+
 ## 0.71.0
 
 Agents get a safer, stricter way in: the window owns its key, outside agents need FormPDF's agent key, and every change an agent asks for is shown to you before it happens.

@@ -1,4 +1,5 @@
 import { api } from '../io/api';
+import { androidSave, onAndroid } from '../io/android';
 import { signedUrl } from '../io/signed-url';
 import { keyHeaders } from '../io/window-key';
 import { record } from './recorder';
@@ -241,6 +242,11 @@ export async function writeTo(target: SaveTarget, data: Deliverable, name: strin
     await w.write(blob);
     await w.close();
     return target.name;
+  }
+  if (onAndroid()) {
+    const saved = await androidSave(blob, name, MIME[(name.match(/\.([a-z0-9]+)$/i)?.[1] ?? '').toLowerCase()]);
+    if (saved === null) throw new Quiet();
+    return saved;
   }
   download(blob, name);
   return name;
