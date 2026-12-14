@@ -1,10 +1,10 @@
 ---
 name: formpdf-skillset
-description: "Guides development of the formpdf codebase: its FastAPI engine, vanilla TypeScript and Vite PDF workbench, MCP server and Tauri desktop shell. Use whenever a task changes, fixes, reviews or explains formpdf code: the PDF services (core, edit, annot, forms, layout, word, slides, sanitize, search, create, compare, docs), the /api/pdf routes, the live channel and window tools, the MCP tools and the headless CLI, the pdf.js viewer, thumbnails, reading mode, annotate, fill and sign, prepare form, organize, extract, protect and convert panes, Home, menus, dialogs and styles, the sidecar freeze, or a UI flicker, flash or layout shift. Trigger on formpdf with backend/app, frontend/src, src-tauri, setup, HASHOUT_LOG, port 8198 or 5198, or adding a pdf action, a pane control or an MCP tool. Encodes the repo laws. Not for doing PDF work with formpdf (use formpdf-harness)."
+description: "Guides development of the formpdf codebase: its FastAPI engine, vanilla TypeScript and Vite PDF workbench, MCP server and Tauri desktop shell. Use whenever a task changes, fixes, reviews or explains formpdf code: the PDF services (core, edit, annot, forms, layout, word, slides, sanitize, search, create, compare, docs), the /api/pdf routes, the live channel and window tools, the MCP tools and the headless CLI, the pdf.js viewer, thumbnails, reading mode, annotate, fill and sign, prepare form, organize, extract, protect and convert panes, Home, menus, dialogs and styles, the sidecar freeze, the Android app, or a UI flicker, flash or layout shift. Trigger on formpdf with backend/app, frontend/src, src-tauri, android, Chaquopy, setup, HASHOUT_LOG, port 8198 or 5198, or adding a pdf action, a pane control or an MCP tool. Encodes the repo laws. Not for doing PDF work with formpdf (use formpdf-harness)."
 license: Apache-2.0
 metadata:
   author: formpdf
-  version: "0.71.0"
+  version: "0.72.0"
 ---
 
 # formpdf skillset
@@ -25,6 +25,7 @@ formpdf is a PDF editor: a Python 3.12 FastAPI engine (`backend/`, port 8198) th
 | Workbench tabs | `frontend/src/pdf/workbench.ts` (shell, history, menus, agent turns), `panels.ts` (side panes), `annotate.ts`, `stamps.ts`, `fill.ts`, `form.ts`, `organize.ts`, `compare.ts`, `create.ts`, `api.ts` |
 | Home and shell | `frontend/src/app.ts`, `ui/home.ts`, `ui/app-dialogs.ts`, `ui/` toolkit, `styles/` |
 | Desktop | `src-tauri/`, `backend/formpdf_engine.py`, `setup/freeze_backend` (releases are built by formcompiler) |
+| Android | `android/` (Kotlin shell, Chaquopy), `backend/formpdf_android.py`, `backend/requirements_android.txt`, `frontend/src/io/android.ts`, `setup/build_android` |
 
 ## Laws
 
@@ -39,6 +40,7 @@ formpdf is a PDF editor: a Python 3.12 FastAPI engine (`backend/`, port 8198) th
 | A new MCP tool, consent, turns, live edits | `references/mcp.md` |
 | Home, menus, dialogs, themes | `references/workbench.md` (shell section), then `references/verification.md` |
 | Desktop build, sidecar | `references/file-maps.md` desktop section |
+| The Android app, its package set, the bridge, the APK build | `references/android.md` |
 | Before handing back anything visible | `references/verification.md` |
 
 ## Running it
@@ -47,7 +49,7 @@ formpdf is a PDF editor: a Python 3.12 FastAPI engine (`backend/`, port 8198) th
 ./formpdf install            backend venv and frontend packages
 ./formpdf                    engine 127.0.0.1:8198 and Vite 5198 together
 ./formpdf serve              the built frontend served by the engine (FORMPDF_DIST)
-./formpdf run <action> f.pdf a PDF job without the window
+./formpdf run [action] f.pdf a PDF job without the window
 ./formpdf doctor             toolchain, installs and ports
 cd frontend && npx tsc --noEmit && npx vite build
 cd backend && venv/bin/python -m compileall -q app

@@ -108,6 +108,7 @@ formpdf loads Form family extensions (API 1): FormPortal installs them, form.ext
 - **Engine:** a FastAPI service in `backend/` does the PDF work, so the window, CLI and agents share one code path.
 - **Window:** a vanilla TypeScript and Vite app in `frontend/`, with every menu item and shortcut a single command in one catalogue.
 - **Desktop:** a Tauri shell in `src-tauri/` wraps the frozen engine as a sidecar.
+- **Android:** a Kotlin shell in `android/` runs the same engine in the app through Chaquopy and shows the same window in a WebView; `setup/build_android` builds the APK.
 - **Local data:** everything stays in `~/Formpdf`; override it with `FORMPDF_DATA_DIR`.
 - **Tested:** the backend tests in `backend/tests`, run in CI.
 
@@ -118,6 +119,9 @@ formpdf loads Form family extensions (API 1): FormPortal installs them, form.ext
 | macOS | [Download FormPDF for macOS](https://formai.tools/get/formpdf/macos) | [FormPDF releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formpdf-v&expanded=true) |
 | Windows | [Download FormPDF for Windows](https://formai.tools/get/formpdf/windows) | [FormPDF releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formpdf-v&expanded=true) |
 | Linux | [Download FormPDF for Linux](https://formai.tools/get/formpdf/linux) | [FormPDF releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formpdf-v&expanded=true) |
+| Android (tablets, Samsung DeX, Chromebooks) | the `formpdf-<version>-android-arm64.apk` file of a release | [FormPDF releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formpdf-v&expanded=true) |
+
+The Android app is the same window and the same engine: the engine runs inside the app, so PDFs never leave the device. It is built for large screens, a keyboard and a mouse or trackpad (Android 8 or newer on a 64-bit Arm device), and works on phones too. The agent dock and terminals stay on the desktop apps. Details in [`android/README.md`](android/README.md).
 
 All FormPDF builds are compiled and released from [FormCompiler](https://github.com/nodemode-dev/formcompiler); this repo holds the source.
 
