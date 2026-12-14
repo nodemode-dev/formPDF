@@ -18,6 +18,8 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
+import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -41,9 +43,16 @@ def pinned(name: str) -> str:
     raise SystemExit(f"{name} is not pinned in {REQUIREMENTS}")
 
 
-def fetch(url: str) -> bytes:
-    with urllib.request.urlopen(url, timeout=300) as response:
-        return response.read()
+def fetch(url: str, tries: int = 6) -> bytes:
+    for attempt in range(tries):
+        try:
+            with urllib.request.urlopen(url, timeout=300) as response:
+                return response.read()
+        except urllib.error.HTTPError as err:
+            if err.code not in (429, 500, 502, 503, 504) or attempt == tries - 1:
+                raise
+            time.sleep(15 * (attempt + 1))
+    raise SystemExit(f"could not fetch {url}")
 
 
 def runtime(work: Path) -> Path:
@@ -84,12 +93,13 @@ def renamed_suffix(wheel: Path) -> None:
         new.writestr(record_name, out.getvalue())
 
 
+def built_already(name: str, out: Path) -> Path | None:
+    have = list(out.glob(f"{name.replace('-', '_')}-{pinned(name)}-*android*{ABI.replace('-', '_')}.whl"))
+    return have[0] if have else None
+
+
 def build(name: str, ndk: Path, out: Path, work: Path, libs: Path) -> Path:
     version = pinned(name)
-    have = list(out.glob(f"{name.replace('-', '_')}-{version}-*android*{ABI.replace('-', '_')}.whl"))
-    if have:
-        print(f"{name} {version}: already built ({have[0].name})")
-        return have[0]
     source = sdist(name, version, work)
     tools = ndk / "toolchains" / "llvm" / "prebuilt" / "linux-x86_64" / "bin"
     clang = tools / f"{TRIPLE}{API}-clang"
@@ -118,11 +128,21 @@ def main() -> int:
     parser.add_argument("--ndk", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args()
+    out = args.out.resolve()
+    missing = []
+    for name in BUILT:
+        have = built_already(name, out)
+        if have:
+            print(f"{name} {pinned(name)}: already built ({have.name})")
+        else:
+            missing.append(name)
+    if not missing:
+        return 0
     with tempfile.TemporaryDirectory(prefix="formpdf-android-wheels-") as temp:
         work = Path(temp)
         libs = runtime(work)
-        for name in BUILT:
-            build(name, args.ndk, args.out.resolve(), work / name, libs)
+        for name in missing:
+            build(name, args.ndk, out, work / name, libs)
     return 0
 
 
