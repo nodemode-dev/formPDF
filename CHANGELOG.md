@@ -2,6 +2,15 @@
 
 FormPDF's releases from 0.70.0 on. Earlier releases are described in their release commits and in `backend/HASHOUT_LOG.md` and `frontend/HASHOUT_LOG.md`.
 
+## 0.72.1
+
+A small fix release: the Android app now builds on the release machines.
+
+### Fixed
+
+- Android: the release build stopped while installing the Android NDK, so 0.72.0 shipped without its APK. It now installs the NDK and says plainly if that fails.
+- Build: `setup/build_android` also runs on a Mac.
+
 ## 0.72.0
 
 FormPDF comes to Android: tablets, Samsung DeX, Chromebooks with Arm processors, and phones.
