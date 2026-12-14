@@ -1232,4 +1232,26 @@ At every width `.fs-pdfwb-doc` clips what does not fit and the chip does not shr
 
 Checked in Chrome against the engine from source with the loan demo open (Edited showing), under 4x CPU and network throttling: at 1440 pixels and 150% the menus end at 602, the chip spans 756 to 828 and Undo starts at 846; at 1280 and 125%, 980, 860, 800 and 600 at 100% nothing overlaps. At 860 the folded menu lists the seven menus, File opens beside it, Escape closes both, and opening it shifted nothing (layout shift 0 after the page had settled). At 1440 and 100% the bar is as it was. Not run in the desktop app.
 
+## 157. The window inside the Android app · _v0.72.0, logged 2026-12-14 (io/android.ts onAndroid, androidSave, androidShare, androidPrint, __formpdfAndroidDone; pdf/api.ts writeTo; pdf/printjob.ts printBlob; app.ts dockCmds, the dock key handler)
+
+kind: feat · logged: v0.72.0 · 2026-12-14 · closes nodemode-dev/formPDF#27
+
+In the Android app the window is the browser build in a WebView, with `window.FormpdfAndroid` added by the app; `onAndroid()` is that object's presence, so nothing changes in a browser or in the Tauri window. An Android WebView cannot download a `blob:` address and has no `showSaveFilePicker` or working `window.print()`, so those three go through the app: the blob is written to the engine first (`/api/pdf/write`, which puts it in `Formpdf/Exports`), then the app gets the path and a token. It checks the path is inside its own `Formpdf` folder and the calling page is the engine's, opens Android's save sheet (`ACTION_CREATE_DOCUMENT`), the share sheet or the print system, and answers through `window.__formpdfAndroidDone(token, label)`, which settles the waiting promise. An empty label means cancelled; `writeTo` turns that into `Quiet`, so a cancelled save shows no error, as a cancelled save picker does on a computer. A saved file is deleted from Exports once it is copied out; a shared or printed one stays, because the receiving app reads it later.
+
+The dock runs agent programs and shells the device does not have, so on Android it is never mounted (an unmounted dock also never opens itself for its first-run guide), its commands stay registered, so menus and the palette keep their order, but each is disabled with the existing "Not available right now" reason, and the dock shortcut does nothing. `startApp` puts `fs-android` on the root element before anything is shown, and one rule in `styles/pdf.css` hides the top bar's Claude Code and terminal buttons under it, the same buttons the view-only mode hides, so they are never drawn and nothing moves. No new interface string was added, so `setup/i18n.py parity` is unchanged.
+
+The opening path needs nothing new: the app passes files as `?open=` on the first load and later through `window.__formpdfOpen`, exactly as the desktop shell does (entry 1).
+
+Save says "Saved to" with the name Android gives back, not "Downloaded" (`pdf/workbench.ts` save).
+
+Checked with `npm run build`, then in Chrome against the engine started by `formpdf_android.start` from the staged Android tree (the Android package set at the same versions on Linux), with a stand-in `FormpdfAndroid` that records its calls and the WebView's lack of `showSaveFilePicker`: Save handed `Formpdf/Exports/alice.pdf` as `application/pdf` to `save`, Print in the Print tab handed `formpdf-print.pdf` to `print`, Ctrl+J opened nothing, and no console errors. Under 4x CPU and network throttling a per-frame probe saw no dock and no Claude Code or terminal button at any moment of the load. Not run in an Android WebView on a device: this session had no device or emulator.
+
+## 158. The workbench below 1024 pixels: the page and the panel each get their own column · _v0.72.0, logged 2026-12-14 (styles/pdf.css the max-width 1023px block)
+
+kind: fix · logged: v0.72.0 · 2026-12-14
+
+Below 1024 pixels the narrow rules drop the workspace's named areas and set `grid-area: auto` on every child with `.fs-pdfwb-main[data-ws] > *`, but the workspace rules `.fs-pdfwb-main[data-ws] > .fs-pdfwb-center` and `> .fs-pdfwb-panel` name `ws-c` and `ws-p` with one more class of specificity, so they won. With no areas defined those names made implicit tracks, and the page and the panel landed in the same cell under an empty row: on a desktop window between 980 and 1023 pixels, and on every tablet held upright, the page sat in the bottom corner. The narrow rule now names the centre and the panel too, so it wins by order, and the page takes the free column with the panel beside it (or the page alone below 720 pixels, as before).
+
+Checked in Chrome with the Alice demo open: at 800 by 1100 the page is 508 pixels wide with the panel's 292 beside it, at 1000 by 700 the same at 708 and 292, at 412 by 860 the page alone. Wider windows are unchanged, since the rule is inside the media block.
+
 

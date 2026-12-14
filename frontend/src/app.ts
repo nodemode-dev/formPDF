@@ -4,6 +4,7 @@ import type { DockProgramStatus } from './dock/adapter';
 import { Dock } from './dock/dock';
 import { DOCK_KEY, formpdfDock, isDockCombo } from './dock-adapter';
 import { api } from './io/api';
+import { onAndroid } from './io/android';
 import { events } from './io/events';
 import { loadWindowKey } from './io/window-key';
 import { Extensions } from './ext/extensions';
@@ -41,6 +42,7 @@ function dockWasOpen(): boolean {
 }
 
 export async function startApp(): Promise<void> {
+  if (onAndroid()) document.documentElement.classList.add('fs-android');
   applyTheme();
   await loadWindowKey();
   await startLanguage(() => api.settings().then((s) => s.language));
@@ -113,6 +115,7 @@ export async function startApp(): Promise<void> {
     { id: 'view-terminal', label: 'Terminal', words: ['shell', 'console', 'bash', 'zsh', 'powershell'], run: () => void terminalTab() },
     ...(Object.keys(AGENT_NAMES) as AgentId[]).map((kind): Command => ({ id: `agent-install-${kind}`, label: INSTALL_LABELS[kind], words: ['install', 'setup', 'agent', kind], run: () => void installAgent(kind) })),
   ];
+  if (onAndroid()) for (const c of dockCmds) Object.assign(c, { enabled: () => false, why: () => 'Not available right now' });
   const ndOpen: Command = { id: 'netdocs-open', label: 'Open from NetDocuments…', words: ['netdocuments', 'document management', 'dms', 'cabinet', 'workspace', 'matter'], run: () => netdocsOpen((path) => open({ path })) };
   const dsList: Command = { id: 'docusign-envelopes', label: 'DocuSign envelopes…', words: ['docusign', 'signed copy', 'envelope status', 'signatures'], run: () => docusignEnvelopes((path) => open({ path })) };
   const scaleCmds: Command[] = [
@@ -176,7 +179,7 @@ export async function startApp(): Promise<void> {
   bench.commands.add(...dockCmds, ...scaleCmds, ...connectCmds);
   document.addEventListener('fs-run-command', (e) => { const id = (e as CustomEvent<unknown>).detail; if (id === 'docusign-send') bench.commands.run(id); });
   window.addEventListener('keydown', (e) => {
-    if (!isDockCombo(e) || anyDialogOpen()) return;
+    if (!isDockCombo(e) || anyDialogOpen() || onAndroid()) return;
     if (!e.shiftKey && !e.altKey) {
       e.preventDefault();
       e.stopPropagation();
@@ -189,7 +192,7 @@ export async function startApp(): Promise<void> {
     e.stopPropagation();
     cmd.run();
   }, true);
-  dock.mount(document.body);
+  if (!onAndroid()) dock.mount(document.body);
   const openDemo = async (id: DemoId): Promise<void> => {
     const d = DEMOS.find((x) => x.id === id);
     if (!d) return;

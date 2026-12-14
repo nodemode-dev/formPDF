@@ -11,6 +11,7 @@
 .fs-pdfwb.is-viewer > .fs-pdfwb-tools, .fs-pdfwb.is-viewer .fs-pdfwb-panel, .fs-pdfwb.is-viewer .fs-ws-split,
 .fs-pdfwb.is-viewer .fs-pdfwb-actions [data-a="undo"], .fs-pdfwb.is-viewer .fs-pdfwb-actions [data-a="redo"],
 .fs-pdfwb.is-viewer .fs-pdfwb-actions .fs-agent-btn, .fs-pdfwb.is-viewer .fs-pdfwb-actions [data-a="terminal"] { display: none; }
+.fs-android .fs-pdfwb-actions .fs-agent-btn, .fs-android .fs-pdfwb-actions [data-a="terminal"] { display: none; }
 .fs-pdfwb.is-viewer .fs-pdfwb-main { grid-template-columns: 196px minmax(0, 1fr) 0 !important; grid-template-rows: minmax(0, 1fr) !important; grid-template-areas: "ws-s ws-c ws-p" !important; }
 .fs-pdfwb.is-viewer .fs-pdf-annots { pointer-events: none; }
 .fs-pdfwb-viewbtn { width: auto; grid-auto-flow: column; gap: 6px; padding: 0 var(--space-2); font-size: var(--fs-12); font-weight: 600; }
