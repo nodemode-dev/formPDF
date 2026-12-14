@@ -37,8 +37,11 @@ rustup target list --installed 2>/dev/null | grep -qx aarch64-linux-android || r
 if [ -z "${NDK_HOME:-}" ]; then
   manager="$(command -v sdkmanager || echo "$SDK/cmdline-tools/latest/bin/sdkmanager")"
   [ -x "$manager" ] || fail "no sdkmanager to install the NDK with; set NDK_HOME to an NDK instead"
-  [ -d "$SDK/ndk/$NDK_VERSION" ] || yes | "$manager" --sdk_root="$SDK" --install "ndk;$NDK_VERSION" >/dev/null
+  if [ ! -d "$SDK/ndk/$NDK_VERSION" ]; then
+    (yes || true) | "$manager" --sdk_root="$SDK" --install "ndk;$NDK_VERSION" | grep -v '^\[' || true
+  fi
   NDK_HOME="$SDK/ndk/$NDK_VERSION"
+  [ -d "$NDK_HOME/toolchains/llvm/prebuilt" ] || fail "NDK $NDK_VERSION did not install into $NDK_HOME (sdkmanager's lines above say why)"
 fi
 
 say "1 of 5: the window (frontend)"
