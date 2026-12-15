@@ -20,7 +20,7 @@ The engine's data lives in the app's private storage (`files/Formpdf`), with the
 - Save and export go through Android's own save sheet, so a file can go to the device, an SD card or any cloud provider the device has.
 - Print uses Android's print system, so any printer or Save as PDF the device offers works.
 - Resizing a DeX or ChromeOS window, rotating a tablet or plugging in a keyboard never reloads the window.
-- The window knows its form factor: before its first script runs, the app sets `window.__FORM_PLATFORM__ = {os: "android", form}`, where form is `desktop` (at least 1024 dp wide with a mouse or touchpad), `tablet` (at least 600 dp) or `phone`, and fires `form-platform` when that changes. Desktop keeps the menu bar, tablet gets touch-sized controls with the menus in one button, phone gets one column.
+- The window knows its form factor: before its first script runs, the app sets `window.__FORM_PLATFORM__ = {os: "android", form}`, where form is `desktop` (at least 1024 dp wide with a mouse or touchpad), `tablet` (at least 600 dp) or `phone`, and fires `form-platform` when that changes. Tablet gets touch-sized controls and phone gets one column; every form factor keeps the whole menu row, scrolling sideways when narrow.
 - The agent dock opens with two tabs: Providers (the AI provider the Assistant and the other AI tools use) and Termux agents.
 
 ## Agents through Termux
