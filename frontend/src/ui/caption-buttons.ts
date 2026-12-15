@@ -4,13 +4,17 @@ import { icon } from './icons';
 export const wantsCustomTitleBar = (): boolean => '__TAURI_INTERNALS__' in window && !/Mac/.test(navigator.platform);
 export const onLinux = (): boolean => /Linux/.test(navigator.platform) && !/Android/.test(navigator.userAgent);
 
-const DESKTOP_TITLEBAR_KEY = 'formpdf.desktopTitlebar';
+type Shell = { __FORMPDF_TITLEBAR__?: string; __TAURI_INTERNALS__?: { invoke?: (cmd: string, args?: Record<string, unknown>) => Promise<unknown> } };
+const shell = (): Shell => window as unknown as Shell;
+
 export function desktopTitlebar(): boolean {
-  if (!onLinux()) return false;
-  try { return localStorage.getItem(DESKTOP_TITLEBAR_KEY) === '1'; } catch { return false; }
+  return onLinux() && shell().__FORMPDF_TITLEBAR__ === 'desktop';
 }
-export function setDesktopTitlebar(on: boolean): void {
-  try { localStorage.setItem(DESKTOP_TITLEBAR_KEY, on ? '1' : '0'); } catch { return; }
+export async function setDesktopTitlebar(on: boolean): Promise<void> {
+  const invoke = shell().__TAURI_INTERNALS__?.invoke;
+  if (!invoke || !onLinux()) return;
+  const kept = await invoke('titlebar_set', { desktop: on }).catch(() => null);
+  if (typeof kept === 'boolean') shell().__FORMPDF_TITLEBAR__ = kept ? 'desktop' : 'own';
 }
 
 type Win = ReturnType<typeof import('@tauri-apps/api/window').getCurrentWindow>;
@@ -23,6 +27,7 @@ export class CaptionButtons {
   private readonly edges: HTMLElement;
   private win: Promise<Win> | null = null;
   private on = false;
+  private synced = false;
   private maximized = false;
   private shown = false;
 
@@ -64,12 +69,15 @@ export class CaptionButtons {
 
   sync(): void {
     const want = wantsCustomTitleBar() && this.wanted();
-    if (want === this.on) return;
+    if (this.synced && want === this.on) return;
+    const first = !this.synced;
+    this.synced = true;
     this.on = want;
     for (const box of this.boxes) setHidden(box, !want);
     setHidden(this.edges, !want || this.maximized);
     setClass(document.documentElement, 'has-caption-buttons', want);
-    void this.use((w) => w.setDecorations(!want)).then(() => this.look());
+    if (first) void this.look();
+    else void this.use((w) => w.setDecorations(!want)).then(() => this.look());
   }
 
   private async use<T>(run: (w: Win) => Promise<T>): Promise<T | undefined> {

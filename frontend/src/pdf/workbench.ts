@@ -276,8 +276,7 @@ class Workbench {
       { id: 'pdf-cover', label: 'Show cover page in two-page view', checked: () => this.viewer.cover, run: () => this.setLayout(this.viewer.layout, !this.viewer.cover) },
       { id: 'pdf-reading', label: 'Reading mode', checked: () => this.reading, enabled: () => !!this.doc, run: () => this.setReading(!this.reading) },
       { id: 'pdf-desktop-titlebar', label: "Use the desktop's titlebar", words: ['title bar', 'window frame', 'decorations', 'linux'], enabled: () => wantsCustomTitleBar() && onLinux(), checked: desktopTitlebar, run: () => {
-        setDesktopTitlebar(!desktopTitlebar());
-        this.captions.sync();
+        void setDesktopTitlebar(!desktopTitlebar()).then(() => this.captions.sync());
       } },
       { id: 'pdf-home', label: 'Home', keys: ['Alt+Mod+H'], run: () => this.close() },
       { id: 'pdf-save', label: 'Save', keys: ['Mod+S'], enabled: () => !!this.doc, run: () => void this.save() },
@@ -329,8 +328,9 @@ class Workbench {
     if (wantsNativeMenus()) {
       const native = new NativeMenus(this.cmds, () => menus);
       this.native = native;
-      void native.build().catch(() => undefined);
-      onLanguage(() => { void native.build().catch(() => undefined); });
+      const failed = (err: unknown): void => console.error('formpdf: the macOS menu bar could not be built', err);
+      void native.build().catch(failed);
+      onLanguage(() => { void native.build().catch(failed); });
     }
     this.openMenu = new PopupMenu(this.cmds, null, true);
     this.openMenu.panel.classList.add('fs-pdfwb-menu');
