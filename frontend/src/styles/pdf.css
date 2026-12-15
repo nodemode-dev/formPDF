@@ -33,6 +33,9 @@
   .fs-pdfwb-menubar > .fs-menu-btn { display: none; }
   .fs-pdfwb-menubar > .fs-menu-fold { display: inline-grid; }
 }
+:root.fs-form-tablet, :root.fs-form-phone { --ctl-sm: 32px; --ctl-md: 36px; --ctl-lg: 44px; --ctl-xl: 48px; }
+.fs-form-tablet .fs-pdfwb-menubar > .fs-menu-btn, .fs-form-phone .fs-pdfwb-menubar > .fs-menu-btn { display: none; }
+.fs-form-tablet .fs-pdfwb-menubar > .fs-menu-fold, .fs-form-phone .fs-pdfwb-menubar > .fs-menu-fold { display: inline-grid; }
 @container fs-wbtitle (max-width: 600px) {
   .fs-pdfwb-name, .fs-pdfwb-savelbl { display: none; }
   .fs-pdfwb-actions .fs-share-btn { padding: 0 var(--space-2); }
