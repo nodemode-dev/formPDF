@@ -5,8 +5,8 @@ Four things every Form app shares, and where formpdf keeps each. The reasons are
 ## FormPortal's folders
 
 - `backend/app/services/formportal_paths.py`: `portal_root()`, `apps_folder(product)`, `install_path(product, channel)`, `is_portal_install(product, path)`.
-- Order: `FORMPORTAL_ROOT`, the per-system root, then `app_folders[product]`, `apps_folder`, `<root>/apps` from `preferences.json`; an install's place from `installed.json`.
-- Anything that reads FormPortal's records, checks an install or starts another Form app goes through this module. Never build `<root>/apps` by hand.
+- Order: `FORMPORTAL_ROOT`, the per-system root, then `app_folders[product]`, `apps_folder`, `[root]/apps` from `preferences.json`; an install's place from `installed.json`.
+- Anything that reads FormPortal's records, checks an install or starts another Form app goes through this module. Never build `[root]/apps` by hand.
 
 ## AI providers
 

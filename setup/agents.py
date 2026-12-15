@@ -300,7 +300,7 @@ def commands_reference(rows: list[dict]) -> str:
     out = ["# formpdf window commands", "",
            f"Generated from the window's command catalogue ({len(rows)} commands) by `./formpdf agents sync`; do not edit by hand. "
            "The live list is the MCP tool `list_commands` (and `describe_command` for one); run one with `run_command`, or from a shell with "
-           "`./formpdf cli run <id> key=value`. Changes (marked below) go through the person's consent like every other change.", "",
+           "`./formpdf cli run [id] key=value`. Changes (marked below) go through the person's consent like every other change.", "",
            "## Contents", ""]
     out += [f"- {g}: {len(v)}" for g, v in groups.items()]
     out.append("")
