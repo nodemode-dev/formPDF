@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
@@ -15,6 +16,8 @@ OFF = "off"
 AGENT = "agent"
 OWN = (OFF, AGENT)
 ANTHROPIC_VERSION = "2023-06-01"
+KEYCHAIN_SERVICE = "FormPDF AI providers"
+ANDROID_ALIAS = "formpdf-provider-keys"
 TIMEOUT = 180
 PLAIN_ID = re.compile(r"^[A-Za-z0-9-]{1,48}$")
 LOOPBACK = re.compile(r"^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$")
@@ -101,33 +104,177 @@ def normalised(raw: object) -> dict:
     return {"active": active if active in OWN or any(e["id"] == active for e in out) else OFF, "list": out}
 
 
-def _keys_path() -> Path:
+def _plain_path() -> Path:
     return config.data_dir() / "ai-keys.json"
 
 
-def _keys() -> dict:
+def _sealed_path() -> Path:
+    return config.data_dir() / "ai-keys.sealed"
+
+
+def _seal_key_path() -> Path:
+    return config.data_dir() / "ai-keys.seal"
+
+
+def _write_private(path: Path, data: bytes) -> None:
+    tmp = path.with_name(path.name + ".tmp")
+    fd = os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "wb") as fh:
+        fh.write(data)
+    tmp.replace(path)
     try:
-        got = json.loads(_keys_path().read_text(encoding="utf-8"))
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
+
+
+def _ring():
+    if config.is_android():
+        return None
+    try:
+        import keyring
+        from keyring.backends import fail
+
+        return None if isinstance(keyring.get_keyring(), fail.Keyring) else keyring
+    except Exception:
+        return None
+
+
+def _android_cipher(iv: bytes | None):
+    from java import jclass
+
+    store = jclass("java.security.KeyStore").getInstance("AndroidKeyStore")
+    store.load(None)
+    if not store.containsAlias(ANDROID_ALIAS):
+        props = jclass("android.security.keystore.KeyProperties")
+        spec = jclass("android.security.keystore.KeyGenParameterSpec$Builder")(ANDROID_ALIAS, props.PURPOSE_ENCRYPT | props.PURPOSE_DECRYPT)
+        spec = spec.setBlockModes([props.BLOCK_MODE_GCM]).setEncryptionPaddings([props.ENCRYPTION_PADDING_NONE]).build()
+        maker = jclass("javax.crypto.KeyGenerator").getInstance(props.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        maker.init(spec)
+        maker.generateKey()
+    cipher_class = jclass("javax.crypto.Cipher")
+    cipher = cipher_class.getInstance("AES/GCM/NoPadding")
+    secret = store.getKey(ANDROID_ALIAS, None)
+    if iv is None:
+        cipher.init(cipher_class.ENCRYPT_MODE, secret)
+    else:
+        cipher.init(cipher_class.DECRYPT_MODE, secret, jclass("javax.crypto.spec.GCMParameterSpec")(128, iv))
+    return cipher
+
+
+def _file_key() -> bytes:
+    try:
+        got = _seal_key_path().read_bytes()
+        if len(got) == 32:
+            return got
+    except OSError:
+        pass
+    made = os.urandom(32)
+    _write_private(_seal_key_path(), made)
+    return made
+
+
+def _b64(data: bytes) -> str:
+    return base64.b64encode(data).decode("ascii")
+
+
+def _seal(plain: str) -> str:
+    raw = plain.encode("utf-8")
+    if config.is_android():
+        cipher = _android_cipher(None)
+        sealed = bytes(cipher.doFinal(raw))
+        return f"k1:{_b64(bytes(cipher.getIV()))}:{_b64(sealed)}"
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+    nonce = os.urandom(12)
+    return f"f1:{_b64(nonce)}:{_b64(AESGCM(_file_key()).encrypt(nonce, raw, None))}"
+
+
+def _unseal(token: str) -> str:
+    try:
+        kind, nonce, body = token.split(":", 2)
+        iv, data = base64.b64decode(nonce), base64.b64decode(body)
+        if kind == "k1" and config.is_android():
+            return bytes(_android_cipher(iv).doFinal(data)).decode("utf-8")
+        if kind == "f1":
+            from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+            return AESGCM(_file_key()).decrypt(iv, data, None).decode("utf-8")
+    except Exception:
+        return ""
+    return ""
+
+
+def _sealed() -> dict:
+    try:
+        got = json.loads(_sealed_path().read_text(encoding="utf-8"))
         return got if isinstance(got, dict) else {}
     except (OSError, ValueError):
         return {}
 
 
-def _write_keys(keys: dict) -> None:
-    p = _keys_path()
-    tmp = p.with_suffix(".tmp")
-    fd = os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as fh:
-        json.dump(keys, fh)
-    tmp.replace(p)
+def _sealed_put(ref: str, value: str) -> None:
+    items = _sealed()
+    if value:
+        items[ref] = _seal(value)
+    elif ref in items:
+        del items[ref]
+    else:
+        return
+    _write_private(_sealed_path(), json.dumps(items).encode("utf-8"))
+
+
+def _put(ref: str, value: str) -> None:
+    ring = _ring()
+    if ring is not None:
+        try:
+            if value:
+                ring.set_password(KEYCHAIN_SERVICE, ref, value)
+                if ring.get_password(KEYCHAIN_SERVICE, ref) == value:
+                    _sealed_put(ref, "")
+                    return
+            else:
+                try:
+                    ring.delete_password(KEYCHAIN_SERVICE, ref)
+                except Exception:
+                    pass
+        except Exception:
+            pass
+    _sealed_put(ref, value)
+
+
+def _absorb(rename: dict | None = None) -> None:
+    path = _plain_path()
+    if not path.is_file():
+        return
     try:
-        os.chmod(p, 0o600)
-    except OSError:
-        pass
+        plain = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        plain = {}
+    for name, value in (plain.items() if isinstance(plain, dict) else []):
+        ref = name if str(name).startswith("provider:") else key_ref((rename or {}).get(name) or LEGACY.get(name, ("", ""))[0])
+        if value and ref != "provider:" and not _get(ref):
+            _put(ref, str(value).strip()[:4096])
+    path.unlink(missing_ok=True)
+
+
+def _get(ref: str) -> str:
+    ring = _ring()
+    if ring is not None:
+        try:
+            found = ring.get_password(KEYCHAIN_SERVICE, ref)
+            if found:
+                return found
+        except Exception:
+            pass
+    token = _sealed().get(ref)
+    return _unseal(token) if isinstance(token, str) else ""
 
 
 def key(entry: dict) -> str:
-    return str(_keys().get(entry["key_ref"]) or "")
+    with _lock:
+        _absorb()
+        return _get(entry["key_ref"])
 
 
 def set_key(pid: str, value: str | None) -> None:
@@ -137,12 +284,8 @@ def set_key(pid: str, value: str | None) -> None:
     if value and (any(c.isspace() for c in value) or len(value) > 4096):
         raise ProviderError("That does not look like an API key")
     with _lock:
-        keys = _keys()
-        if value:
-            keys[key_ref(pid)] = value
-        else:
-            keys.pop(key_ref(pid), None)
-        _write_keys(keys)
+        _absorb()
+        _put(key_ref(pid), value)
 
 
 def _migrate(stored: dict) -> dict:
@@ -162,16 +305,7 @@ def _migrate(stored: dict) -> dict:
             entry["base_url"] = base
         data["active"] = pid
     with _lock:
-        keys = _keys()
-        moved = False
-        for legacy, (pid, _model) in LEGACY.items():
-            if legacy in keys:
-                target = "lmstudio" if legacy == "local" and data["active"] == "lmstudio" else pid
-                keys.setdefault(key_ref(target), keys[legacy])
-                del keys[legacy]
-                moved = True
-        if moved:
-            _write_keys(keys)
+        _absorb({"local": "lmstudio"} if data["active"] == "lmstudio" else None)
     rest = {k: v for k, v in old.items() if k in ("imageModel", "imageBase")}
     config.write_settings({"providers": data, "ai": rest})
     return data
