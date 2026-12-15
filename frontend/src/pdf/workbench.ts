@@ -326,7 +326,7 @@ class Workbench {
       { label: 'View', items: ['pdf-viewer', '-', ...LAYOUTS.map(([v]) => `pdf-layout-${v}`), 'pdf-cover', '-', 'pdf-reading', '-', 'pdf-zoom-in', 'pdf-zoom-out', 'pdf-fit-width', 'pdf-fit-page', 'pdf-rotate', '-', 'view-ui-zoom-in', 'view-ui-zoom-out', 'view-ui-actual-size', '-', 'pdf-compare', '-', 'pdf-custom-title-bar', 'pdf-menus-in-window'] },
       { label: 'Tools', items: [...TABS.map(([t]) => `pdf-tab-${t}`), '-', 'tool-lists', 'tool-lists-record'] },
       { label: 'Extensions', items: () => extensionMenu() },
-      { label: 'Window', items: () => [...this.ws.menuItems(), '-', 'view-agent-dock', 'view-new-terminal', 'agent-claude-code', 'agent-chat', '-', 'agent-install-claude', 'agent-install-codex', 'agent-install-cursor', 'agent-install-antigravity', 'agent-install-grok'] },
+      { label: 'Window', items: () => [...this.ws.menuItems(), '-', 'view-agent-dock', 'view-new-terminal', 'agent-claude-code', 'agent-chat', '-', 'agent-install-claude', 'agent-install-codex', 'agent-install-opencode', 'agent-install-grok', 'agent-install-cursor', 'agent-install-antigravity', 'agent-install-ollama'] },
       { label: 'Help', items: ['pdf-palette', 'pdf-help', 'pdf-shortcuts', '-', 'demo-pages', 'demo-sign', 'demo-protect', '-', 'pdf-agents', 'pdf-preferences'] },
     ];
     this.menubar = new MenuBar(q(this.root, '.fs-pdfwb-menubar'), this.cmds, menus);

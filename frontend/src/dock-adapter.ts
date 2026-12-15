@@ -1,5 +1,7 @@
 import type { ConsentChoice, ConsentRequest, DockAdapter, DockAgentStatus, DockChannel, DockErrorKind, DockKind, DockLegacy, DockProgramStatus, DockState, DockTerminal, PtyKind, StoredChoice, StoredChoiceState } from './dock/adapter';
+import { providersTab, termuxTab } from './dock-tabs';
 import { api } from './io/api';
+import { onAndroid } from './io/android';
 import { keyHeaders, windowKey } from './io/window-key';
 import type { LiveClient } from './live/socket';
 import { ChatPane } from './ui/chat-pane';
@@ -32,6 +34,8 @@ export interface DockHooks {
   setAccess(mode: string): void;
   claudeFirst(): boolean;
   missing(kind: 'claude'): void;
+  ask(): void;
+  aiSettings(): void;
 }
 
 export interface ConsentDesk { arrive(id: string, args: Record<string, unknown>): void; gone(id: string): void }
@@ -70,8 +74,8 @@ export function isDockCombo(e: KeyboardEvent): boolean {
   return (isMac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey) && e.code === 'KeyJ';
 }
 
-export type OwnKind = 'antigravity' | 'grok';
-const PROGRAMS = ['claude', 'codex', 'cursor', 'antigravity', 'grok'] as const;
+export type OwnKind = 'antigravity' | 'grok' | 'opencode' | 'ollama';
+const PROGRAMS = ['claude', 'codex', 'opencode', 'grok', 'cursor', 'antigravity', 'ollama'] as const;
 
 function record(raw: { id: string; title: string; alive?: boolean; kind?: string }): DockTerminal<OwnKind> {
   const kind = (PROGRAMS as readonly string[]).includes(raw.kind ?? '') ? raw.kind : 'shell';
@@ -150,6 +154,9 @@ export function formpdfDock(o: DockHooks): { adapter: DockAdapter<OwnKind>; desk
       return Array.isArray(list) ? (list as ConsentRequest[]).filter((r) => typeof r?.id === 'string' && typeof r.expires === 'number' && r.expires > Date.now()) : [];
     } catch { return []; }
   };
+  const providers = providersTab({ ask: o.ask, settings: o.aiSettings });
+  const desktopTabs = [providers];
+  const mobileTabs = [providers, termuxTab()];
   const desk: ConsentDesk = {
     arrive: (id, args) => show(request(id, args)),
     gone: (id) => { if (open.delete(id)) { changed(); keep(); withdraw?.(id); } },
@@ -178,7 +185,7 @@ export function formpdfDock(o: DockHooks): { adapter: DockAdapter<OwnKind>; desk
     isDockChord: (e) => isDockCombo(e) && !e.shiftKey && !e.altKey && !o.layerOpen(),
     chordLabel: () => `${mod}+J`,
     passKey: (e) => isDockCombo(e) && (e.shiftKey || e.altKey),
-    tabs: () => ({ builtin: ['chat', 'shell', 'claude', 'codex', 'cursor', 'antigravity', 'grok'] as Array<DockKind | OwnKind> }),
+    tabs: () => (onAndroid() ? { builtin: [], own: mobileTabs } : { builtin: ['chat', 'shell', 'claude', 'codex', 'opencode', 'grok', 'cursor', 'antigravity', 'ollama'] as Array<DockKind | OwnKind>, own: desktopTabs }),
     classes: { iconButton: 'fs-icon-btn is-sm', button: 'fs-btn fs-btn-sm', primaryButton: 'fs-btn-primary', input: 'fs-input', select: 'fs-input', note: 'fs-note' },
     t: (_key, english) => english,
     onTheme: (handler) => { document.addEventListener('nm:ui-settings-changed', handler); },
@@ -193,7 +200,7 @@ export function formpdfDock(o: DockHooks): { adapter: DockAdapter<OwnKind>; desk
       open: async (kind, size) => {
         if (kind === 'shell' && o.claudeFirst()) o.missing('claude');
         if (kind === 'shell') return record(await call('POST', '/api/terminals', { cols: size.cols, rows: size.rows }));
-        if (kind === 'codex' || kind === 'cursor' || kind === 'antigravity' || kind === 'grok') return record(await call('POST', '/api/agents/open', { kind, cols: size.cols, rows: size.rows }));
+        if (kind === 'codex' || kind === 'cursor' || kind === 'antigravity' || kind === 'grok' || kind === 'opencode' || kind === 'ollama') return record(await call('POST', '/api/agents/open', { kind, cols: size.cols, rows: size.rows }));
         const extra = size.prompt ? o.context() : '';
         return record(await call('POST', '/api/claude/open', { prompt: size.prompt ? (extra ? `${size.prompt} (${extra})` : size.prompt) : undefined, resume: size.resume || undefined, cols: size.cols, rows: size.rows }));
       },
@@ -203,6 +210,7 @@ export function formpdfDock(o: DockHooks): { adapter: DockAdapter<OwnKind>; desk
       scrollback: 5000,
     },
     agentStatus: async () => {
+      if (onAndroid()) return {};
       const now = await call<Partial<Record<typeof PROGRAMS[number], DockProgramStatus & { finding?: string; said?: string }>>>('GET', '/api/agents/status');
       const out: DockAgentStatus<OwnKind> = {};
       for (const kind of PROGRAMS) {

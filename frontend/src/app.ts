@@ -33,9 +33,9 @@ import { toast } from './ui/toast';
 import { syncScale, zoomIn, zoomOut, zoomReset } from './ui/ui-scale';
 import { VERSION } from './version';
 
-const AGENT_NAMES = { claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor', antigravity: 'Antigravity', grok: 'Grok' } as const;
+const AGENT_NAMES = { claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode', grok: 'Grok Build', cursor: 'Cursor', antigravity: 'Antigravity', ollama: 'Ollama' } as const;
 type AgentId = keyof typeof AGENT_NAMES;
-const INSTALL_LABELS: Record<AgentId, string> = { claude: 'Install Claude Code', codex: 'Install Codex', cursor: 'Install Cursor', antigravity: 'Install Antigravity', grok: 'Install Grok' };
+const INSTALL_LABELS: Record<AgentId, string> = { claude: 'Install Claude Code', codex: 'Install Codex', opencode: 'Install OpenCode', grok: 'Install Grok Build', cursor: 'Install Cursor', antigravity: 'Install Antigravity', ollama: 'Install Ollama' };
 
 function dockWasOpen(): boolean {
   try { return (JSON.parse(localStorage.getItem(DOCK_KEY) ?? '{}') as { open?: unknown }).open === true; } catch { return false; }
@@ -73,6 +73,8 @@ export async function startApp(): Promise<void> {
     setAccess: (mode) => setAccess(mode),
     claudeFirst: () => { const on = performance.now() < claudeFirstUntil; claudeFirstUntil = 0; return on; },
     missing: () => void claudeMissing(),
+    ask: () => { if (bench.hasDoc) bench.commands.run('tool-ai-ask'); else toast('Open a PDF first'); },
+    aiSettings: () => hooks.preferences(),
   });
   const dock = new Dock(docked.adapter);
   const agentNow = async (kind: AgentId): Promise<DockProgramStatus | null> => {
@@ -115,7 +117,7 @@ export async function startApp(): Promise<void> {
     { id: 'view-terminal', label: 'Terminal', words: ['shell', 'console', 'bash', 'zsh', 'powershell'], run: () => void terminalTab() },
     ...(Object.keys(AGENT_NAMES) as AgentId[]).map((kind): Command => ({ id: `agent-install-${kind}`, label: INSTALL_LABELS[kind], words: ['install', 'setup', 'agent', kind], run: () => void installAgent(kind) })),
   ];
-  if (onAndroid()) for (const c of dockCmds) Object.assign(c, { enabled: () => false, why: () => 'Not available right now' });
+  if (onAndroid()) for (const c of dockCmds) if (c.id !== 'view-agent-dock') Object.assign(c, { enabled: () => false, why: () => 'Not available on Android' });
   const ndOpen: Command = { id: 'netdocs-open', label: 'Open from NetDocuments…', words: ['netdocuments', 'document management', 'dms', 'cabinet', 'workspace', 'matter'], run: () => netdocsOpen((path) => open({ path })) };
   const dsList: Command = { id: 'docusign-envelopes', label: 'DocuSign envelopes…', words: ['docusign', 'signed copy', 'envelope status', 'signatures'], run: () => docusignEnvelopes((path) => open({ path })) };
   const scaleCmds: Command[] = [
@@ -179,7 +181,7 @@ export async function startApp(): Promise<void> {
   bench.commands.add(...dockCmds, ...scaleCmds, ...connectCmds);
   document.addEventListener('fs-run-command', (e) => { const id = (e as CustomEvent<unknown>).detail; if (id === 'docusign-send') bench.commands.run(id); });
   window.addEventListener('keydown', (e) => {
-    if (!isDockCombo(e) || anyDialogOpen() || onAndroid()) return;
+    if (!isDockCombo(e) || anyDialogOpen()) return;
     if (!e.shiftKey && !e.altKey) {
       e.preventDefault();
       e.stopPropagation();
@@ -187,12 +189,12 @@ export async function startApp(): Promise<void> {
       return;
     }
     const cmd = bench.commands.forCombo(comboOf(e));
-    if (!cmd || !dockCmds.includes(cmd)) return;
+    if (!cmd || !dockCmds.includes(cmd) || onAndroid()) return;
     e.preventDefault();
     e.stopPropagation();
     cmd.run();
   }, true);
-  if (!onAndroid()) dock.mount(document.body);
+  dock.mount(document.body);
   const openDemo = async (id: DemoId): Promise<void> => {
     const d = DEMOS.find((x) => x.id === id);
     if (!d) return;

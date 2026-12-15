@@ -243,3 +243,13 @@ body.nm-home #toast-root { z-index: var(--z-home-preview); }
 .fs-empty-title { color: var(--text-secondary); font-size: var(--fs-13); font-weight: 500; }
 .fs-empty-note { max-width: 280px; line-height: 1.45; }
 .fs-empty > .fs-btn { margin-top: 8px; }
+.fs-dock-own { display: grid; align-content: start; gap: var(--space-2); max-width: 560px; padding: var(--space-3); overflow-y: auto; }
+.fs-dock-own .fs-note { margin: 0; line-height: 1.45; }
+.fs-dock-own-row { display: grid; grid-template-columns: 80px minmax(0, 1fr); align-items: center; gap: var(--space-2); }
+.fs-dock-own-btns { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.fs-dock-own-steps { display: grid; gap: var(--space-2); margin: 0; padding-left: 18px; }
+.fs-dock-own-steps[hidden], .fs-dock-own-agent[hidden] { display: none; }
+.fs-dock-own-steps code { display: block; margin-top: 4px; padding: 4px 6px; border-radius: var(--radius-sm); background: var(--surface-field); font-family: var(--font-mono); font-size: var(--fs-11); overflow-wrap: anywhere; }
+.fs-dock-own-list { display: grid; gap: var(--space-1); }
+.fs-dock-own-agent { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); min-height: var(--ctl-md); }
+.fs-dock-own-name { color: var(--text-primary); font-weight: 500; }
