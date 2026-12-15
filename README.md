@@ -65,7 +65,7 @@
     </td>
     <td width="50%" valign="top">
       <img src="docs/images/formpdf-dock.webp" alt="A quarterly report open in FormPDF with the agent dock at the bottom holding a Claude Code terminal" width="100%"><br><sub>Agent dock: a Claude Code terminal under the open PDF.</sub>
-      <h3>Agents in the window</h3>Ctrl+J opens real terminals already connected to FormPDF's tools: Claude Code, Codex, Cursor, Antigravity and Grok, each installed with one click when it is missing, plus a Chat tab that answers about the open PDF.
+      <h3>Agents in the window</h3>Ctrl+J opens real terminals already connected to FormPDF's tools: Claude Code, Codex, OpenCode, Grok Build, Cursor, Antigravity and Ollama, each installed with one click when it is missing, plus a Chat tab that answers about the open PDF and a Providers tab for the AI tools.
     </td>
   </tr>
 </table>
@@ -84,6 +84,10 @@ Connected services: open from and save to NetDocuments (new versions, new docume
 
 Appearance: the Form family's 26 themes (FORM-DARK for a new install), any accent colour, and an interface size from 50 to 200% in Preferences, Interface.
 
+Window: on Windows and Linux FormPDF draws its own titlebar, with the app icon, the menus (File, Edit, View, the app's menus, Window, Help), the document's title, and minimise, maximise and close; on Linux, View > Use the desktop's titlebar brings the desktop's frame back with the menus in a row under it. On macOS the menus are in the menu bar at the top of the screen, never inside the window. Every menu item, shortcut and palette entry comes from one command list.
+
+AI providers: the Assistant tab, alternate text, presentations and pictures use the provider you choose in Preferences > AI: OpenCode Zen or Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama or LM Studio, any OpenAI-compatible provider you add with its address, key and model, or your own agent through MCP. List models fills the model field from the provider's own list. Keys stay in FormPDF's key file on your computer and go only to the provider's address.
+
 ## Built for agents
 
 90 PDF actions sit in one registry; the window, the command line and the MCP server call the same ones.
@@ -92,10 +96,10 @@ Appearance: the Form family's 26 themes (FORM-DARK for a new install), any accen
 ./formpdf run actions                                          # list every action
 ./formpdf run page_numbers report.pdf --format "Page {n} of {total}"   # a job without the window
 ./formpdf cli list                                             # every window command
-./formpdf mcp                                                  # MCP server on stdio for Claude Code, Codex, Cursor, Antigravity and Grok
+./formpdf mcp                                                  # MCP server on stdio for Claude Code, Codex, OpenCode, Cursor, Antigravity and Grok Build
 ```
 
-`.mcp.json`, `.codex/config.toml` and `.cursor/mcp.json` are already wired in this repo. With the engine running, Claude Code can also use `claude mcp add --transport http formpdf http://127.0.0.1:8198/mcp`. Grok Build reads the same `.mcp.json` as Claude Code. Ctrl+J (Cmd+J on a Mac) opens an agent dock with real terminals and a tab for each of the five agent programs. See [`AGENTS.md`](AGENTS.md).
+`.mcp.json`, `.codex/config.toml` and `.cursor/mcp.json` are already wired in this repo. With the engine running, Claude Code can also use `claude mcp add --transport http formpdf http://127.0.0.1:8198/mcp`. Grok Build reads the same `.mcp.json` as Claude Code. Ctrl+J (Cmd+J on a Mac) opens an agent dock with real terminals and a tab for each agent program on the computer; programs it does not find are listed under Not found with their install line. See [`AGENTS.md`](AGENTS.md).
 
 **Who decides what agents may do.** Only the FormPDF window can change agent access, open the agent dock, change which Claude program it runs, or answer the question "Allow agents to edit?". Agents and other programs, including `./formpdf run` and `./formpdf cli`, follow the choice the person made: they can read, and they ask before changing anything unless the person allowed it. If agent access is changed outside the app, FormPDF treats it as Ask until the person sets it again in the window (the check uses your system keychain; without one it is skipped). This protects the choice, not your files: any program running as you can still read the files you can. Running from source is weaker than the installed app, because there the first program on this computer to ask the engine for the window's key gets it. Details in [`SECURITY.md`](SECURITY.md).
 
@@ -121,7 +125,15 @@ formpdf loads Form family extensions (API 1): FormPortal installs them, form.ext
 | Linux | [Download FormPDF for Linux](https://formai.tools/get/formpdf/linux) | [FormPDF releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formpdf-v&expanded=true) |
 | Android (tablets, Samsung DeX, Chromebooks) | the `formpdf-<version>-android-arm64.apk` file of a release | [FormPDF releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formpdf-v&expanded=true) |
 
-The Android app is the same window and the same engine: the engine runs inside the app, so PDFs never leave the device. It is built for large screens, a keyboard and a mouse or trackpad (Android 8 or newer on a 64-bit Arm device), and works on phones too. The agent dock and terminals stay on the desktop apps. Details in [`android/README.md`](android/README.md).
+### Android
+
+The Android app is the same window and the same engine: the engine runs inside the app, so PDFs never leave the device. It needs Android 14 or newer on a 64-bit Arm device.
+
+- **Layouts:** a desktop window (Samsung DeX, a Chromebook, a large screen with a mouse or trackpad, at least 1024 dp wide) gets the desktop layout with the menu bar; a tablet gets the same layout with touch-sized controls and the menus in one menu button; a phone gets one column.
+- **AI providers:** every provider in Preferences > AI works on the device, and Ollama can be any address on your network.
+- **Agents:** Ctrl+J or Window > Show agent dock and terminal opens the dock with a Providers tab and a Termux agents tab. Claude Code, Codex, OpenCode and Grok Build run inside [Termux](https://termux.dev) when Termux has them; FormPDF lists only the ones Termux reports and starts each in a Termux session. Termux needs two things once: FormPDF's Run commands in Termux permission (the tab has an Allow button) and `allow-external-apps=true` in `~/.termux/termux.properties`. Terminals inside FormPDF, Cursor and Antigravity stay on the desktop apps.
+
+Details in [`android/README.md`](android/README.md).
 
 All FormPDF builds are compiled and released from [FormCompiler](https://github.com/nodemode-dev/formcompiler); this repo holds the source.
 
