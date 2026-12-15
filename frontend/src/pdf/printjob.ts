@@ -37,8 +37,7 @@ export async function printBlob(blob: Blob, run: Run): Promise<void> {
         if (!out) continue;
         const url = URL.createObjectURL(out);
         urls.push(url);
-        const img = el<HTMLImageElement>(`<img alt="" src="${url}">`);
-        if (viewport.width > viewport.height) img.classList.add('is-wide');
+        const img = el<HTMLImageElement>(`<img alt="" src="${url}" style="aspect-ratio: ${base.width.toFixed(3)} / ${base.height.toFixed(3)}">`);
         host.appendChild(img);
       }
       await doc.cleanup();
@@ -51,7 +50,7 @@ export async function printBlob(blob: Blob, run: Run): Promise<void> {
       await Promise.all(Array.from(host.querySelectorAll('img')).map((img) => img.decode().catch(() => undefined)));
     });
     if (!host.isConnected) return;
-    document.body.classList.add('fs-printing-pdf');
+    document.documentElement.classList.add('fs-printing-pdf');
     if (isTauri()) {
       const done = new Promise<void>((r) => { window.addEventListener('afterprint', () => r(), { once: true }); window.setTimeout(r, 30000); });
       const core = await import('@tauri-apps/api/core');
@@ -59,7 +58,7 @@ export async function printBlob(blob: Blob, run: Run): Promise<void> {
       await done;
     } else window.print();
   } finally {
-    document.body.classList.remove('fs-printing-pdf');
+    document.documentElement.classList.remove('fs-printing-pdf');
     host.remove();
     style.remove();
     for (const u of urls) URL.revokeObjectURL(u);
