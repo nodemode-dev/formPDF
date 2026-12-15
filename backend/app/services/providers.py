@@ -1,0 +1,324 @@
+from __future__ import annotations
+
+import json
+import os
+import re
+import threading
+import urllib.error
+import urllib.request
+from dataclasses import dataclass
+from pathlib import Path
+
+from app.core import config
+
+OFF = "off"
+AGENT = "agent"
+OWN = (OFF, AGENT)
+ANTHROPIC_VERSION = "2023-06-01"
+TIMEOUT = 180
+PLAIN_ID = re.compile(r"^[A-Za-z0-9-]{1,48}$")
+LOOPBACK = re.compile(r"^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$")
+
+
+@dataclass(frozen=True)
+class Preset:
+    id: str
+    name: str
+    base_url: str
+    local: bool
+
+
+PRESETS = (
+    Preset("opencode-zen", "OpenCode Zen", "https://opencode.ai/zen/v1", False),
+    Preset("opencode-go", "OpenCode Go", "https://opencode.ai/zen/go/v1", False),
+    Preset("anthropic", "Anthropic", "https://api.anthropic.com/v1", False),
+    Preset("openai", "OpenAI", "https://api.openai.com/v1", False),
+    Preset("xai", "xAI", "https://api.x.ai/v1", False),
+    Preset("google", "Google", "https://generativelanguage.googleapis.com/v1beta/openai", False),
+    Preset("openrouter", "OpenRouter", "https://openrouter.ai/api/v1", False),
+    Preset("ollama", "Ollama", "http://127.0.0.1:11434/v1", True),
+    Preset("lmstudio", "LM Studio", "http://127.0.0.1:1234/v1", True),
+)
+LEGACY = {"anthropic": ("anthropic", "claude-sonnet-5-5"), "openai": ("openai", "gpt-4.1-mini"), "local": ("ollama", "llama3.1")}
+_lock = threading.Lock()
+_models: dict[str, list[dict]] = {}
+
+
+class ProviderError(ValueError):
+    pass
+
+
+def preset(pid: str) -> Preset | None:
+    return next((p for p in PRESETS if p.id == pid), None)
+
+
+def key_ref(pid: str) -> str:
+    return f"provider:{pid}"
+
+
+def _entry(p: Preset) -> dict:
+    return {"id": p.id, "kind": "preset", "name": p.name, "base_url": p.base_url, "model": "", "key_ref": key_ref(p.id)}
+
+
+def is_local(entry: dict) -> bool:
+    known = preset(str(entry.get("id")))
+    return entry.get("kind") == "custom" or bool(known and known.local)
+
+
+def host(entry: dict) -> str:
+    return re.sub(r"^https?://([^/]+).*$", r"\1", str(entry.get("base_url") or ""))
+
+
+def loopback(entry: dict) -> bool:
+    return bool(LOOPBACK.match(host(entry)))
+
+
+def normalised(raw: object) -> dict:
+    data = raw if isinstance(raw, dict) else {}
+    seen: list[str] = []
+    out: list[dict] = []
+    for p in data.get("list") or []:
+        if not isinstance(p, dict):
+            continue
+        pid = str(p.get("id") or "")
+        known = preset(pid)
+        if not PLAIN_ID.match(pid) or pid in seen or pid in OWN or (p.get("kind") != "custom" and not known):
+            continue
+        seen.append(pid)
+        row = {"id": pid, "kind": "custom", "name": str(p.get("name") or "").strip()[:80] or "My provider",
+               "base_url": str(p.get("base_url") or "").strip().rstrip("/"), "model": str(p.get("model") or "").strip()[:200], "key_ref": key_ref(pid)}
+        if known:
+            row["kind"], row["name"] = "preset", known.name
+            if not known.local or not row["base_url"]:
+                row["base_url"] = known.base_url
+        out.append(row)
+    order = {p.id: i for i, p in enumerate(PRESETS)}
+    out.extend(_entry(p) for p in PRESETS if p.id not in seen)
+    out.sort(key=lambda e: (e["kind"] != "preset", order.get(e["id"], 0)))
+    active = str(data.get("active") or OFF)
+    return {"active": active if active in OWN or any(e["id"] == active for e in out) else OFF, "list": out}
+
+
+def _keys_path() -> Path:
+    return config.data_dir() / "ai-keys.json"
+
+
+def _keys() -> dict:
+    try:
+        got = json.loads(_keys_path().read_text(encoding="utf-8"))
+        return got if isinstance(got, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _write_keys(keys: dict) -> None:
+    p = _keys_path()
+    tmp = p.with_suffix(".tmp")
+    fd = os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        json.dump(keys, fh)
+    tmp.replace(p)
+    try:
+        os.chmod(p, 0o600)
+    except OSError:
+        pass
+
+
+def key(entry: dict) -> str:
+    return str(_keys().get(entry["key_ref"]) or "")
+
+
+def set_key(pid: str, value: str | None) -> None:
+    if not PLAIN_ID.match(pid) or pid in OWN:
+        raise ProviderError(f"{pid!r} is not a provider")
+    value = str(value or "").strip()
+    if value and (any(c.isspace() for c in value) or len(value) > 4096):
+        raise ProviderError("That does not look like an API key")
+    with _lock:
+        keys = _keys()
+        if value:
+            keys[key_ref(pid)] = value
+        else:
+            keys.pop(key_ref(pid), None)
+        _write_keys(keys)
+
+
+def _migrate(stored: dict) -> dict:
+    old = stored.get("ai") if isinstance(stored.get("ai"), dict) else {}
+    data = normalised({})
+    was = str(old.get("provider") or OFF)
+    if was in OWN:
+        data["active"] = was
+    elif was in LEGACY:
+        pid, model = LEGACY[was]
+        base = str(old.get("base") or "").strip().rstrip("/")
+        if was == "local" and re.search(r":1234(/|$)", base):
+            pid = "lmstudio"
+        entry = next(e for e in data["list"] if e["id"] == pid)
+        entry["model"] = str(old.get("model") or model)
+        if was == "local" and base:
+            entry["base_url"] = base
+        data["active"] = pid
+    with _lock:
+        keys = _keys()
+        moved = False
+        for legacy, (pid, _model) in LEGACY.items():
+            if legacy in keys:
+                target = "lmstudio" if legacy == "local" and data["active"] == "lmstudio" else pid
+                keys.setdefault(key_ref(target), keys[legacy])
+                del keys[legacy]
+                moved = True
+        if moved:
+            _write_keys(keys)
+    rest = {k: v for k, v in old.items() if k in ("imageModel", "imageBase")}
+    config.write_settings({"providers": data, "ai": rest})
+    return data
+
+
+def load() -> dict:
+    stored = config.read_settings()
+    if not isinstance(stored.get("providers"), dict):
+        return _migrate(stored)
+    return normalised(stored["providers"])
+
+
+def save(data: dict) -> dict:
+    data = normalised(data)
+    for e in data["list"]:
+        allowed = e["base_url"].startswith("https://") or (is_local(e) and e["base_url"].startswith("http://"))
+        if e["base_url"] and not allowed:
+            raise ProviderError(f"{e['name']}'s address starts with https:// (or http:// for a server on your own computer or network)")
+    config.write_settings({"providers": data})
+    return data
+
+
+def find(data: dict, pid: str | None = None) -> dict | None:
+    want = pid or data.get("active")
+    return next((e for e in data["list"] if e["id"] == want), None)
+
+
+def new_custom_id(data: dict) -> str:
+    n = 1
+    while any(e["id"] == f"custom-{n}" for e in data["list"]):
+        n += 1
+    return f"custom-{n}"
+
+
+def _request(entry: dict, method: str, path: str, body: dict | None = None, timeout: float = TIMEOUT) -> dict:
+    base = str(entry.get("base_url") or "").rstrip("/")
+    if not re.match(r"https?://", base):
+        raise ProviderError(f"{entry['name']} has no server address; set it in Preferences > AI")
+    secret = key(entry)
+    direct = loopback(entry)
+    if secret and not base.startswith("https://") and not direct and not is_local(entry):
+        raise ProviderError(f"formpdf sends {entry['name']}'s key only over https://")
+    headers = {"Content-Type": "application/json", "Accept": "application/json", "User-Agent": f"formpdf/{config.VERSION}"}
+    if entry["id"] == "anthropic" or path == "/messages":
+        headers["anthropic-version"] = ANTHROPIC_VERSION
+    if secret:
+        if entry["id"] == "anthropic":
+            headers["x-api-key"] = secret
+        else:
+            headers["Authorization"] = f"Bearer {secret}"
+            if path == "/messages":
+                headers["x-api-key"] = secret
+    data = json.dumps(body).encode("utf-8") if body is not None else None
+    req = urllib.request.Request(base + path, data=data, method=method, headers=headers)
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({})) if direct else urllib.request.build_opener()
+    where = host(entry)
+    try:
+        with opener.open(req, timeout=timeout) as res:
+            raw = res.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode("utf-8", "replace")[:400]
+        try:
+            j = json.loads(detail)
+            err = j.get("error") if isinstance(j, dict) else None
+            detail = str((err.get("message") if isinstance(err, dict) else err) or j.get("message") or detail) if isinstance(j, dict) else detail
+        except ValueError:
+            pass
+        raise ProviderError(f"{entry['name']} refused the request ({e.code}): {detail[:300]}") from None
+    except urllib.error.URLError as e:
+        raise ProviderError(f"Could not reach {entry['name']} at {where}: {e.reason}") from None
+    except TimeoutError:
+        raise ProviderError(f"{entry['name']} did not answer within {int(timeout)} seconds") from None
+    except OSError as e:
+        raise ProviderError(f"Could not reach {entry['name']} at {where}: {e}") from None
+    try:
+        got = json.loads(raw)
+    except ValueError:
+        raise ProviderError(f"{entry['name']} at {where} answered with something other than JSON") from None
+    return got if isinstance(got, dict) else {"data": got}
+
+
+def _says_messages(row: dict) -> bool:
+    api = row.get("api")
+    if row.get("recommended_api") == "messages" or (isinstance(api, dict) and "messages" in api) or api == "messages":
+        return True
+    return any("anthropic" in str(row.get(k) or "").lower() for k in ("owned_by", "provider", "type", "format", "npm"))
+
+
+def models(entry: dict) -> list[dict]:
+    body = _request(entry, "GET", "/models", timeout=20)
+    rows = body.get("data") or body.get("models") or []
+    out: dict[str, dict] = {}
+    for m in rows if isinstance(rows, list) else []:
+        if not isinstance(m, dict):
+            continue
+        mid = str(m.get("id") or m.get("name") or "").removeprefix("models/")
+        if mid:
+            out[mid] = {"id": mid, "messages": entry["id"] == "anthropic" or _says_messages(m)}
+    listed = sorted(out.values(), key=lambda m: m["id"])
+    _models[entry["base_url"]] = listed
+    return listed
+
+
+def answers(entry: dict, timeout: float = 2.0) -> bool:
+    try:
+        _request(entry, "GET", "/models", timeout=timeout)
+        return True
+    except ProviderError:
+        return False
+
+
+def wire(entry: dict, model: str) -> str:
+    if entry["id"] == "anthropic":
+        return "messages"
+    if entry["id"] != "opencode-zen":
+        return "chat"
+    if model.startswith("gpt-"):
+        return "responses"
+    listed = _models.get(entry["base_url"])
+    if listed is None:
+        try:
+            listed = models(entry)
+        except ProviderError:
+            listed = []
+    return "messages" if any(m["id"] == model and m["messages"] for m in listed) else "chat"
+
+
+def complete(entry: dict, system: str, text: str, *, png_b64: str | None = None, max_tokens: int = 2000) -> str:
+    model = str(entry.get("model") or "")
+    if not model:
+        raise ProviderError(f"Choose a model for {entry['name']} in Preferences > AI")
+    how = wire(entry, model)
+    if how == "messages":
+        content: list[dict] = ([{"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": png_b64}}] if png_b64 else []) + [{"type": "text", "text": text}]
+        j = _request(entry, "POST", "/messages", {"model": model, "max_tokens": max_tokens, "system": system, "messages": [{"role": "user", "content": content}]})
+        return "".join(part.get("text", "") for part in j.get("content") or [] if isinstance(part, dict) and part.get("type") == "text").strip()
+    if how == "responses":
+        parts: list[dict] = ([{"type": "input_image", "image_url": f"data:image/png;base64,{png_b64}"}] if png_b64 else []) + [{"type": "input_text", "text": text}]
+        j = _request(entry, "POST", "/responses", {"model": model, "instructions": system, "max_output_tokens": max_tokens, "input": [{"role": "user", "content": parts}]})
+        said = [c.get("text", "") for o in j.get("output") or [] if isinstance(o, dict) and o.get("type") == "message"
+                for c in o.get("content") or [] if isinstance(c, dict) and c.get("type") in ("output_text", "text")]
+        return "".join(said).strip() or str(j.get("output_text") or "").strip()
+    user: object = ([{"type": "image_url", "image_url": {"url": f"data:image/png;base64,{png_b64}"}}, {"type": "text", "text": text}] if png_b64 else text)
+    j = _request(entry, "POST", "/chat/completions", {"model": model, "max_tokens": max_tokens, "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]})
+    try:
+        return str(j["choices"][0]["message"]["content"] or "").strip()
+    except (KeyError, IndexError, TypeError):
+        raise ProviderError(f"{entry['name']} answered in a form formpdf does not read") from None
+
+
+def post(entry: dict, path: str, body: dict) -> dict:
+    return _request(entry, "POST", path, body)
