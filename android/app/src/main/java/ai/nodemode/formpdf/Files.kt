@@ -1,6 +1,7 @@
 package ai.nodemode.formpdf
 
 import android.content.Context
+import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.Bundle
 import android.os.CancellationSignal
@@ -51,6 +52,12 @@ object Files {
 }
 
 class PdfPrintAdapter(private val file: File, private val name: String) : PrintDocumentAdapter() {
+    private val pages: Int by lazy {
+        runCatching {
+            ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd -> PdfRenderer(fd).use { it.pageCount } }
+        }.getOrDefault(PrintDocumentInfo.PAGE_COUNT_UNKNOWN)
+    }
+
     override fun onLayout(old: PrintAttributes?, new: PrintAttributes?, cancel: CancellationSignal?, callback: LayoutResultCallback, extras: Bundle?) {
         if (cancel?.isCanceled == true) {
             callback.onLayoutCancelled()
@@ -58,7 +65,7 @@ class PdfPrintAdapter(private val file: File, private val name: String) : PrintD
         }
         val info = PrintDocumentInfo.Builder(name)
             .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT)
-            .setPageCount(PrintDocumentInfo.PAGE_COUNT_UNKNOWN)
+            .setPageCount(if (pages > 0) pages else PrintDocumentInfo.PAGE_COUNT_UNKNOWN)
             .build()
         callback.onLayoutFinished(info, old != new)
     }
