@@ -34,14 +34,14 @@ class OpenClaude(BaseModel):
 
 
 class OpenAgent(BaseModel):
-    kind: Literal["codex", "cursor", "antigravity", "grok"]
+    kind: Literal["codex", "cursor", "antigravity", "grok", "opencode", "ollama"]
     cols: int | None = None
     rows: int | None = None
     fresh: bool = False
 
 
 class InstallAgent(BaseModel):
-    kind: Literal["claude", "codex", "cursor", "antigravity", "grok"]
+    kind: Literal["claude", "codex", "cursor", "antigravity", "grok", "opencode", "ollama"]
     cols: int | None = None
     rows: int | None = None
 
