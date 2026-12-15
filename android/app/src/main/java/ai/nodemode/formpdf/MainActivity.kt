@@ -1,13 +1,22 @@
 package ai.nodemode.formpdf
 
 import android.annotation.SuppressLint
+import android.app.PendingIntent
 import android.content.ActivityNotFoundException
+import android.content.BroadcastReceiver
+import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Color
+import android.hardware.input.InputManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.print.PrintManager
+import android.view.InputDevice
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
@@ -23,9 +32,11 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.webkit.ScriptHandler
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import org.json.JSONArray
@@ -43,6 +54,21 @@ class MainActivity : AppCompatActivity() {
     private val io = Executors.newSingleThreadExecutor()
     private var choosing: ValueCallback<Array<Uri>>? = null
     private var saving: Pair<String, File>? = null
+    private var form = ""
+    private var platform: ScriptHandler? = null
+    private var asking: String? = null
+    private var checks = 0
+
+    private val allow = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        asking?.let { done(it, if (granted) "yes" else "") }
+        asking = null
+    }
+
+    private val devices = object : InputManager.InputDeviceListener {
+        override fun onInputDeviceAdded(deviceId: Int) = reform()
+        override fun onInputDeviceRemoved(deviceId: Int) = reform()
+        override fun onInputDeviceChanged(deviceId: Int) = reform()
+    }
 
     private val chooser = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val callback = choosing ?: return@registerForActivityResult
@@ -102,6 +128,48 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         take(intent)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        reform()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        (getSystemService(INPUT_SERVICE) as InputManager).registerInputDeviceListener(devices, null)
+        reform()
+    }
+
+    override fun onStop() {
+        (getSystemService(INPUT_SERVICE) as InputManager).unregisterInputDeviceListener(devices)
+        super.onStop()
+    }
+
+    private fun pointer(): Boolean = InputDevice.getDeviceIds().any { id ->
+        InputDevice.getDevice(id)?.let { !it.isVirtual && (it.supportsSource(InputDevice.SOURCE_MOUSE) || it.supportsSource(InputDevice.SOURCE_TOUCHPAD)) } == true
+    }
+
+    private fun formFactor(): String {
+        val wide = resources.configuration.screenWidthDp
+        return when {
+            wide >= 1024 && pointer() -> "desktop"
+            wide >= 600 -> "tablet"
+            else -> "phone"
+        }
+    }
+
+    private fun platformScript(): String = "window.__FORM_PLATFORM__ = Object.freeze({os: \"android\", form: \"$form\"});"
+
+    private fun reform() {
+        val now = formFactor()
+        if (now == form) return
+        form = now
+        val view = web ?: return
+        val here = origin ?: return
+        platform?.remove()
+        platform = WebViewCompat.addDocumentStartJavaScript(view, platformScript(), setOf(here))
+        view.evaluateJavascript("${platformScript()}window.dispatchEvent(new CustomEvent('form-platform'));", null)
     }
 
     override fun onDestroy() {
@@ -170,6 +238,8 @@ class MainActivity : AppCompatActivity() {
             userAgentString = "$userAgentString FormPDF-Android/${BuildConfig.VERSION_NAME}"
         }
         WebViewCompat.addDocumentStartJavaScript(view, "window.__FORMPDF_WINDOW_KEY = ${JSONObject.quote(address.key)};", setOf(address.origin))
+        form = formFactor()
+        platform = WebViewCompat.addDocumentStartJavaScript(view, platformScript(), setOf(address.origin))
         view.addJavascriptInterface(Bridge(), "FormpdfAndroid")
         view.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -277,5 +347,87 @@ class MainActivity : AppCompatActivity() {
             runCatching { printing.print(name, PdfPrintAdapter(file, name), null) }
             done(token, name)
         }
+
+        @JavascriptInterface
+        fun termuxState(): String {
+            val installed = runCatching { packageManager.getPackageInfo(Termux.PACKAGE, 0) }.isSuccess
+            val granted = ContextCompat.checkSelfPermission(this@MainActivity, Termux.PERMISSION) == PackageManager.PERMISSION_GRANTED
+            return JSONObject().put("installed", installed).put("permission", installed && granted).toString()
+        }
+
+        @JavascriptInterface
+        fun termuxAllow(token: String) = onOurs(token) {
+            asking?.let { done(it, "") }
+            asking = token
+            allow.launch(Termux.PERMISSION)
+        }
+
+        @JavascriptInterface
+        fun termuxCheck(token: String, names: String) = onOurs(token) {
+            val wanted = names.split(' ').filter { it in Termux.AGENTS }
+            val script = "for n in ${wanted.joinToString(" ")}; do command -v \"\$n\" >/dev/null 2>&1 && echo \"\$n\"; done; true"
+            val action = "$packageName.TERMUX_RESULT.${++checks}"
+            var settled = false
+            lateinit var receiver: BroadcastReceiver
+            val settle = { said: JSONObject ->
+                if (!settled) {
+                    settled = true
+                    runCatching { unregisterReceiver(receiver) }
+                    done(token, said.toString())
+                }
+            }
+            receiver = object : BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) {
+                    val result = intent.getBundleExtra("result")
+                    val error = result?.getString("errmsg").orEmpty()
+                    val found = result?.getString("stdout").orEmpty().lines().map { it.trim() }.filter { it in Termux.AGENTS }
+                    runOnUiThread { settle(JSONObject().put("ok", result != null && error.isEmpty()).put("found", JSONArray(found)).put("error", error)) }
+                }
+            }
+            ContextCompat.registerReceiver(this@MainActivity, receiver, IntentFilter(action), ContextCompat.RECEIVER_NOT_EXPORTED)
+            val reply = PendingIntent.getBroadcast(this@MainActivity, checks, Intent(action).setPackage(packageName), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
+            val started = runCatching { startService(Termux.command(script, background = true).putExtra(Termux.EXTRA_PENDING, reply)) }
+            if (started.isFailure) settle(JSONObject().put("ok", false).put("found", JSONArray()).put("error", started.exceptionOrNull()?.message ?: "Termux refused the command"))
+            else root.postDelayed({ settle(JSONObject().put("ok", false).put("found", JSONArray()).put("error", "")) }, Termux.WAIT_MS)
+        }
+
+        @JavascriptInterface
+        fun termuxRun(token: String, program: String) = onOurs(token) {
+            if (program !in Termux.AGENTS) {
+                done(token, "")
+                return@onOurs
+            }
+            val ran = runCatching { startService(Termux.command(program, background = false)) }
+            done(token, if (ran.isSuccess) "ok" else "")
+        }
     }
+
+    private fun onOurs(token: String, action: () -> Unit) {
+        runOnUiThread {
+            val view = web
+            if (view == null || !ours(Uri.parse(view.url ?: ""))) {
+                done(token, "")
+                return@runOnUiThread
+            }
+            action()
+        }
+    }
+}
+
+object Termux {
+    const val PACKAGE = "com.termux"
+    const val PERMISSION = "com.termux.permission.RUN_COMMAND"
+    const val EXTRA_PENDING = "com.termux.RUN_COMMAND_PENDING_INTENT"
+    const val WAIT_MS = 15_000L
+    val AGENTS = setOf("claude", "codex", "opencode", "grok")
+    private const val HOME = "/data/data/com.termux/files/home"
+    private const val BASH = "/data/data/com.termux/files/usr/bin/bash"
+
+    fun command(line: String, background: Boolean): Intent = Intent("com.termux.RUN_COMMAND")
+        .setComponent(ComponentName(PACKAGE, "com.termux.app.RunCommandService"))
+        .putExtra("com.termux.RUN_COMMAND_PATH", BASH)
+        .putExtra("com.termux.RUN_COMMAND_ARGUMENTS", arrayOf("-lc", line))
+        .putExtra("com.termux.RUN_COMMAND_WORKDIR", HOME)
+        .putExtra("com.termux.RUN_COMMAND_BACKGROUND", background)
+        .putExtra("com.termux.RUN_COMMAND_SESSION_ACTION", "0")
 }

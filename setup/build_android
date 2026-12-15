@@ -12,9 +12,11 @@
 # Python must match the app's), and Rust with the aarch64-linux-android target. The NDK is installed here
 # unless NDK_HOME already names one.
 #
-# The APK is signed with the release key when FORMPDF_ANDROID_KEYSTORE, FORMPDF_ANDROID_KEYSTORE_PASSWORD,
-# FORMPDF_ANDROID_KEY_ALIAS and FORMPDF_ANDROID_KEY_PASSWORD are set, and with Android's debug key otherwise
-# (an APK needs some signature to install at all; the debug key needs no account or secret).
+# The APK is signed with the family's release key when FORMAI_ANDROID_KEYSTORE (a path),
+# FORMAI_ANDROID_KEYSTORE_PASSWORD, FORMAI_ANDROID_KEY_ALIAS and FORMAI_ANDROID_KEY_PASSWORD are set (the older
+# FORMPDF_ANDROID_* names still work when a FORMAI_ one is unset), and with Android's debug key otherwise (an APK
+# needs some signature to install at all; the debug key needs no account or secret). It installs on Android 14
+# (API 34) and newer.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
