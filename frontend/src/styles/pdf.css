@@ -367,7 +367,7 @@
   html.fs-printing-pdf, html.fs-printing-pdf body { margin: 0 !important; padding: 0 !important; border: 0 !important; }
   html.fs-printing-pdf body > * { display: none !important; }
   html.fs-printing-pdf body > .fs-pdf-print { display: block !important; margin: 0; padding: 0; line-height: 0; }
-  .fs-pdf-print > img { display: block; box-sizing: border-box; width: 100%; height: auto; max-height: calc(100vh - 1px); margin: 0 auto; object-fit: contain; break-inside: avoid; break-after: page; page-break-after: always; }
+  .fs-pdf-print > img { display: block; box-sizing: border-box; margin: 0; padding: 0; border: 0; break-inside: avoid; break-after: page; page-break-after: always; }
   .fs-pdf-print > img:last-child { break-after: auto; page-break-after: auto; }
 }
 
