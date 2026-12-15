@@ -37,14 +37,14 @@ body.nm-home #toast-root { z-index: var(--z-home-preview); }
 .fs-caption-btn.is-close:hover { background: var(--danger); color: var(--text-on-accent); }
 .fs-resize-edges[hidden] { display: none; }
 .fs-resize-edge { position: fixed; z-index: var(--z-overlay); }
-.fs-resize-edge[data-edge="North"] { top: 0; left: 8px; right: 8px; height: 4px; cursor: ns-resize; }
-.fs-resize-edge[data-edge="South"] { bottom: 0; left: 8px; right: 8px; height: 4px; cursor: ns-resize; }
-.fs-resize-edge[data-edge="East"] { top: 8px; bottom: 8px; right: 0; width: 4px; cursor: ew-resize; }
-.fs-resize-edge[data-edge="West"] { top: 8px; bottom: 8px; left: 0; width: 4px; cursor: ew-resize; }
-.fs-resize-edge[data-edge="NorthWest"] { top: 0; left: 0; width: 8px; height: 8px; cursor: nwse-resize; }
-.fs-resize-edge[data-edge="SouthEast"] { bottom: 0; right: 0; width: 8px; height: 8px; cursor: nwse-resize; }
-.fs-resize-edge[data-edge="NorthEast"] { top: 0; right: 0; width: 8px; height: 8px; cursor: nesw-resize; }
-.fs-resize-edge[data-edge="SouthWest"] { bottom: 0; left: 0; width: 8px; height: 8px; cursor: nesw-resize; }
+.fs-resize-edge[data-edge="north"] { top: 0; left: 8px; right: 8px; height: 4px; cursor: ns-resize; }
+.fs-resize-edge[data-edge="south"] { bottom: 0; left: 8px; right: 8px; height: 4px; cursor: ns-resize; }
+.fs-resize-edge[data-edge="east"] { top: 8px; bottom: 8px; right: 0; width: 4px; cursor: ew-resize; }
+.fs-resize-edge[data-edge="west"] { top: 8px; bottom: 8px; left: 0; width: 4px; cursor: ew-resize; }
+.fs-resize-edge[data-edge="north-west"] { top: 0; left: 0; width: 8px; height: 8px; cursor: nwse-resize; }
+.fs-resize-edge[data-edge="south-east"] { bottom: 0; right: 0; width: 8px; height: 8px; cursor: nwse-resize; }
+.fs-resize-edge[data-edge="north-east"] { top: 0; right: 0; width: 8px; height: 8px; cursor: nesw-resize; }
+.fs-resize-edge[data-edge="south-west"] { bottom: 0; left: 0; width: 8px; height: 8px; cursor: nesw-resize; }
 .has-native-menus .fs-pdfwb-title > .fs-pdfwb-doc { grid-column: 3; }
 .has-native-menus .fs-pdfwb-title > .fs-pdfwb-actions { grid-column: 4; }
 .fs-tt-btn { display: inline-grid; place-items: center; flex: none; width: var(--ctl-md); height: var(--ctl-md); padding: 0; border: 1px solid var(--line-2); border-radius: 7px; background: var(--surface-1); color: var(--text-secondary); cursor: pointer; }

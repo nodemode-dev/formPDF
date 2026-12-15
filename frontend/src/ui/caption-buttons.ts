@@ -14,8 +14,9 @@ export function setDesktopTitlebar(on: boolean): void {
 }
 
 type Win = ReturnType<typeof import('@tauri-apps/api/window').getCurrentWindow>;
-type Edge = 'North' | 'South' | 'East' | 'West' | 'NorthEast' | 'NorthWest' | 'SouthEast' | 'SouthWest';
-const EDGES: readonly Edge[] = ['North', 'South', 'East', 'West', 'NorthEast', 'NorthWest', 'SouthEast', 'SouthWest'];
+const EDGES = ['north', 'south', 'east', 'west', 'north-east', 'north-west', 'south-east', 'south-west'] as const;
+type Edge = typeof EDGES[number];
+const direction = (edge: Edge): string => edge.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join('');
 
 export class CaptionButtons {
   private readonly boxes: HTMLElement[] = [];
@@ -34,7 +35,7 @@ export class CaptionButtons {
       const edge = e.target instanceof HTMLElement ? e.target.dataset.edge as Edge | undefined : undefined;
       if (!edge || e.button !== 0) return;
       e.preventDefault();
-      void this.use((w) => w.startResizeDragging(edge as Parameters<Win['startResizeDragging']>[0]));
+      void this.use((w) => w.startResizeDragging(direction(edge) as Parameters<Win['startResizeDragging']>[0]));
     });
     document.body.appendChild(this.edges);
     this.add(header);

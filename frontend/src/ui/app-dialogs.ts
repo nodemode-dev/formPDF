@@ -480,7 +480,7 @@ class PreferencesDialog extends Dialog {
         list.innerHTML = r.models.map(() => '<option></option>').join('');
         Array.from(list.querySelectorAll('option')).forEach((o, i) => { o.value = r.models[i].id; });
       }
-      if (!quiet) setText(say, r.models.length ? `${r.models.length} model${r.models.length === 1 ? '' : 's'}: pick one in the Model field.` : 'The provider listed no models; type the model name.');
+      if (!quiet) setText(say, r.models.length ? `Models found: ${r.models.length}. Pick one in the Model field.` : 'The provider listed no models; type the model name.');
     } catch (e) { if (!quiet) setText(say, e instanceof Error ? e.message : String(e)); }
   }
 
