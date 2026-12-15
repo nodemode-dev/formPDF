@@ -1,6 +1,6 @@
 ---
 name: formpdf-skillset
-description: "Guides development of the formpdf codebase: its FastAPI engine, vanilla TypeScript and Vite PDF workbench, MCP server and Tauri desktop shell. Use whenever a task changes, fixes, reviews or explains formpdf code: the PDF services (core, edit, annot, forms, layout, word, slides, sanitize, search, create, compare, docs), the /api/pdf routes, the live channel and window tools, the MCP tools and the headless CLI, the pdf.js viewer, thumbnails, reading mode, annotate, fill and sign, prepare form, organize, extract, protect and convert panes, Home, menus, dialogs and styles, the sidecar freeze, the Android app, or a UI flicker, flash or layout shift. Trigger on formpdf with backend/app, frontend/src, src-tauri, android, Chaquopy, setup, HASHOUT_LOG, port 8198 or 5198, or adding a pdf action, a pane control or an MCP tool. Encodes the repo laws. Not for doing PDF work with formpdf (use formpdf-harness)."
+description: "Guides development of the formpdf codebase: its FastAPI engine, vanilla TypeScript and Vite PDF workbench, MCP server and Tauri desktop shell. Use whenever a task changes, fixes, reviews or explains formpdf code: the PDF services (core, edit, annot, forms, layout, word, slides, sanitize, search, create, compare, docs), the /api/pdf routes, the live channel and window tools, the MCP tools and the headless CLI, the pdf.js viewer, thumbnails, reading mode, annotate, fill and sign, prepare form, organize, extract, protect and convert panes, Home, menus, the titlebar, dialogs and styles, printing, AI providers, the agent dock, the sidecar freeze, the Android app and its Termux agents, or a UI flicker, flash or layout shift. Trigger on formpdf with backend/app, frontend/src, src-tauri, android, Chaquopy, setup, HASHOUT_LOG, port 8198 or 5198, or adding a pdf action, a pane control or an MCP tool. Encodes the repo laws. Not for doing PDF work with formpdf (use formpdf-harness)."
 license: Apache-2.0
 metadata:
   author: formpdf
@@ -41,6 +41,7 @@ formpdf is a PDF editor: a Python 3.12 FastAPI engine (`backend/`, port 8198) th
 | Home, menus, dialogs, themes | `references/workbench.md` (shell section), then `references/verification.md` |
 | Desktop build, sidecar | `references/file-maps.md` desktop section |
 | The Android app, its package set, the bridge, the APK build | `references/android.md` |
+| AI providers, the agent dock, the titlebar and menus, FormPortal's folders | `references/suite.md` |
 | Before handing back anything visible | `references/verification.md` |
 
 ## Running it
