@@ -134,9 +134,9 @@ def standins(tmp_path, monkeypatch, names):
 @posix
 def test_agent_status_names_each_program_with_its_version_and_install_line(client, bare, tmp_path, monkeypatch):
     assert bare.get("/api/agents/status").status_code == 403
-    standins(tmp_path, monkeypatch, ["claude", "codex", "cursor-agent", "agy", "grok"])
+    standins(tmp_path, monkeypatch, ["claude", "codex", "cursor-agent", "agy", "grok", "opencode", "ollama"])
     found = client.get("/api/agents/status?fresh=true", headers=window_headers()).json()
-    assert sorted(found) == ["antigravity", "claude", "codex", "cursor", "grok"]
+    assert sorted(found) == ["antigravity", "claude", "codex", "cursor", "grok", "ollama", "opencode"]
     for kind, program in found.items():
         assert program["installed"] and program["version"] == "1.2.3" and program["install"]
         assert program["path"].startswith(str(tmp_path))

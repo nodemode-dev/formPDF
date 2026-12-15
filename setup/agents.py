@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SKILLS = ["formpdf-harness", "formpdf-skillset"]
 MANIFEST = ROOT / "agents" / "manifest.json"
 APP = "formpdf"
-DOCK = {"present": True, "positions": ["bottom", "right"], "tabs": ["antigravity", "chat", "claude", "codex", "cursor", "grok", "shell"]}
+DOCK = {"present": True, "positions": ["bottom", "right"], "tabs": ["antigravity", "chat", "claude", "codex", "cursor", "grok", "ollama", "opencode", "shell"]}
 DOCK_DIR = ROOT / "frontend" / "src" / "dock"
 
 

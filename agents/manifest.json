@@ -65,6 +65,8 @@
       "codex",
       "cursor",
       "grok",
+      "ollama",
+      "opencode",
       "shell"
     ]
   },
