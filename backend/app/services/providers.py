@@ -29,7 +29,7 @@ class Preset:
 
 
 PRESETS = (
-    Preset("opencode-zen", "OpenCode Zen", "https://opencode.ai/zen/v1", False),
+    Preset("opencode-zen", "OpenCode", "https://opencode.ai/inference/openai/v1", False),
     Preset("opencode-go", "OpenCode Go", "https://opencode.ai/zen/go/v1", False),
     Preset("anthropic", "Anthropic", "https://api.anthropic.com/v1", False),
     Preset("openai", "OpenAI", "https://api.openai.com/v1", False),
@@ -39,6 +39,8 @@ PRESETS = (
     Preset("ollama", "Ollama", "http://127.0.0.1:11434/v1", True),
     Preset("lmstudio", "LM Studio", "http://127.0.0.1:1234/v1", True),
 )
+OPENCODE_INFERENCE = "https://opencode.ai/inference/"
+OPENCODE_URLS = {"/models": "https://opencode.ai/inference/v1/models", "/messages": "https://opencode.ai/inference/anthropic/v1/messages"}
 LEGACY = {"anthropic": ("anthropic", "claude-sonnet-5-5"), "openai": ("openai", "gpt-4.1-mini"), "local": ("ollama", "llama3.1")}
 _lock = threading.Lock()
 _models: dict[str, list[dict]] = {}
@@ -223,7 +225,8 @@ def _request(entry: dict, method: str, path: str, body: dict | None = None, time
             if path == "/messages":
                 headers["x-api-key"] = secret
     data = json.dumps(body).encode("utf-8") if body is not None else None
-    req = urllib.request.Request(base + path, data=data, method=method, headers=headers)
+    url = OPENCODE_URLS.get(path, base + path) if entry["id"] == "opencode-zen" and base.startswith(OPENCODE_INFERENCE) else base + path
+    req = urllib.request.Request(url, data=data, method=method, headers=headers)
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({})) if direct else urllib.request.build_opener()
     where = host(entry)
     try:

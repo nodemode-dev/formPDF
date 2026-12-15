@@ -13,7 +13,7 @@ Four things every Form app shares, and where formpdf keeps each. The reasons are
 - Shape, under the settings key `providers`: `{active, list: [{id, kind, name, base_url, model, key_ref}]}`. The nine presets (opencode-zen, opencode-go, anthropic, openai, xai, google, openrouter, ollama, lmstudio) are always in the list; custom entries are `custom-N`.
 - `active` may also be `off` or `agent`, formpdf's own choices; they are never list entries.
 - `backend/app/services/providers.py` owns the shape, the first-start move from the old `ai` setting, keys (`ai-keys.json`, mode 600, by `key_ref`), `models()`, `wire()` and `complete()`. `services/ai.py` only picks the active entry and builds prompts.
-- Wires: Anthropic uses Messages; OpenCode Zen uses Responses for `gpt-` models, Messages for models its list marks as Anthropic-compatible, chat completions for the rest; every other entry uses chat completions.
+- Wires: Anthropic uses Messages; OpenCode (id `opencode-zen`, base `https://opencode.ai/inference/openai/v1`) uses Responses for `gpt-` models, Messages at `/inference/anthropic/v1/messages` for models its list (`/inference/v1/models`) marks as Anthropic-compatible, chat completions for the rest; every other entry uses chat completions. OpenCode Go stays at `/zen/go/v1`.
 - Only Ollama, LM Studio and custom entries have an editable address; a key never goes over plain http except to this computer or a local entry.
 - UI: Preferences > AI in `frontend/src/ui/app-dialogs.ts` (`fillAi`, `listModels`) and the dock's Providers tab in `frontend/src/dock-tabs.ts`. Both post to `/api/ai/settings`; `/api/ai/models?id=` lists a provider's models.
 
