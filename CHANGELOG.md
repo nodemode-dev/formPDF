@@ -2,6 +2,39 @@
 
 FormPDF's releases from 0.70.0 on. Earlier releases are described in their release commits and in `backend/HASHOUT_LOG.md` and `frontend/HASHOUT_LOG.md`.
 
+## 0.73.0
+
+A one-page PDF prints on one page again, and FormPDF joins the Form family's shared setup: more AI providers, a fuller agent dock, its own titlebar on Windows and Linux, and an Android app for Android 14 and newer with agents through Termux.
+
+### New
+
+- AI providers: Preferences > AI offers OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama and LM Studio, and any OpenAI-compatible provider you add with its name, address, key and model. List models fills the model field from the provider's own list.
+- Agent dock: OpenCode and Ollama join Claude Code, Codex, Grok Build, Cursor and Antigravity. Programs that are not on the computer are listed under Not found with their install line and an Install button.
+- Agent dock: a Providers tab chooses the provider the AI tools use and opens the Assistant.
+- Window: on Windows and Linux FormPDF draws its own titlebar with the menus, the document's title, and minimise, maximise and close, and the window resizes from every edge. On Linux, View > Use the desktop's titlebar brings the desktop's frame back.
+- Android: the agent dock opens with Providers and Termux agents. Claude Code, Codex, OpenCode and Grok Build start in Termux when Termux has them; the tab explains the two setup steps Termux needs.
+- Android: a desktop window (DeX, a Chromebook, a large screen with a mouse) gets the desktop layout, a tablet gets touch-sized controls, and a phone gets one column; all of them keep the whole menu row, which scrolls sideways when narrow.
+- AI keys are kept in the system keychain, or in an encrypted file where there is none (sealed with the Android Keystore on Android). Keys saved by earlier versions move there on first use.
+- Android: other Form apps signed with the same key (FormMCP, FormPortal, form.ext) can find FormPDF's engine on the device.
+
+### Changed
+
+- Your earlier AI setting moves to the new provider list on first start: Anthropic, OpenAI or the model on this computer, with its model and key.
+- Grok is called Grok Build everywhere.
+- macOS: the menus are always in the menu bar at the top of the screen; the Menus in Window option is gone.
+- Android: the app now needs Android 14 or newer.
+- Build: the Android release key is read from the family's `FORMAI_ANDROID_*` names; the `FORMPDF_ANDROID_*` names still work.
+
+### Fixed
+
+- Print: a one-page document printed as two pages, the second one blank. The printed page now matches the sheet exactly, at any interface size, and the page count printed equals the document's (#30).
+- Android: the print dialog shows the document's own page count instead of working it out.
+
+### Known issues
+
+- Android: terminals inside FormPDF, Cursor and Antigravity stay on the desktop apps.
+- Android: a Termux agent opens in Termux, not inside FormPDF.
+
 ## 0.72.1
 
 A small fix release: the Android app now builds on the release machines.
