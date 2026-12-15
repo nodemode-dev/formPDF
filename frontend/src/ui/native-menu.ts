@@ -2,12 +2,7 @@ import type { Commands } from './commands';
 import type { MenuDef, MenuItem as MenuSpec } from './menu';
 import { t } from './i18n';
 
-export const wantsNativeMenus = (): boolean => '__TAURI_INTERNALS__' in window && /Mac/.test(navigator.platform) && !menusInWindow();
-
-export const MENUS_IN_WINDOW_KEY = 'formpdf.menusInWindow';
-export function menusInWindow(): boolean {
-  try { return localStorage.getItem(MENUS_IN_WINDOW_KEY) === '1'; } catch { return false; }
-}
+export const wantsNativeMenus = (): boolean => '__TAURI_INTERNALS__' in window && /Mac/.test(navigator.platform);
 
 export function accelerator(combo: string | undefined): string | null {
   if (!combo) return null;

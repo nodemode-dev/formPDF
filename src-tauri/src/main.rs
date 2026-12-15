@@ -342,6 +342,8 @@ fn main() {
                         };
                         #[cfg(target_os = "macos")]
                         let builder = builder.title_bar_style(tauri::TitleBarStyle::Overlay).hidden_title(true);
+                        #[cfg(not(target_os = "macos"))]
+                        let builder = builder.decorations(false);
                         let builder = builder.on_page_load(|window, payload| {
                             if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
                                 traffic_lights::place(&window.as_ref().window());

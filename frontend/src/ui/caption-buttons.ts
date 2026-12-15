@@ -2,17 +2,41 @@ import { q, setClass, setHidden, setTitle } from './dom';
 import { icon } from './icons';
 
 export const wantsCustomTitleBar = (): boolean => '__TAURI_INTERNALS__' in window && !/Mac/.test(navigator.platform);
+export const onLinux = (): boolean => /Linux/.test(navigator.platform) && !/Android/.test(navigator.userAgent);
+
+const DESKTOP_TITLEBAR_KEY = 'formpdf.desktopTitlebar';
+export function desktopTitlebar(): boolean {
+  if (!onLinux()) return false;
+  try { return localStorage.getItem(DESKTOP_TITLEBAR_KEY) === '1'; } catch { return false; }
+}
+export function setDesktopTitlebar(on: boolean): void {
+  try { localStorage.setItem(DESKTOP_TITLEBAR_KEY, on ? '1' : '0'); } catch { return; }
+}
 
 type Win = ReturnType<typeof import('@tauri-apps/api/window').getCurrentWindow>;
+type Edge = 'North' | 'South' | 'East' | 'West' | 'NorthEast' | 'NorthWest' | 'SouthEast' | 'SouthWest';
+const EDGES: readonly Edge[] = ['North', 'South', 'East', 'West', 'NorthEast', 'NorthWest', 'SouthEast', 'SouthWest'];
 
 export class CaptionButtons {
   private readonly boxes: HTMLElement[] = [];
+  private readonly edges: HTMLElement;
   private win: Promise<Win> | null = null;
   private on = false;
   private maximized = false;
   private shown = false;
 
   constructor(header: HTMLElement, private readonly wanted: () => boolean) {
+    this.edges = document.createElement('div');
+    this.edges.className = 'fs-resize-edges';
+    this.edges.hidden = true;
+    this.edges.innerHTML = EDGES.map((e) => `<div class="fs-resize-edge" data-edge="${e}"></div>`).join('');
+    this.edges.addEventListener('pointerdown', (e) => {
+      const edge = e.target instanceof HTMLElement ? e.target.dataset.edge as Edge | undefined : undefined;
+      if (!edge || e.button !== 0) return;
+      e.preventDefault();
+      void this.use((w) => w.startResizeDragging(edge as Parameters<Win['startResizeDragging']>[0]));
+    });
+    document.body.appendChild(this.edges);
     this.add(header);
     window.addEventListener('resize', () => { if (this.on) void this.look(); });
     this.sync();
@@ -42,6 +66,7 @@ export class CaptionButtons {
     if (want === this.on) return;
     this.on = want;
     for (const box of this.boxes) setHidden(box, !want);
+    setHidden(this.edges, !want || this.maximized);
     setClass(document.documentElement, 'has-caption-buttons', want);
     void this.use((w) => w.setDecorations(!want)).then(() => this.look());
   }
@@ -64,6 +89,7 @@ export class CaptionButtons {
     if (now === this.maximized && this.shown) return;
     this.maximized = now;
     this.shown = true;
+    setHidden(this.edges, !this.on || now);
     for (const box of this.boxes) {
       const b = q<HTMLElement>(box, '[data-cap="max"]');
       b.innerHTML = icon(now ? 'capRestore' : 'capMax', 16);
