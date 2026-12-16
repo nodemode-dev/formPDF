@@ -2,6 +2,14 @@
 
 FormPDF's releases from 0.70.0 on. Earlier releases are described in their release commits and in `backend/HASHOUT_LOG.md` and `frontend/HASHOUT_LOG.md`.
 
+## 0.73.1
+
+A small fix release.
+
+### Fixed
+
+- Android: the app builds again. The download of the Python runtime it carries could be refused by a busy server, which stopped the build; it now tries a second copy of the same file and checks that the file is exactly the expected one.
+
 ## 0.73.0
 
 A one-page PDF prints on one page again, and FormPDF joins the Form family's shared setup: more AI providers, a fuller agent dock, its own titlebar on Windows and Linux, and an Android app for Android 14 and newer with agents through Termux.
