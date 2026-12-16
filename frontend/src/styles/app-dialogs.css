@@ -117,6 +117,8 @@
 .fs-dlg-net-note { grid-column: 1 / -1; margin-top: 2px; }
 .fs-dlg-ai-test { display: flex; align-items: center; gap: var(--space-2); min-width: 0; min-height: 30px; }
 .fs-dlg-ai-say { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fs-dlg-ai-test > .fs-btn { flex: none; }
+.fs-dlg-ai-remove.is-off { visibility: hidden; }
 
 .fs-dialog.fs-prefs-dlg { position: relative; width: min(840px, calc(100vw - 280px)); min-width: 0; height: min(86vh, 780px); margin-left: 240px; }
 .fs-prefs-dlg .fs-dialog-body { display: block; min-height: 0; padding: 0; overflow: hidden; }

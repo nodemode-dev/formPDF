@@ -2,17 +2,47 @@ import { q, setClass, setHidden, setTitle } from './dom';
 import { icon } from './icons';
 
 export const wantsCustomTitleBar = (): boolean => '__TAURI_INTERNALS__' in window && !/Mac/.test(navigator.platform);
+export const onLinux = (): boolean => /Linux/.test(navigator.platform) && !/Android/.test(navigator.userAgent);
+
+type Shell = { __FORMPDF_TITLEBAR__?: string; __TAURI_INTERNALS__?: { invoke?: (cmd: string, args?: Record<string, unknown>) => Promise<unknown> } };
+const shell = (): Shell => window as unknown as Shell;
+
+export function desktopTitlebar(): boolean {
+  return onLinux() && shell().__FORMPDF_TITLEBAR__ === 'desktop';
+}
+export async function setDesktopTitlebar(on: boolean): Promise<void> {
+  const invoke = shell().__TAURI_INTERNALS__?.invoke;
+  if (!invoke || !onLinux()) return;
+  const kept = await invoke('titlebar_set', { desktop: on }).catch(() => null);
+  if (typeof kept === 'boolean') shell().__FORMPDF_TITLEBAR__ = kept ? 'desktop' : 'own';
+}
 
 type Win = ReturnType<typeof import('@tauri-apps/api/window').getCurrentWindow>;
+const EDGES = ['north', 'south', 'east', 'west', 'north-east', 'north-west', 'south-east', 'south-west'] as const;
+type Edge = typeof EDGES[number];
+const direction = (edge: Edge): string => edge.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join('');
 
 export class CaptionButtons {
   private readonly boxes: HTMLElement[] = [];
+  private readonly edges: HTMLElement;
   private win: Promise<Win> | null = null;
   private on = false;
+  private synced = false;
   private maximized = false;
   private shown = false;
 
   constructor(header: HTMLElement, private readonly wanted: () => boolean) {
+    this.edges = document.createElement('div');
+    this.edges.className = 'fs-resize-edges';
+    this.edges.hidden = true;
+    this.edges.innerHTML = EDGES.map((e) => `<div class="fs-resize-edge" data-edge="${e}"></div>`).join('');
+    this.edges.addEventListener('pointerdown', (e) => {
+      const edge = e.target instanceof HTMLElement ? e.target.dataset.edge as Edge | undefined : undefined;
+      if (!edge || e.button !== 0) return;
+      e.preventDefault();
+      void this.use((w) => w.startResizeDragging(direction(edge) as Parameters<Win['startResizeDragging']>[0]));
+    });
+    document.body.appendChild(this.edges);
     this.add(header);
     window.addEventListener('resize', () => { if (this.on) void this.look(); });
     this.sync();
@@ -39,11 +69,15 @@ export class CaptionButtons {
 
   sync(): void {
     const want = wantsCustomTitleBar() && this.wanted();
-    if (want === this.on) return;
+    if (this.synced && want === this.on) return;
+    const first = !this.synced;
+    this.synced = true;
     this.on = want;
     for (const box of this.boxes) setHidden(box, !want);
+    setHidden(this.edges, !want || this.maximized);
     setClass(document.documentElement, 'has-caption-buttons', want);
-    void this.use((w) => w.setDecorations(!want)).then(() => this.look());
+    if (first) void this.look();
+    else void this.use((w) => w.setDecorations(!want)).then(() => this.look());
   }
 
   private async use<T>(run: (w: Win) => Promise<T>): Promise<T | undefined> {
@@ -64,6 +98,7 @@ export class CaptionButtons {
     if (now === this.maximized && this.shown) return;
     this.maximized = now;
     this.shown = true;
+    setHidden(this.edges, !this.on || now);
     for (const box of this.boxes) {
       const b = q<HTMLElement>(box, '[data-cap="max"]');
       b.innerHTML = icon(now ? 'capRestore' : 'capMax', 16);

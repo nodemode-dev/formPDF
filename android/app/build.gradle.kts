@@ -12,7 +12,8 @@ val appVersion = (findProperty("formpdfVersion") as String?)?.takeIf { it.isNotB
 val numbers = appVersion.substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 } + listOf(0, 0, 0)
 val stagedPython = File(rootDir, "staged/python")
 val wheels = File(rootDir, "staged/wheels")
-val keystore = System.getenv("FORMPDF_ANDROID_KEYSTORE")?.takeIf { it.isNotBlank() && File(it).isFile }
+fun signing(name: String): String? = listOf("FORMAI_ANDROID_$name", "FORMPDF_ANDROID_$name").firstNotNullOfOrNull { key -> System.getenv(key)?.takeIf { it.isNotBlank() } }
+val keystore = signing("KEYSTORE")?.takeIf { File(it).isFile }
 
 android {
     namespace = "ai.nodemode.formpdf"
@@ -20,7 +21,7 @@ android {
 
     defaultConfig {
         applicationId = "ai.nodemode.formpdf"
-        minSdk = 26
+        minSdk = 34
         targetSdk = 35
         versionCode = numbers[0] * 1_000_000 + numbers[1] * 1_000 + numbers[2]
         versionName = appVersion
@@ -33,9 +34,9 @@ android {
         if (keystore != null) {
             create("release") {
                 storeFile = File(keystore)
-                storePassword = System.getenv("FORMPDF_ANDROID_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("FORMPDF_ANDROID_KEY_ALIAS")
-                keyPassword = System.getenv("FORMPDF_ANDROID_KEY_PASSWORD")
+                storePassword = signing("KEYSTORE_PASSWORD")
+                keyAlias = signing("KEY_ALIAS")
+                keyPassword = signing("KEY_PASSWORD")
             }
         }
     }

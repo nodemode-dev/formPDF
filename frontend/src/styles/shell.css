@@ -35,6 +35,16 @@ body.nm-home #toast-root { z-index: var(--z-home-preview); }
 .fs-caption-btn { width: var(--fs-titlebar-h); height: 100%; display: grid; place-items: center; border: 0; background: transparent; color: var(--text-secondary); cursor: default; }
 .fs-caption-btn:hover { background: var(--border-light); color: var(--text-primary); }
 .fs-caption-btn.is-close:hover { background: var(--danger); color: var(--text-on-accent); }
+.fs-resize-edges[hidden] { display: none; }
+.fs-resize-edge { position: fixed; z-index: var(--z-overlay); }
+.fs-resize-edge[data-edge="north"] { top: 0; left: 8px; right: 8px; height: 4px; cursor: ns-resize; }
+.fs-resize-edge[data-edge="south"] { bottom: 0; left: 8px; right: 8px; height: 4px; cursor: ns-resize; }
+.fs-resize-edge[data-edge="east"] { top: 8px; bottom: 8px; right: 0; width: 4px; cursor: ew-resize; }
+.fs-resize-edge[data-edge="west"] { top: 8px; bottom: 8px; left: 0; width: 4px; cursor: ew-resize; }
+.fs-resize-edge[data-edge="north-west"] { top: 0; left: 0; width: 8px; height: 8px; cursor: nwse-resize; }
+.fs-resize-edge[data-edge="south-east"] { bottom: 0; right: 0; width: 8px; height: 8px; cursor: nwse-resize; }
+.fs-resize-edge[data-edge="north-east"] { top: 0; right: 0; width: 8px; height: 8px; cursor: nesw-resize; }
+.fs-resize-edge[data-edge="south-west"] { bottom: 0; left: 0; width: 8px; height: 8px; cursor: nesw-resize; }
 .has-native-menus .fs-pdfwb-title > .fs-pdfwb-doc { grid-column: 3; }
 .has-native-menus .fs-pdfwb-title > .fs-pdfwb-actions { grid-column: 4; }
 .fs-tt-btn { display: inline-grid; place-items: center; flex: none; width: var(--ctl-md); height: var(--ctl-md); padding: 0; border: 1px solid var(--line-2); border-radius: 7px; background: var(--surface-1); color: var(--text-secondary); cursor: pointer; }
@@ -243,3 +253,13 @@ body.nm-home #toast-root { z-index: var(--z-home-preview); }
 .fs-empty-title { color: var(--text-secondary); font-size: var(--fs-13); font-weight: 500; }
 .fs-empty-note { max-width: 280px; line-height: 1.45; }
 .fs-empty > .fs-btn { margin-top: 8px; }
+.fs-dock-own { display: grid; align-content: start; gap: var(--space-2); max-width: 560px; padding: var(--space-3); overflow-y: auto; }
+.fs-dock-own .fs-note { margin: 0; line-height: 1.45; }
+.fs-dock-own-row { display: grid; grid-template-columns: 80px minmax(0, 1fr); align-items: center; gap: var(--space-2); }
+.fs-dock-own-btns { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.fs-dock-own-steps { display: grid; gap: var(--space-2); margin: 0; padding-left: 18px; }
+.fs-dock-own-steps[hidden], .fs-dock-own-agent[hidden] { display: none; }
+.fs-dock-own-steps code { display: block; margin-top: 4px; padding: 4px 6px; border-radius: var(--radius-sm); background: var(--surface-field); font-family: var(--font-mono); font-size: var(--fs-11); overflow-wrap: anywhere; }
+.fs-dock-own-list { display: grid; gap: var(--space-1); }
+.fs-dock-own-agent { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); min-height: var(--ctl-md); }
+.fs-dock-own-name { color: var(--text-primary); font-weight: 500; }

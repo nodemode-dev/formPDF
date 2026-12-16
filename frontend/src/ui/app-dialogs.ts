@@ -15,7 +15,8 @@ import { toast } from './toast';
 import { setScale, syncScale, UI_SCALE_EVENT, UI_SCALE_PRESETS } from './ui-scale';
 
 interface NetRow { id: string; name: string; state: string; note: string }
-interface AiInfo { provider: string; model: string; base: string; imageModel: string; imageBase: string; keys: Record<string, boolean>; defaults: Record<string, Record<string, string>> }
+interface AiEntry { id: string; kind: 'preset' | 'custom'; name: string; base_url: string; model: string; key_ref: string }
+interface AiInfo { provider: string; model: string; base: string; name: string; kind: string; local: boolean; imageModel: string; imageBase: string; imageDefaults: Record<string, string>; keys: Record<string, boolean>; providers: { active: string; list: AiEntry[] }; presets: Array<{ id: string; name: string; base_url: string; local: boolean }> }
 
 type Settings = Record<string, unknown>;
 
@@ -159,12 +160,13 @@ class PreferencesDialog extends Dialog {
 </section>
 <section class="fs-prefs-group" data-in="AI"><h3 class="fs-prefs-label">AI</h3>
 <p class="fs-note fs-dlg-ai-note">The Assistant tab asks questions, summarises, drafts presentations and makes pictures with the provider you choose. Nothing is sent anywhere until you choose one and use it.</p>
-<label class="fs-field"><span>Provider</span><select class="fs-input fs-dlg-ai-provider"><option value="off">Off</option><option value="agent">Your agent (Claude Code, Codex, Cursor, Antigravity or Grok)</option><option value="anthropic">Anthropic, with your API key</option><option value="openai">OpenAI, with your API key</option><option value="local">A model on this computer (Ollama, LM Studio or similar)</option></select></label>
-<label class="fs-field"><span>Model</span><input class="fs-input fs-dlg-ai-model" type="text" spellcheck="false"></label>
+<label class="fs-field"><span>Provider</span><select class="fs-input fs-dlg-ai-provider"><option value="off">Off</option><option value="agent">Your agent (Claude Code, Codex, OpenCode, Cursor, Antigravity or Grok Build)</option><optgroup label="Providers" class="fs-dlg-ai-presets"></optgroup><optgroup label="Your providers" class="fs-dlg-ai-customs"></optgroup><option value="custom:new">Add your own provider (OpenAI-compatible)…</option></select></label>
+<label class="fs-field"><span>Name</span><input class="fs-input fs-dlg-ai-name" type="text" spellcheck="false" placeholder="Only for a provider you added"></label>
+<label class="fs-field"><span>Model</span><input class="fs-input fs-dlg-ai-model" type="text" spellcheck="false" list="fs-dlg-ai-models"><datalist id="fs-dlg-ai-models"></datalist></label>
 <label class="fs-field"><span>Server</span><input class="fs-input fs-dlg-ai-base" type="url" spellcheck="false"></label>
 <label class="fs-field"><span>API key</span><input class="fs-input fs-dlg-ai-key" type="password" autocomplete="off" spellcheck="false"></label>
 <label class="fs-field"><span>Picture server</span><input class="fs-input fs-dlg-ai-imgbase" type="url" spellcheck="false" placeholder="AUTOMATIC1111 or compatible, for pictures"></label>
-<div class="fs-field"><span></span><div class="fs-dlg-ai-test"><button class="fs-btn fs-btn-sm" type="button" data-f="aitest">Test the connection</button><span class="fs-note fs-dlg-ai-say" aria-live="polite"></span></div></div>
+<div class="fs-field"><span></span><div class="fs-dlg-ai-test"><button class="fs-btn fs-btn-sm" type="button" data-f="aitest">Test the connection</button><button class="fs-btn fs-btn-sm" type="button" data-f="aimodels">List models</button><button class="fs-btn fs-btn-sm fs-btn-ghost fs-dlg-ai-remove is-off" type="button" data-f="airemove">Remove</button><span class="fs-note fs-dlg-ai-say" aria-live="polite"></span></div></div>
 </section>
 <section class="fs-prefs-group" data-in="Plugins"><h3 class="fs-prefs-label">Outside Agents</h3>
 <label class="fs-field"><span>Agent access</span><select class="fs-input fs-dlg-pref-access">${ACCESS_OPTIONS}</select></label>
@@ -247,12 +249,15 @@ class PreferencesDialog extends Dialog {
     }
     this.tsa.addEventListener('change', () => this.persist({ timestampUrl: this.tsa.value.trim() }));
     const ai = (k: string): HTMLInputElement => q<HTMLInputElement>(box, `.fs-dlg-ai-${k}`);
-    ai('provider').addEventListener('change', () => void this.saveAi({ provider: ai('provider').value }));
+    ai('provider').addEventListener('change', () => void this.saveAi({ provider: ai('provider').value }).then(() => this.listModels(true)));
+    ai('name').addEventListener('change', () => void this.saveAi({ name: ai('name').value.trim() }));
     ai('model').addEventListener('change', () => void this.saveAi({ model: ai('model').value.trim() }));
     ai('base').addEventListener('change', () => void this.saveAi({ base: ai('base').value.trim() }));
     ai('imgbase').addEventListener('change', () => void this.saveAi({ imageBase: ai('imgbase').value.trim() }));
     ai('key').addEventListener('change', () => { const v = ai('key').value.trim(); ai('key').value = ''; void this.saveAi({ key: v }); });
     q(box, '[data-f="aitest"]').addEventListener('click', () => void this.testAi());
+    q(box, '[data-f="aimodels"]').addEventListener('click', () => void this.listModels(false));
+    q(box, '[data-f="airemove"]').addEventListener('click', () => { const id = ai('provider').value; if (this.aiCustom(id)) void this.saveAi({ remove: id }); });
   }
 
   private add(name: string, ...content: HTMLElement[]): void {
@@ -415,23 +420,68 @@ class PreferencesDialog extends Dialog {
     if (portY !== this.portY) { this.portY = portY; s.port.style.transform = `translateY(${portY}px)`; }
   }
 
+  private aiInfo: AiInfo | null = null;
+  private aiSig = '';
+  private modelsFor = '';
+
+  private aiCustom(id: string): boolean {
+    return !!this.aiInfo?.providers.list.some((e) => e.id === id && e.kind === 'custom');
+  }
+
   private fillAi(s: AiInfo): void {
+    this.aiInfo = s;
     const ai = (k: string): HTMLInputElement => q<HTMLInputElement>(this.body, `.fs-dlg-ai-${k}`);
+    const sig = s.providers.list.map((e) => `${e.kind}:${e.id}:${e.name}`).join('|');
+    if (sig !== this.aiSig) {
+      this.aiSig = sig;
+      const opts = (kind: string): string => s.providers.list.filter((e) => e.kind === kind).map((e) => `<option value="${e.id}"></option>`).join('');
+      for (const [cls, kind] of [['presets', 'preset'], ['customs', 'custom']] as const) {
+        const group = q(this.body, `.fs-dlg-ai-${cls}`);
+        group.innerHTML = opts(kind);
+        for (const o of Array.from(group.querySelectorAll('option'))) setText(o, s.providers.list.find((e) => e.id === o.value)?.name ?? o.value);
+        group.hidden = !group.childElementCount;
+      }
+    }
     setValue(ai('provider'), s.provider);
-    const d = s.defaults[s.provider] ?? {};
+    const own = s.provider === 'off' || s.provider === 'agent';
+    const custom = s.kind === 'custom';
+    const preset = s.presets.find((p) => p.id === s.provider);
+    setValue(ai('name'), custom ? s.name : '');
+    setDisabled(ai('name'), !custom);
     setValue(ai('model'), s.model);
-    ai('model').placeholder = d.model ?? '';
-    setValue(ai('base'), s.base);
-    ai('base').placeholder = d.base ?? '';
-    setValue(ai('imgbase'), s.provider === 'local' ? s.imageBase : '');
-    const keyed = s.provider === 'anthropic' || s.provider === 'openai' || s.provider === 'local';
-    const has = keyed && s.keys[s.provider];
-    ai('key').placeholder = !keyed ? 'Not needed' : has ? 'Saved on this computer; type a new one to replace it' : s.provider === 'local' ? 'Only if your server needs one' : 'Paste your key; it stays on this computer';
-    setDisabled(ai('model'), s.provider === 'off' || s.provider === 'agent');
-    setDisabled(ai('base'), s.provider === 'off' || s.provider === 'agent');
-    setDisabled(ai('key'), !keyed);
-    setDisabled(ai('imgbase'), s.provider !== 'local');
-    setDisabled(q<HTMLButtonElement>(this.body, '[data-f="aitest"]'), s.provider === 'off' || s.provider === 'agent');
+    ai('model').placeholder = own ? '' : 'Type a model, or List models';
+    setValue(ai('base'), own ? '' : s.base);
+    ai('base').placeholder = preset?.base_url ?? (custom ? 'https://example.com/v1' : '');
+    setValue(ai('imgbase'), s.local ? s.imageBase : '');
+    ai('imgbase').placeholder = s.imageDefaults.imageBase ?? '';
+    const has = !own && s.keys[s.provider];
+    ai('key').placeholder = own ? 'Not needed' : has ? 'Saved on this computer; type a new one to replace it' : s.local ? 'Only if your server needs one' : 'Paste your key; it stays on this computer';
+    setDisabled(ai('model'), own);
+    setDisabled(ai('base'), own || (!!preset && !preset.local));
+    setDisabled(ai('key'), own);
+    setDisabled(ai('imgbase'), !s.local);
+    setDisabled(q<HTMLButtonElement>(this.body, '[data-f="aitest"]'), own);
+    setDisabled(q<HTMLButtonElement>(this.body, '[data-f="aimodels"]'), own);
+    setClass(q(this.body, '.fs-dlg-ai-remove'), 'is-off', !custom);
+  }
+
+  private async listModels(quiet: boolean): Promise<void> {
+    const s = this.aiInfo;
+    if (!s || s.provider === 'off' || s.provider === 'agent') return;
+    const id = s.provider;
+    const say = q(this.body, '.fs-dlg-ai-say');
+    try {
+      const r = await api.get<{ models: Array<{ id: string }> }>(`/api/ai/models?id=${encodeURIComponent(id)}`);
+      if (this.aiInfo?.provider !== id) return;
+      const sig = `${id}|${r.models.map((m) => m.id).join(',')}`;
+      if (sig !== this.modelsFor) {
+        this.modelsFor = sig;
+        const list = q(this.body, '#fs-dlg-ai-models');
+        list.innerHTML = r.models.map(() => '<option></option>').join('');
+        Array.from(list.querySelectorAll('option')).forEach((o, i) => { o.value = r.models[i].id; });
+      }
+      if (!quiet) setText(say, r.models.length ? `Models found: ${r.models.length}. Pick one in the Model field.` : 'The provider listed no models; type the model name.');
+    } catch (e) { if (!quiet) setText(say, e instanceof Error ? e.message : String(e)); }
   }
 
   private async saveAi(patch: Record<string, unknown>): Promise<void> {
@@ -593,7 +643,7 @@ const SETUP: Array<{ id: string; tab: string; title: string; note: string; text:
   { id: 'claude', tab: 'Claude Code', title: 'In a terminal', note: 'Run once. Then ask Claude Code to do PDF work with formpdf.', text: () => 'claude mcp add --scope user formpdf -- /path/to/formpdf/formpdf mcp' },
   { id: 'codex', tab: 'Codex', title: '~/.codex/config.toml', note: 'Add this table, then restart Codex.', text: () => '[mcp_servers.formpdf]\ncommand = "/path/to/formpdf/formpdf"\nargs = ["mcp"]' },
   { id: 'cursor', tab: 'Cursor', title: '~/.cursor/mcp.json', note: 'Or .cursor/mcp.json inside a project. Cursor picks it up on the next chat.', text: () => '{\n  "mcpServers": {\n    "formpdf": { "command": "/path/to/formpdf/formpdf", "args": ["mcp"] }\n  }\n}' },
-  { id: 'grok', tab: 'Grok', title: '~/.grok/config.toml', note: 'Add this table, then restart Grok.', text: () => '[mcp_servers.formpdf]\ncommand = "/path/to/formpdf/formpdf"\nargs = ["mcp"]' },
+  { id: 'grok', tab: 'Grok Build', title: '~/.grok/config.toml', note: 'Add this table, then restart Grok Build.', text: () => '[mcp_servers.formpdf]\ncommand = "/path/to/formpdf/formpdf"\nargs = ["mcp"]' },
   { id: 'desktop', tab: 'Claude Desktop', title: 'claude_desktop_config.json', note: 'Claude Desktop starts local servers over stdio: ./formpdf mcp runs the same tools. Use the full path to your formpdf folder.', text: () => '{\n  "mcpServers": {\n    "formpdf": { "command": "/path/to/formpdf/formpdf", "args": ["mcp"] }\n  }\n}' },
 ];
 

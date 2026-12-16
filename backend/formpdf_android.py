@@ -78,3 +78,10 @@ def stop() -> None:
     server = _HELD.get("server")
     if server is not None:
         server.should_exit = True
+
+
+def wait() -> None:
+    thread = _HELD.get("thread")
+    if thread is not None:
+        thread.join()
+    _HELD.pop("address", None)

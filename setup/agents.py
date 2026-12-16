@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SKILLS = ["formpdf-harness", "formpdf-skillset"]
 MANIFEST = ROOT / "agents" / "manifest.json"
 APP = "formpdf"
-DOCK = {"present": True, "positions": ["bottom", "right"], "tabs": ["antigravity", "chat", "claude", "codex", "cursor", "grok", "shell"]}
+DOCK = {"present": True, "positions": ["bottom", "right"], "tabs": ["antigravity", "chat", "claude", "codex", "cursor", "grok", "ollama", "opencode", "shell"]}
 DOCK_DIR = ROOT / "frontend" / "src" / "dock"
 
 
@@ -300,7 +300,7 @@ def commands_reference(rows: list[dict]) -> str:
     out = ["# formpdf window commands", "",
            f"Generated from the window's command catalogue ({len(rows)} commands) by `./formpdf agents sync`; do not edit by hand. "
            "The live list is the MCP tool `list_commands` (and `describe_command` for one); run one with `run_command`, or from a shell with "
-           "`./formpdf cli run <id> key=value`. Changes (marked below) go through the person's consent like every other change.", "",
+           "`./formpdf cli run [id] key=value`. Changes (marked below) go through the person's consent like every other change.", "",
            "## Contents", ""]
     out += [f"- {g}: {len(v)}" for g, v in groups.items()]
     out.append("")

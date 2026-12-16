@@ -1,6 +1,5 @@
 import base64
 import json
-import os
 import re
 import threading
 import time
@@ -10,19 +9,16 @@ import uuid
 from pathlib import Path
 
 from app.core import config
-from app.services import agent_paths
+from app.services import agent_paths, providers
 from app.services.pdf import actions, core
 
-PROVIDERS = ("off", "agent", "anthropic", "openai", "local")
-DEFAULTS = {"anthropic": {"model": "claude-sonnet-5-5", "base": "https://api.anthropic.com"},
-            "openai": {"model": "gpt-4.1-mini", "base": "https://api.openai.com/v1", "imageModel": "gpt-image-1"},
-            "local": {"model": "llama3.1", "base": "http://127.0.0.1:11434/v1", "imageBase": "http://127.0.0.1:7860"}}
-LABEL = {"off": "Off", "agent": "Your agent (Claude Code, Codex, Cursor, Antigravity or Grok)", "anthropic": "Anthropic", "openai": "OpenAI", "local": "A model on this computer"}
+IMAGE_DEFAULTS = {"imageModel": "gpt-image-1", "imageBase": "http://127.0.0.1:7860"}
+OWN_LABEL = {"off": "Off", "agent": "Your agent (Claude Code, Codex, OpenCode, Cursor, Antigravity or Grok Build)"}
 BUDGET = 150_000
 TIMEOUT = 180
 MAX_SLIDES = 30
-NOT_SET = ("The AI tools are off. Choose a provider in Preferences > AI: your agent, Anthropic or OpenAI with your own key, "
-           "or a model running on this computer.")
+NOT_SET = ("The AI tools are off. Choose a provider in Preferences > AI: your agent, OpenCode, Anthropic, OpenAI, xAI, Google or OpenRouter "
+           "with your own key, a model on this computer, or your own OpenAI-compatible provider.")
 SYSTEM = ("You answer questions about one or more documents. The documents are given page by page between <page n=\"N\"> tags. "
           "Use only what the pages say. After every statement that comes from the documents, cite the page as [p. N]; when you quote, quote "
           "exactly, in double quotes, followed by its page, like \"quoted words\" [p. N]. If the pages do not answer the question, say so plainly. "
@@ -31,85 +27,105 @@ _lock = threading.Lock()
 PENDING: dict[str, dict] = {}
 
 
-def _keys_path() -> Path:
-    return config.data_dir() / "ai-keys.json"
-
-
-def _keys() -> dict:
-    try:
-        got = json.loads(_keys_path().read_text(encoding="utf-8"))
-        return got if isinstance(got, dict) else {}
-    except (OSError, ValueError):
-        return {}
-
-
-def set_key(provider: str, key: str | None) -> None:
-    if provider not in ("anthropic", "openai", "local"):
-        raise ValueError("Only Anthropic, OpenAI and a local server take a key")
-    with _lock:
-        keys = _keys()
-        if key:
-            keys[provider] = str(key).strip()[:400]
-        else:
-            keys.pop(provider, None)
-        p = _keys_path()
-        tmp = p.with_suffix(".tmp")
-        fd = os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            json.dump(keys, fh)
-        tmp.replace(p)
-        try:
-            os.chmod(p, 0o600)
-        except OSError:
-            pass
+def _images() -> dict:
+    s = config.read_settings().get("ai")
+    s = s if isinstance(s, dict) else {}
+    return {k: str(s.get(k) or "") for k in IMAGE_DEFAULTS}
 
 
 def settings() -> dict:
-    s = config.read_settings().get("ai")
-    s = s if isinstance(s, dict) else {}
-    provider = s.get("provider") if s.get("provider") in PROVIDERS else "off"
-    d = DEFAULTS.get(provider, {})
-    keys = _keys()
-    return {"provider": provider, "model": str(s.get("model") or d.get("model", "")), "base": str(s.get("base") or d.get("base", "")),
-            "imageModel": str(s.get("imageModel") or d.get("imageModel", "")), "imageBase": str(s.get("imageBase") or d.get("imageBase", "")),
-            "keys": {p: bool(keys.get(p)) for p in ("anthropic", "openai", "local")}, "label": LABEL[provider], "defaults": DEFAULTS}
+    data = providers.load()
+    active = data["active"]
+    entry = providers.find(data)
+    keys = {e["id"]: bool(providers.key(e)) for e in data["list"]}
+    img = _images()
+    return {"provider": active, "model": entry["model"] if entry else "", "base": entry["base_url"] if entry else "",
+            "name": entry["name"] if entry else "", "kind": entry["kind"] if entry else "", "local": bool(entry and providers.is_local(entry)),
+            "imageModel": img["imageModel"], "imageBase": img["imageBase"], "imageDefaults": IMAGE_DEFAULTS, "keys": keys,
+            "label": entry["name"] if entry else OWN_LABEL[active], "providers": data,
+            "presets": [{"id": p.id, "name": p.name, "base_url": p.base_url, "local": p.local} for p in providers.PRESETS]}
 
 
 def save_settings(patch: dict) -> dict:
-    cur = config.read_settings().get("ai")
-    cur = dict(cur) if isinstance(cur, dict) else {}
+    data = providers.load()
+    if patch.get("remove"):
+        gone = str(patch["remove"])
+        entry = providers.find(data, gone)
+        if entry is None or entry["kind"] != "custom":
+            raise ValueError("Only a provider you added can be removed")
+        data["list"] = [e for e in data["list"] if e["id"] != gone]
+        if data["active"] == gone:
+            data["active"] = providers.OFF
+        providers.save(data)
+        providers.set_key(gone, None)
+        return settings()
     if "provider" in patch:
-        if patch["provider"] not in PROVIDERS:
-            raise ValueError("The provider is off, agent, anthropic, openai or local")
-        if patch["provider"] != cur.get("provider"):
-            for k in ("model", "base", "imageModel", "imageBase"):
-                cur.pop(k, None)
-        cur["provider"] = patch["provider"]
-    for k in ("model", "base", "imageModel", "imageBase"):
-        if k in patch:
-            v = str(patch[k] or "").strip()[:300]
-            if v and k in ("base", "imageBase") and not re.match(r"https?://", v):
+        want = str(patch["provider"] or "")
+        if want == "custom:new":
+            want = providers.new_custom_id(data)
+            data["list"].append({"id": want, "kind": "custom", "name": str(patch.get("name") or "My provider").strip()[:80] or "My provider",
+                                 "base_url": "", "model": "", "key_ref": providers.key_ref(want)})
+        elif want not in providers.OWN and providers.find(data, want) is None:
+            raise ValueError("Choose Off, your agent, one of the listed providers or a provider you added")
+        data["active"] = want
+    entry = providers.find(data)
+    if entry is not None:
+        if "model" in patch:
+            entry["model"] = str(patch["model"] or "").strip()[:200]
+        if "base" in patch:
+            v = str(patch["base"] or "").strip().rstrip("/")[:300]
+            if v and not re.match(r"https?://", v):
                 raise ValueError("A server address starts with https:// or http://")
-            if v:
-                cur[k] = v
-            else:
-                cur.pop(k, None)
-    config.write_settings({"ai": cur})
-    if "key" in patch and cur.get("provider") in ("anthropic", "openai", "local"):
-        set_key(cur["provider"], patch.get("key") or None)
+            known = providers.preset(entry["id"])
+            if known and not known.local:
+                v = known.base_url
+            entry["base_url"] = v or (known.base_url if known else "")
+        if "name" in patch and entry["kind"] == "custom":
+            entry["name"] = str(patch["name"] or "").strip()[:80] or entry["name"]
+    providers.save(data)
+    images = {k: str(patch[k] or "").strip()[:300] for k in IMAGE_DEFAULTS if k in patch}
+    if images.get("imageBase") and not re.match(r"https?://", images["imageBase"]):
+        raise ValueError("A server address starts with https:// or http://")
+    if images:
+        config.write_settings({"ai": {**_images(), **images}})
+    if "key" in patch and entry is not None:
+        providers.set_key(entry["id"], patch.get("key") or None)
     return settings()
 
 
+def models(pid: str | None = None) -> list[dict]:
+    data = providers.load()
+    entry = providers.find(data, pid)
+    if entry is None:
+        raise ValueError("Choose a provider first")
+    return providers.models(entry)
+
+
+def _active() -> dict:
+    data = providers.load()
+    if data["active"] == providers.OFF:
+        raise ValueError(NOT_SET)
+    if data["active"] == providers.AGENT:
+        raise ValueError("The AI provider is your agent; ask from the Assistant tab and your agent answers there")
+    entry = providers.find(data)
+    if entry is None:
+        raise ValueError(NOT_SET)
+    if not providers.is_local(entry) and not providers.key(entry):
+        raise ValueError(f"Add your {entry['name']} API key in Preferences > AI")
+    return entry
+
+
 def network_entry() -> dict:
-    s = settings()
-    p = s["provider"]
-    if p == "off":
+    data = providers.load()
+    p = data["active"]
+    if p == providers.OFF:
         return {"id": "ai", "name": "AI tools", "state": "off", "note": "Off. When you choose a provider in Preferences > AI, the pages you ask about are sent to it."}
-    if p == "agent":
+    if p == providers.AGENT:
         return {"id": "ai", "name": "AI tools (your agent)", "state": "local", "note": "Questions wait in formpdf until your agent answers them through MCP; formpdf itself sends nothing."}
-    host = re.sub(r"^https?://([^/]+).*$", r"\1", s["base"])
-    local = bool(re.match(r"(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$", host))
-    return {"id": "ai", "name": f"AI tools ({LABEL[p]})", "state": "local" if local else "on",
+    entry = providers.find(data) or {}
+    host = providers.host(entry)
+    local = providers.loopback(entry)
+    return {"id": "ai", "name": f"AI tools ({entry.get('name', '')})", "state": "local" if local else "on",
             "note": f"Only when you use an AI tool: the text of the pages you ask about goes to {host}{' on this computer' if local else ''}."}
 
 
@@ -141,55 +157,27 @@ def _post(url: str, body: dict, headers: dict) -> dict:
 
 
 def chat(prompt: str, *, system: str = SYSTEM, max_tokens: int = 2000) -> str:
-    s = settings()
-    p = s["provider"]
-    key = _keys().get(p, "")
-    if p == "off":
-        raise ValueError(NOT_SET)
-    if p == "agent":
-        raise ValueError("The AI provider is your agent; ask from the Assistant tab and your agent answers there")
-    if p == "anthropic":
-        if not key:
-            raise ValueError("Add your Anthropic API key in Preferences > AI")
-        j = _post(s["base"].rstrip("/") + "/v1/messages", {"model": s["model"], "max_tokens": max_tokens, "system": system,
-                                                            "messages": [{"role": "user", "content": prompt}]},
-                  {"x-api-key": key, "anthropic-version": "2023-06-01"})
-        return "".join(part.get("text", "") for part in j.get("content") or [] if part.get("type") == "text").strip()
-    if p == "openai" and not key:
-        raise ValueError("Add your OpenAI API key in Preferences > AI")
-    j = _post(s["base"].rstrip("/") + "/chat/completions", {"model": s["model"], "max_tokens": max_tokens,
-                                                            "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}]},
-              {"Authorization": f"Bearer {key}"} if key else {})
-    try:
-        return str(j["choices"][0]["message"]["content"] or "").strip()
-    except (KeyError, IndexError, TypeError):
-        raise ValueError("The AI provider answered in a form formpdf does not read") from None
+    return providers.complete(_active(), system, prompt, max_tokens=max_tokens)
 
 
 def image(prompt: str, width: int = 1024, height: int = 1024) -> bytes:
-    s = settings()
-    p = s["provider"]
-    if p == "openai":
-        key = _keys().get("openai", "")
-        if not key:
-            raise ValueError("Add your OpenAI API key in Preferences > AI")
+    entry = _active()
+    img = _images()
+    if entry["id"] == "openai":
         size = "1024x1024" if abs(width - height) < 100 else ("1536x1024" if width > height else "1024x1536")
-        j = _post(s["base"].rstrip("/") + "/images/generations", {"model": s["imageModel"] or "gpt-image-1", "prompt": prompt, "n": 1, "size": size},
-                  {"Authorization": f"Bearer {key}"})
+        j = providers.post(entry, "/images/generations", {"model": img["imageModel"] or IMAGE_DEFAULTS["imageModel"], "prompt": prompt, "n": 1, "size": size})
         item = (j.get("data") or [{}])[0]
         if item.get("b64_json"):
             return base64.b64decode(item["b64_json"])
         raise ValueError("The AI provider returned no picture")
-    if p == "local":
-        base = s["imageBase"] or DEFAULTS["local"]["imageBase"]
+    if providers.is_local(entry):
+        base = img["imageBase"] or IMAGE_DEFAULTS["imageBase"]
         j = _post(base.rstrip("/") + "/sdapi/v1/txt2img", {"prompt": prompt, "width": int(width) // 64 * 64, "height": int(height) // 64 * 64, "steps": 25}, {})
         imgs = j.get("images") or []
         if not imgs:
             raise ValueError("The picture server returned no picture")
         return base64.b64decode(str(imgs[0]).split(",")[-1])
-    if p == "off":
-        raise ValueError(NOT_SET)
-    raise ValueError(f"{LABEL[p]} does not make pictures here. Choose OpenAI, or a picture server on this computer (AUTOMATIC1111 or a compatible one), in Preferences > AI")
+    raise ValueError(f"{entry['name']} does not make pictures here. Choose OpenAI, or a model on this computer with a picture server (AUTOMATIC1111 or a compatible one), in Preferences > AI")
 
 
 def pages_text(path, pages=None, passwords: list[str] | None = None, budget: int = BUDGET, label: str = "") -> tuple[str, list[dict]]:
@@ -372,31 +360,7 @@ def picture(src, out, *, args: dict | None = None, pages=None, passwords: list[s
 
 
 def describe(png: bytes, prompt: str, *, system: str, max_tokens: int = 300) -> str:
-    s = settings()
-    p = s["provider"]
-    key = _keys().get(p, "")
-    b64 = base64.b64encode(png).decode("ascii")
-    if p == "off":
-        raise ValueError(NOT_SET)
-    if p == "agent":
-        raise ValueError("The AI provider is your agent; it answers through MCP")
-    if p == "anthropic":
-        if not key:
-            raise ValueError("Add your Anthropic API key in Preferences > AI")
-        j = _post(s["base"].rstrip("/") + "/v1/messages", {"model": s["model"], "max_tokens": max_tokens, "system": system, "messages": [{"role": "user", "content": [
-            {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": b64}}, {"type": "text", "text": prompt}]}]},
-                  {"x-api-key": key, "anthropic-version": "2023-06-01"})
-        return "".join(part.get("text", "") for part in j.get("content") or [] if part.get("type") == "text").strip()
-    if p == "openai" and not key:
-        raise ValueError("Add your OpenAI API key in Preferences > AI")
-    j = _post(s["base"].rstrip("/") + "/chat/completions", {"model": s["model"], "max_tokens": max_tokens, "messages": [
-        {"role": "system", "content": system},
-        {"role": "user", "content": [{"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}}, {"type": "text", "text": prompt}]}]},
-              {"Authorization": f"Bearer {key}"} if key else {})
-    try:
-        return str(j["choices"][0]["message"]["content"] or "").strip()
-    except (KeyError, IndexError, TypeError):
-        raise ValueError("The AI provider answered in a form formpdf does not read") from None
+    return providers.complete(_active(), system, prompt, png_b64=base64.b64encode(png).decode("ascii"), max_tokens=max_tokens)
 
 
 def post_question(doc_id: str, name: str, question: str, kind: str = "ask") -> dict:

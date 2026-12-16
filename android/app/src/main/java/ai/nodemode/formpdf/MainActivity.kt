@@ -3,11 +3,14 @@ package ai.nodemode.formpdf
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color
+import android.hardware.input.InputManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.print.PrintManager
+import android.view.InputDevice
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
@@ -26,6 +29,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.webkit.ScriptHandler
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import org.json.JSONArray
@@ -43,6 +47,20 @@ class MainActivity : AppCompatActivity() {
     private val io = Executors.newSingleThreadExecutor()
     private var choosing: ValueCallback<Array<Uri>>? = null
     private var saving: Pair<String, File>? = null
+    private var form = ""
+    private var platform: ScriptHandler? = null
+    private var asking: String? = null
+
+    private val allow = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        asking?.let { done(it, if (granted) "yes" else "") }
+        asking = null
+    }
+
+    private val devices = object : InputManager.InputDeviceListener {
+        override fun onInputDeviceAdded(deviceId: Int) = reform()
+        override fun onInputDeviceRemoved(deviceId: Int) = reform()
+        override fun onInputDeviceChanged(deviceId: Int) = reform()
+    }
 
     private val chooser = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val callback = choosing ?: return@registerForActivityResult
@@ -102,6 +120,48 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         take(intent)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        reform()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        (getSystemService(INPUT_SERVICE) as InputManager).registerInputDeviceListener(devices, null)
+        reform()
+    }
+
+    override fun onStop() {
+        (getSystemService(INPUT_SERVICE) as InputManager).unregisterInputDeviceListener(devices)
+        super.onStop()
+    }
+
+    private fun pointer(): Boolean = InputDevice.getDeviceIds().any { id ->
+        InputDevice.getDevice(id)?.let { !it.isVirtual && (it.supportsSource(InputDevice.SOURCE_MOUSE) || it.supportsSource(InputDevice.SOURCE_TOUCHPAD)) } == true
+    }
+
+    private fun formFactor(): String {
+        val wide = resources.configuration.screenWidthDp
+        return when {
+            wide >= 1024 && pointer() -> "desktop"
+            wide >= 600 -> "tablet"
+            else -> "phone"
+        }
+    }
+
+    private fun platformScript(): String = "window.__FORM_PLATFORM__ = Object.freeze({os: \"android\", form: \"$form\"});"
+
+    private fun reform() {
+        val now = formFactor()
+        if (now == form) return
+        form = now
+        val view = web ?: return
+        val here = origin ?: return
+        platform?.remove()
+        platform = WebViewCompat.addDocumentStartJavaScript(view, platformScript(), setOf(here))
+        view.evaluateJavascript("${platformScript()}window.dispatchEvent(new CustomEvent('form-platform'));", null)
     }
 
     override fun onDestroy() {
@@ -170,6 +230,8 @@ class MainActivity : AppCompatActivity() {
             userAgentString = "$userAgentString FormPDF-Android/${BuildConfig.VERSION_NAME}"
         }
         WebViewCompat.addDocumentStartJavaScript(view, "window.__FORMPDF_WINDOW_KEY = ${JSONObject.quote(address.key)};", setOf(address.origin))
+        form = formFactor()
+        platform = WebViewCompat.addDocumentStartJavaScript(view, platformScript(), setOf(address.origin))
         view.addJavascriptInterface(Bridge(), "FormpdfAndroid")
         view.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -276,6 +338,44 @@ class MainActivity : AppCompatActivity() {
             val printing = getSystemService(PRINT_SERVICE) as PrintManager
             runCatching { printing.print(name, PdfPrintAdapter(file, name), null) }
             done(token, name)
+        }
+
+        @JavascriptInterface
+        fun termuxState(): String {
+            val installed = Termux.installed(this@MainActivity)
+            return JSONObject().put("installed", installed).put("permission", installed && Termux.permitted(this@MainActivity)).toString()
+        }
+
+        @JavascriptInterface
+        fun termuxAllow(token: String) = onOurs(token) {
+            asking?.let { done(it, "") }
+            asking = token
+            allow.launch(Termux.PERMISSION)
+        }
+
+        @JavascriptInterface
+        fun termuxCheck(token: String, names: String) = onOurs(token) {
+            Termux.probe(this@MainActivity) { state ->
+                val found = state.found.map { it.program }
+                done(token, JSONObject().put("ok", state.answered).put("found", JSONArray(found)).put("error", if (state.answered) "" else state.note).toString())
+            }
+        }
+
+        @JavascriptInterface
+        fun termuxRun(token: String, program: String) = onOurs(token) {
+            val agent = Termux.AGENTS.firstOrNull { it.program == program }
+            done(token, if (agent != null && Termux.start(this@MainActivity, agent.id)) "ok" else "")
+        }
+    }
+
+    private fun onOurs(token: String, action: () -> Unit) {
+        runOnUiThread {
+            val view = web
+            if (view == null || !ours(Uri.parse(view.url ?: ""))) {
+                done(token, "")
+                return@runOnUiThread
+            }
+            action()
         }
     }
 }

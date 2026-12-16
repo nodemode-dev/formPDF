@@ -1,14 +1,30 @@
 import json
 import os
 import subprocess
+import sys
 import threading
 import time
 import uuid
 from pathlib import Path
 
 from app.core import config
-from app.services import agent_lookup, claude_code, terminal
+from app.services import agent_lookup, claude_code, providers, terminal
 from app.services.claude_code import AgentError
+
+
+def _again(key: str, title: str | None = None, names: tuple | None = None) -> None:
+    spec = dict(agent_lookup.PROGRAMS[key])
+    had_title, had_names = spec.pop("title"), spec.pop("names")
+    agent_lookup.register(key, title or had_title, names or had_names, **spec)
+
+
+_again("cursor", names=("cursor-agent", "agent", "cursor"))
+_again("antigravity", names=("agy", "antigravity"))
+_again("grok", title="Grok Build")
+agent_lookup.register("opencode", "OpenCode", ("opencode",), install="curl -fsSL https://opencode.ai/install | bash", install_windows="npm install -g opencode-ai",
+                      home=(".opencode/bin",), windows=("home:.opencode/bin",))
+agent_lookup.register("ollama", "Ollama", ("ollama",), install="brew install ollama" if sys.platform == "darwin" else "curl -fsSL https://ollama.com/install.sh | sh",
+                      install_windows="winget install --id Ollama.Ollama", windows=("local:Programs/Ollama",))
 
 TOKEN_ENV = "FORMPDF_INAPP_TOKEN"
 HEADER = "x-formpdf-inapp"
@@ -16,9 +32,11 @@ CLAUDE_INSTALL = agent_lookup.install("claude")
 CLAUDE_KEYS = ("ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN")
 PROGRAMS = {
     "codex": {"bin": "codex", "title": "Codex", "client": "Codex in formpdf", "install": agent_lookup.install("codex"), "keys": ("OPENAI_API_KEY",)},
+    "opencode": {"bin": "opencode", "title": "OpenCode", "client": "OpenCode in formpdf", "install": agent_lookup.install("opencode"), "keys": ("OPENCODE_API_KEY",)},
     "cursor": {"bin": "cursor-agent", "title": "Cursor", "client": "Cursor in formpdf", "install": agent_lookup.install("cursor"), "keys": ("CURSOR_API_KEY",)},
     "antigravity": {"bin": "agy", "title": "Antigravity", "client": "Antigravity in formpdf", "install": agent_lookup.install("antigravity"), "keys": ()},
-    "grok": {"bin": "grok", "title": "Grok", "client": "Grok in formpdf", "install": agent_lookup.install("grok"), "keys": ("XAI_API_KEY",)},
+    "grok": {"bin": "grok", "title": "Grok Build", "client": "Grok Build in formpdf", "install": agent_lookup.install("grok"), "keys": ("XAI_API_KEY",)},
+    "ollama": {"bin": "ollama", "title": "Ollama", "client": "Ollama in formpdf", "install": agent_lookup.install("ollama"), "keys": ()},
 }
 TAB_FILES = {"antigravity": Path(".agents") / "mcp_config.json", "grok": Path(".mcp.json")}
 _cache: dict = {"at": 0.0, "value": None}
@@ -48,8 +66,60 @@ def status(fresh: bool = False) -> dict:
         seen = claude_code.located(kind, fresh)
         out[kind] = agent_lookup.answer(seen, p["install"], claude_code.otherwise(kind)) | {
             "install": p["install"], "title": p["title"], "signedIn": True if seen.state == "runs" and any(os.environ.get(k) for k in p["keys"]) else None}
+    server = ollama_entry()
+    if not out["ollama"].get("installed") and providers.answers(server):
+        out["ollama"] |= {"installed": True, "server": True, "said": f"An Ollama server answers at {providers.host(server)}; formpdf asks it through Preferences > AI.", "finding": "server"}
     _cache["value"], _cache["at"] = out, time.time()
     return out
+
+
+def ollama_entry() -> dict:
+    return providers.find(providers.load(), "ollama") or providers.normalised({})["list"][7]
+
+
+def _ollama_model(entry: dict) -> str:
+    if entry.get("model"):
+        return str(entry["model"])
+    try:
+        listed = providers.models(entry)
+    except providers.ProviderError:
+        listed = []
+    if not listed:
+        raise AgentError("Ollama has no model yet. Pull one in a terminal (for example: ollama pull llama3.2), then choose it in Preferences > AI.", 400)
+    return listed[0]["id"]
+
+
+def _ollama_tab(cols: int | None, rows: int | None, fresh: bool) -> dict:
+    running = next((s for s in terminal.SESSIONS.values() if s.kind == "ollama" and s.alive), None)
+    if running is not None and not fresh:
+        return running.describe()
+    found = claude_code.usable("ollama")
+    if found.state != "runs":
+        if providers.answers(ollama_entry()):
+            raise AgentError("Ollama runs on another computer here: choose Ollama in Preferences > AI and ask from the Providers tab", 404)
+        raise AgentError(agent_lookup.sentence(found, PROGRAMS["ollama"]["install"], ""), 404)
+    model = _ollama_model(ollama_entry())
+    cmd = claude_code.wrap([found.path, "run", model])
+    session = terminal.open_session(str(claude_code.workdir()), cols or 100, rows or 30, f"Ollama {model}", cmd, claude_code.child_env(found.path), "ollama")
+    return session.describe()
+
+
+def opencode_file(folder: Path, token: str) -> str:
+    body = {"$schema": "https://opencode.ai/config.json",
+            "mcp": {"formpdf_tab": {"type": "remote", "url": config.engine_url() + "/mcp", "enabled": True, "headers": {HEADER: token}}}}
+    try:
+        _replace(folder / "opencode.json", body)
+    except (OSError, TypeError):
+        return "not written"
+    return "file"
+
+
+def opencode_gone(folder: Path) -> None:
+    for gone in (folder / "opencode.json", folder):
+        try:
+            gone.unlink() if gone.is_file() else gone.rmdir()
+        except OSError:
+            return
 
 
 def codex_args(bare: bool = False) -> list[str]:
@@ -189,6 +259,8 @@ def sweep_tab_folders(kind: str = "antigravity") -> list[str]:
 
 
 def open_tab(kind: str, cols: int | None = None, rows: int | None = None, fresh: bool = False) -> dict:
+    if kind == "ollama":
+        return _ollama_tab(cols, rows, fresh)
     p = PROGRAMS[kind]
     running = next((s for s in terminal.SESSIONS.values() if s.kind == kind and s.alive), None)
     if running is not None and not fresh:
@@ -198,10 +270,22 @@ def open_tab(kind: str, cols: int | None = None, rows: int | None = None, fresh:
         raise AgentError(agent_lookup.sentence(found, p["install"], claude_code.otherwise(kind)), 404)
     path = found.path
     own = kind in TAB_FILES
-    folder = tab_folder(kind) if own else claude_code.workdir()
+    folder = tab_folder(kind) if own or kind == "opencode" else claude_code.workdir()
     token = claude_code.issue_env(p["client"])
+    if kind == "opencode":
+        try:
+            how = opencode_file(folder, token)
+            session = terminal.open_session(str(folder), cols or 100, rows or 30, p["title"], claude_code.wrap([path]), claude_code.child_env(path, {TOKEN_ENV: token}), kind)
+        except BaseException:
+            claude_code.revoke(token)
+            opencode_gone(folder)
+            raise
+        session.on_close.append(lambda: claude_code.revoke(token))
+        session.on_close.append(lambda: opencode_gone(folder))
+        return session.describe() | {"mcp": how}
     try:
-        how, extra = ("arguments", codex_args()) if kind == "codex" else (cursor_file(folder), []) if kind == "cursor" else (tab_entry(folder, token, kind), [])
+        lead = ["agent"] if kind == "cursor" and Path(path).stem.lower() == "cursor" else []
+        how, extra = ("arguments", codex_args()) if kind == "codex" else (cursor_file(folder), lead) if kind == "cursor" else (tab_entry(folder, token, kind), [])
         try:
             cmd = claude_code.wrap([path] + extra)
         except agent_lookup.CommandLineRefused:

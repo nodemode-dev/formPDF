@@ -29,6 +29,14 @@ async def set_settings(body: dict, request: Request) -> dict:
         raise HTTPException(400, str(e)) from None
 
 
+@router.get("/ai/models")
+async def list_models(id: str = "") -> dict:
+    try:
+        return {"models": await asyncio.to_thread(ai.models, id or None)}
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from None
+
+
 @router.post("/ai/test")
 async def test() -> dict:
     started = time.time()

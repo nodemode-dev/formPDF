@@ -6,9 +6,9 @@ import { icon } from '../ui/icons';
 import { MenuBar, PopupMenu, type MenuDef } from '../ui/menu';
 import { toast } from '../ui/toast';
 import { StatusInfo } from '../ui/status';
-import { CaptionButtons, wantsCustomTitleBar } from '../ui/caption-buttons';
+import { CaptionButtons, desktopTitlebar, onLinux, setDesktopTitlebar, wantsCustomTitleBar } from '../ui/caption-buttons';
 import { onLanguage, tf } from '../ui/i18n';
-import { NativeMenus, wantsNativeMenus, menusInWindow, MENUS_IN_WINDOW_KEY } from '../ui/native-menu';
+import { NativeMenus, wantsNativeMenus } from '../ui/native-menu';
 import { Annotator, DRAW_TOOLS, MARKUP_TOOLS, type Tool } from './annotate';
 import { chooseSave, deliver, isTauri, pdfApi, Quiet, writeTo, type SaveTarget, type Annot, type Derived, type NewFieldType, type Opened, type PdfInfo, type RecentItem } from './api';
 import { onAndroid } from '../io/android';
@@ -167,7 +167,7 @@ class Workbench {
   private captionsOn: CaptionButtons | null = null;
 
   get captions(): CaptionButtons {
-    this.captionsOn ??= new CaptionButtons(q(this.root, '.fs-pdfwb-title'), () => { try { return localStorage.getItem('formpdf.customTitleBar') === '1'; } catch { return false; } });
+    this.captionsOn ??= new CaptionButtons(q(this.root, '.fs-pdfwb-title'), () => !desktopTitlebar());
     return this.captionsOn;
   }
 
@@ -275,14 +275,8 @@ class Workbench {
       ...LAYOUTS.map(([v, l]) => ({ id: `pdf-layout-${v}`, label: l, checked: () => this.viewer.layout === v, run: () => this.setLayout(v as Layout, this.viewer.cover) })),
       { id: 'pdf-cover', label: 'Show cover page in two-page view', checked: () => this.viewer.cover, run: () => this.setLayout(this.viewer.layout, !this.viewer.cover) },
       { id: 'pdf-reading', label: 'Reading mode', checked: () => this.reading, enabled: () => !!this.doc, run: () => this.setReading(!this.reading) },
-      { id: 'pdf-custom-title-bar', label: 'Custom Title Bar', enabled: () => wantsCustomTitleBar(), checked: () => this.captions.active, run: () => {
-        try { localStorage.setItem('formpdf.customTitleBar', this.captions.active ? '0' : '1'); } catch { }
-        this.captions.sync();
-      } },
-      { id: 'pdf-menus-in-window', label: 'Menus in Window', enabled: () => '__TAURI_INTERNALS__' in window && /Mac/.test(navigator.platform), checked: menusInWindow, run: () => {
-        const next = menusInWindow() ? '0' : '1';
-        try { localStorage.setItem(MENUS_IN_WINDOW_KEY, next); } catch { }
-        toast(next === '1' ? 'The menus stay in the window from the next start.' : 'The menus go to the menu bar from the next start.', 'info');
+      { id: 'pdf-desktop-titlebar', label: "Use the desktop's titlebar", words: ['title bar', 'window frame', 'decorations', 'linux'], enabled: () => wantsCustomTitleBar() && onLinux(), checked: desktopTitlebar, run: () => {
+        void setDesktopTitlebar(!desktopTitlebar()).then(() => this.captions.sync());
       } },
       { id: 'pdf-home', label: 'Home', keys: ['Alt+Mod+H'], run: () => this.close() },
       { id: 'pdf-save', label: 'Save', keys: ['Mod+S'], enabled: () => !!this.doc, run: () => void this.save() },
@@ -323,10 +317,10 @@ class Workbench {
     const menus: MenuDef[] = [
       { label: 'File', items: ['pdf-home', 'pdf-open', 'netdocs-open', 'pdf-create-pictures', 'pdf-create-files', 'pdf-scan', '-', 'pdf-save', 'pdf-save-as', 'netdocs-save', 'pdf-preview', 'pdf-print', '-', 'docusign-send', 'docusign-envelopes', '-', 'pdf-close'] },
       { label: 'Edit', items: ['pdf-undo', 'pdf-redo', 'pdf-undo-agent', '-', 'tool-content-select', 'tool-add-text', 'tool-add-picture', '-', 'tool-fonts', 'tool-move-to-page', '-', 'pdf-find'] },
-      { label: 'View', items: ['pdf-viewer', '-', ...LAYOUTS.map(([v]) => `pdf-layout-${v}`), 'pdf-cover', '-', 'pdf-reading', '-', 'pdf-zoom-in', 'pdf-zoom-out', 'pdf-fit-width', 'pdf-fit-page', 'pdf-rotate', '-', 'view-ui-zoom-in', 'view-ui-zoom-out', 'view-ui-actual-size', '-', 'pdf-compare', '-', 'pdf-custom-title-bar', 'pdf-menus-in-window'] },
+      { label: 'View', items: ['pdf-viewer', '-', ...LAYOUTS.map(([v]) => `pdf-layout-${v}`), 'pdf-cover', '-', 'pdf-reading', '-', 'pdf-zoom-in', 'pdf-zoom-out', 'pdf-fit-width', 'pdf-fit-page', 'pdf-rotate', '-', 'view-ui-zoom-in', 'view-ui-zoom-out', 'view-ui-actual-size', '-', 'pdf-compare', '-', 'pdf-desktop-titlebar'] },
       { label: 'Tools', items: [...TABS.map(([t]) => `pdf-tab-${t}`), '-', 'tool-lists', 'tool-lists-record'] },
       { label: 'Extensions', items: () => extensionMenu() },
-      { label: 'Window', items: () => [...this.ws.menuItems(), '-', 'view-agent-dock', 'view-new-terminal', 'agent-claude-code', 'agent-chat', '-', 'agent-install-claude', 'agent-install-codex', 'agent-install-cursor', 'agent-install-antigravity', 'agent-install-grok'] },
+      { label: 'Window', items: () => [...this.ws.menuItems(), '-', 'view-agent-dock', 'view-new-terminal', 'agent-claude-code', 'agent-chat', '-', 'agent-install-claude', 'agent-install-codex', 'agent-install-opencode', 'agent-install-grok', 'agent-install-cursor', 'agent-install-antigravity', 'agent-install-ollama'] },
       { label: 'Help', items: ['pdf-palette', 'pdf-help', 'pdf-shortcuts', '-', 'demo-pages', 'demo-sign', 'demo-protect', '-', 'pdf-agents', 'pdf-preferences'] },
     ];
     this.menubar = new MenuBar(q(this.root, '.fs-pdfwb-menubar'), this.cmds, menus);
@@ -334,8 +328,9 @@ class Workbench {
     if (wantsNativeMenus()) {
       const native = new NativeMenus(this.cmds, () => menus);
       this.native = native;
-      void native.build().catch(() => undefined);
-      onLanguage(() => { void native.build().catch(() => undefined); });
+      const failed = (err: unknown): void => console.error('formpdf: the macOS menu bar could not be built', err);
+      void native.build().catch(failed);
+      onLanguage(() => { void native.build().catch(failed); });
     }
     this.openMenu = new PopupMenu(this.cmds, null, true);
     this.openMenu.panel.classList.add('fs-pdfwb-menu');

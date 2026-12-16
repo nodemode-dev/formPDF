@@ -37,3 +37,29 @@ A PDF opened from another app arrives as a `content:` address the engine cannot 
 ## 6. Signing and versions · _v0.72.0 (app/build.gradle.kts signingConfigs, versionCode)
 
 A release build is signed with the key named by `FORMPDF_ANDROID_KEYSTORE` and its three companions, and with the debug key otherwise, as FormCut's APK is, so the release needs no secret to build. `versionCode` is major times a million plus minor times a thousand plus patch, so every release installs over the one before it.
+
+## 7. Android 14 and the family's signing names · _v0.73.0, logged 2026-12-14 (app/build.gradle.kts minSdk, signing())
+
+kind: feat · logged: v0.73.0 · 2026-12-14
+
+The suite's floor is Android 14 (API 34), because its security support is due to end in March 2027 and nothing older is supported; FormPDF moves up from 26 with the rest. One release key signs every Form APK, so the names are the family's, `FORMAI_ANDROID_KEYSTORE`, `_KEYSTORE_PASSWORD`, `_KEY_ALIAS` and `_KEY_PASSWORD`; `signing()` takes each FORMAI_ name first and the older FORMPDF_ name when it is unset, so a runner still passing the FormPDF names keeps signing. The wheel step still compiles pydantic-core for API 24 (`setup/android_wheels.py`): a native library built for a lower API runs on a higher one, and leaving it keeps the cached wheel valid.
+
+## 8. The form factor, injected before the first script · _v0.73.0 (MainActivity.formFactor, platformScript, reform, devices)
+
+The family contract is `window.__FORM_PLATFORM__ = {os: "android", form}` at document start, limited to the engine's origin like the window key. Desktop means at least 1024 dp wide and a real (not virtual) mouse or touchpad among the input devices, so a DeX or Chromebook window with a pointer gets the desktop layout and the same width on a bare tablet does not; tablet is 600 dp and up; the rest is phone. `screenWidthDp` is the window's width, not the screen's, so a freeform window is measured as it is. A configuration change or an input device arriving or leaving recomputes it; when it changes, the start script is replaced (`ScriptHandler.remove` then add) so a reload gets the new value, and the live page gets it at once with a `form-platform` event, never a reload.
+
+## 9. Agents through Termux · _v0.73.0 (Bridge.termuxState, termuxAllow, termuxCheck, termuxRun; Termux; AndroidManifest queries)
+
+Command line agents cannot run inside the app, but Termux runs them, and Termux takes commands from other apps through `RunCommandService` when the app holds `com.termux.permission.RUN_COMMAND` and `allow-external-apps=true` is set. Package visibility on Android 11 and later needs the `queries` entry for `com.termux`, or `getPackageInfo` would say Termux is missing. The Termux side is the family's shared `Termux.kt`, copied from `/home/claude/sprint/shared/Termux.kt` with only its package line changed, so every Form app asks Termux the same way; keep it byte for byte apart from that line. Whether each agent really runs there is checked, not assumed: `Termux.probe` sends one background `RUN_COMMAND` running `command -v` for the four programs, and the stdout comes back through a mutable pending intent to a receiver registered for that one call (not exported; the pending intent carries the app's own identity). Termux's error for a refused command (allow-external-apps off) comes back the same way; no answer within 8 seconds counts as no answer, and the tab shows the second step. The bridge in `MainActivity` only translates: `termuxCheck` returns the programs Termux reported and the probe's note, `termuxRun` maps a program name to the shared list's id and calls `Termux.start`, so only the four known programs are ever run, never text from the page. Start runs the program in a foreground Termux session so the person sees it.
+
+## 11. Other Form apps find the engine through a provider that answers only the same signer · _v0.73.0, logged 2026-12-15 (EngineProvider; Engine.whenReady publish, clear; formpdf_android.wait; AndroidManifest provider, queries)
+
+kind: feat · logged: v0.73.0 · 2026-12-15
+
+FormMCP, FormPortal and form.ext on the same device need the engine's address, window key and MCP path, and Android gives no shared folder to leave an `engine.json` in. `EngineProvider.kt` is the family's shared file, copied with only its package line changed: an exported provider at `[applicationId].engine` that checks the caller's signature itself and answers only an app signed with the same key (with debug keys it answers nothing, which is the intended failure). The first shared version used a custom signature permission declared by every app; two apps declaring the same permission with different keys cannot both install, so the permission is gone from the manifest. `Engine` publishes the row once the engine answers and calls `clear()` when the start fails; a second task on the engine's worker thread waits on the engine thread through `formpdf_android.wait()` and clears the row when the engine stops or exits unexpectedly, so the provider never answers for a dead engine. The launcher-intent query lets this app see the other Form apps' packages on Android 11 and later.
+
+## 10. The print dialog counts the document's pages · _v0.73.0 (PdfPrintAdapter.pages, onLayout)
+
+kind: fix · logged: v0.73.0 · 2026-12-15 · closes nodemode-dev/formPDF#30
+
+The adapter said `PAGE_COUNT_UNKNOWN`, which leaves the print dialog to guess the count from the spooled file and shows an uncertain page range until it has. The print PDF is already laid out by the engine at the sheet size, so the adapter now opens it once with `PdfRenderer` and reports its real page count; if the file cannot be read it falls back to unknown as before. The file itself is still written whole and reported as all pages, which Android accepts and selects from.
