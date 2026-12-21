@@ -2536,5 +2536,13 @@ export const vi: Record<string, string> = {
 "{0} does not make pictures here. Choose OpenAI, or a model on this computer with a picture server (AUTOMATIC1111 or a compatible one), in Preferences > AI": "{0} không tạo hình ảnh ở đây. Hãy chọn OpenAI, hoặc một mô hình trên máy này có máy chủ hình ảnh (AUTOMATIC1111 hoặc tương thích), trong Tùy chọn > AI",
 "Models found: {0}. Pick one in the Model field.": "Đã tìm thấy mô hình: {0}. Hãy chọn một trong trường Mô hình.",
 "The provider listed no models; type the model name.": "Nhà cung cấp không liệt kê mô hình; hãy nhập tên mô hình.",
+"Skip": "Bỏ qua",
+"Agent dock tour": "Giới thiệu dock tác nhân",
+"Show agent dock tour again": "Hiện lại phần giới thiệu dock tác nhân",
+"The tour shows the parts of the dock in a few short steps.": "Phần giới thiệu cho thấy các phần của dock qua vài bước ngắn.",
+"The tour starts the next time you open the agent dock.": "Phần giới thiệu sẽ bắt đầu vào lần tới bạn mở dock tác nhân.",
+"Resize the side panel": "Đổi kích thước bảng bên",
+"Hide the side panel": "Ẩn bảng bên",
+"Show the side panel": "Hiện bảng bên",
 "Use the desktop's titlebar": "Dùng thanh tiêu đề của màn hình nền"
 };

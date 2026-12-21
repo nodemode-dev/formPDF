@@ -2536,5 +2536,13 @@ export const zhTW: Record<string, string> = {
 "{0} does not make pictures here. Choose OpenAI, or a model on this computer with a picture server (AUTOMATIC1111 or a compatible one), in Preferences > AI": "{0} 無法在這裡產生圖片。請在「偏好設定」>「AI」中選擇 OpenAI，或本機上具備圖片伺服器（AUTOMATIC1111 或相容伺服器）的模型",
 "Models found: {0}. Pick one in the Model field.": "找到的模型：{0}。請在「模型」欄位中選擇一個。",
 "The provider listed no models; type the model name.": "供應商沒有列出模型；請輸入模型名稱。",
+"Skip": "略過",
+"Agent dock tour": "代理程式面板導覽",
+"Show agent dock tour again": "再次顯示代理程式面板導覽",
+"The tour shows the parts of the dock in a few short steps.": "導覽以幾個簡短的步驟介紹面板的各個部分。",
+"The tour starts the next time you open the agent dock.": "下次開啟代理程式面板時，導覽就會開始。",
+"Resize the side panel": "調整側邊面板大小",
+"Hide the side panel": "隱藏側邊面板",
+"Show the side panel": "顯示側邊面板",
 "Use the desktop's titlebar": "使用桌面的標題列"
 };

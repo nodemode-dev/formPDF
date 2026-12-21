@@ -2536,5 +2536,13 @@ export const nl: Record<string, string> = {
 "{0} does not make pictures here. Choose OpenAI, or a model on this computer with a picture server (AUTOMATIC1111 or a compatible one), in Preferences > AI": "{0} maakt hier geen afbeeldingen. Kies OpenAI, of een model op deze computer met een afbeeldingsserver (AUTOMATIC1111 of compatibel), in Voorkeuren > AI",
 "Models found: {0}. Pick one in the Model field.": "Gevonden modellen: {0}. Kies er een in het veld Model.",
 "The provider listed no models; type the model name.": "De aanbieder toonde geen modellen; typ de modelnaam.",
+"Skip": "Overslaan",
+"Agent dock tour": "Rondleiding door het agentdock",
+"Show agent dock tour again": "Rondleiding door het agentdock opnieuw tonen",
+"The tour shows the parts of the dock in a few short steps.": "De rondleiding toont de onderdelen van het dock in een paar korte stappen.",
+"The tour starts the next time you open the agent dock.": "De rondleiding begint de volgende keer dat je het agentdock opent.",
+"Resize the side panel": "Formaat van het zijpaneel wijzigen",
+"Hide the side panel": "Het zijpaneel verbergen",
+"Show the side panel": "Het zijpaneel tonen",
 "Use the desktop's titlebar": "Titelbalk van het bureaublad gebruiken"
 };

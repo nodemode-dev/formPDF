@@ -2536,5 +2536,13 @@ export const ko: Record<string, string> = {
 "{0} does not make pictures here. Choose OpenAI, or a model on this computer with a picture server (AUTOMATIC1111 or a compatible one), in Preferences > AI": "{0}은(는) 여기서 그림을 만들지 않습니다. 환경설정 > AI에서 OpenAI나, 그림 서버(AUTOMATIC1111 또는 호환 서버)가 있는 이 컴퓨터의 모델을 선택하세요",
 "Models found: {0}. Pick one in the Model field.": "찾은 모델: {0}. 모델 필드에서 하나를 고르세요.",
 "The provider listed no models; type the model name.": "제공자가 모델을 나열하지 않았습니다. 모델 이름을 입력하세요.",
+"Skip": "건너뛰기",
+"Agent dock tour": "에이전트 도크 둘러보기",
+"Show agent dock tour again": "에이전트 도크 둘러보기 다시 표시",
+"The tour shows the parts of the dock in a few short steps.": "둘러보기는 도크의 각 부분을 몇 가지 짧은 단계로 보여 줍니다.",
+"The tour starts the next time you open the agent dock.": "다음에 에이전트 도크를 열면 둘러보기가 시작됩니다.",
+"Resize the side panel": "측면 패널 크기 조정",
+"Hide the side panel": "측면 패널 숨기기",
+"Show the side panel": "측면 패널 표시",
 "Use the desktop's titlebar": "데스크톱 제목 표시줄 사용"
 };

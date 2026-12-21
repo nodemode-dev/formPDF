@@ -2536,5 +2536,13 @@ export const uk: Record<string, string> = {
 "{0} does not make pictures here. Choose OpenAI, or a model on this computer with a picture server (AUTOMATIC1111 or a compatible one), in Preferences > AI": "{0} не створює тут зображень. Виберіть OpenAI або модель на цьому комп'ютері із сервером зображень (AUTOMATIC1111 або сумісним) у «Налаштування > ШІ»",
 "Models found: {0}. Pick one in the Model field.": "Знайдено моделей: {0}. Виберіть одну в полі «Модель».",
 "The provider listed no models; type the model name.": "Провайдер не показав моделей; введіть назву моделі.",
+"Skip": "Пропустити",
+"Agent dock tour": "Знайомство з панеллю агентів",
+"Show agent dock tour again": "Показати знайомство з панеллю агентів знову",
+"The tour shows the parts of the dock in a few short steps.": "Знайомство показує частини панелі за кілька коротких кроків.",
+"The tour starts the next time you open the agent dock.": "Знайомство почнеться, коли ви наступного разу відкриєте панель агентів.",
+"Resize the side panel": "Змінити розмір бічної панелі",
+"Hide the side panel": "Сховати бічну панель",
+"Show the side panel": "Показати бічну панель",
 "Use the desktop's titlebar": "Використовувати заголовок вікна робочого столу"
 };

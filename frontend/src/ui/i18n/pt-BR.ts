@@ -2536,5 +2536,13 @@ export const ptBR: Record<string, string> = {
 "{0} does not make pictures here. Choose OpenAI, or a model on this computer with a picture server (AUTOMATIC1111 or a compatible one), in Preferences > AI": "{0} não cria imagens aqui. Escolha OpenAI, ou um modelo neste computador com um servidor de imagens (AUTOMATIC1111 ou compatível), em Preferências > IA",
 "Models found: {0}. Pick one in the Model field.": "Modelos encontrados: {0}. Escolha um no campo Modelo.",
 "The provider listed no models; type the model name.": "O provedor não listou modelos; digite o nome do modelo.",
+"Skip": "Pular",
+"Agent dock tour": "Tour do painel de agentes",
+"Show agent dock tour again": "Mostrar de novo o tour do painel de agentes",
+"The tour shows the parts of the dock in a few short steps.": "O tour mostra as partes do painel em poucas etapas curtas.",
+"The tour starts the next time you open the agent dock.": "O tour começa na próxima vez que você abrir o painel de agentes.",
+"Resize the side panel": "Redimensionar o painel lateral",
+"Hide the side panel": "Ocultar o painel lateral",
+"Show the side panel": "Mostrar o painel lateral",
 "Use the desktop's titlebar": "Usar a barra de título da área de trabalho"
 };

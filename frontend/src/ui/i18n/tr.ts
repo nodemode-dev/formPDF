@@ -2536,5 +2536,13 @@ export const tr: Record<string, string> = {
 "{0} does not make pictures here. Choose OpenAI, or a model on this computer with a picture server (AUTOMATIC1111 or a compatible one), in Preferences > AI": "{0} burada resim üretmez. Tercihler > Yapay zeka bölümünde OpenAI'yi ya da bu bilgisayarda resim sunucusu (AUTOMATIC1111 veya uyumlu) olan bir modeli seçin",
 "Models found: {0}. Pick one in the Model field.": "Bulunan modeller: {0}. Model alanında birini seçin.",
 "The provider listed no models; type the model name.": "Sağlayıcı model listelemedi; model adını yazın.",
+"Skip": "Atla",
+"Agent dock tour": "Ajan paneli turu",
+"Show agent dock tour again": "Ajan paneli turunu yeniden göster",
+"The tour shows the parts of the dock in a few short steps.": "Tur, panelin bölümlerini birkaç kısa adımda gösterir.",
+"The tour starts the next time you open the agent dock.": "Tur, ajan panelini bir sonraki açışınızda başlar.",
+"Resize the side panel": "Yan paneli yeniden boyutlandır",
+"Hide the side panel": "Yan paneli gizle",
+"Show the side panel": "Yan paneli göster",
 "Use the desktop's titlebar": "Masaüstünün başlık çubuğunu kullan"
 };

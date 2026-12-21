@@ -2536,5 +2536,13 @@ export const fi: Record<string, string> = {
 "{0} does not make pictures here. Choose OpenAI, or a model on this computer with a picture server (AUTOMATIC1111 or a compatible one), in Preferences > AI": "{0} ei tee kuvia täällä. Valitse OpenAI tai tämän tietokoneen malli, jolla on kuvapalvelin (AUTOMATIC1111 tai yhteensopiva), kohdassa Asetukset > Tekoäly",
 "Models found: {0}. Pick one in the Model field.": "Malleja löytyi: {0}. Valitse yksi Malli-kentässä.",
 "The provider listed no models; type the model name.": "Palveluntarjoaja ei luetellut malleja; kirjoita mallin nimi.",
+"Skip": "Ohita",
+"Agent dock tour": "Agenttipaneelin esittely",
+"Show agent dock tour again": "Näytä agenttipaneelin esittely uudelleen",
+"The tour shows the parts of the dock in a few short steps.": "Esittely näyttää paneelin osat muutamassa lyhyessä vaiheessa.",
+"The tour starts the next time you open the agent dock.": "Esittely alkaa, kun avaat agenttipaneelin seuraavan kerran.",
+"Resize the side panel": "Muuta sivupaneelin kokoa",
+"Hide the side panel": "Piilota sivupaneeli",
+"Show the side panel": "Näytä sivupaneeli",
 "Use the desktop's titlebar": "Käytä työpöydän otsikkopalkkia"
 };

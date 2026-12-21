@@ -2536,5 +2536,13 @@ export const th: Record<string, string> = {
 "{0} does not make pictures here. Choose OpenAI, or a model on this computer with a picture server (AUTOMATIC1111 or a compatible one), in Preferences > AI": "{0} ไม่สร้างรูปภาพที่นี่ เลือก OpenAI หรือโมเดลบนคอมพิวเตอร์นี้ที่มีเซิร์ฟเวอร์รูปภาพ (AUTOMATIC1111 หรือที่เข้ากันได้) ที่การตั้งค่า > AI",
 "Models found: {0}. Pick one in the Model field.": "พบโมเดล: {0} เลือกหนึ่งรายการในช่องโมเดล",
 "The provider listed no models; type the model name.": "ผู้ให้บริการไม่ได้แสดงโมเดล พิมพ์ชื่อโมเดล",
+"Skip": "ข้าม",
+"Agent dock tour": "การแนะนำแผงเอเจนต์",
+"Show agent dock tour again": "แสดงการแนะนำแผงเอเจนต์อีกครั้ง",
+"The tour shows the parts of the dock in a few short steps.": "การแนะนำจะแสดงส่วนต่างๆ ของแผงในไม่กี่ขั้นตอนสั้นๆ",
+"The tour starts the next time you open the agent dock.": "การแนะนำจะเริ่มเมื่อคุณเปิดแผงเอเจนต์ครั้งถัดไป",
+"Resize the side panel": "ปรับขนาดแผงด้านข้าง",
+"Hide the side panel": "ซ่อนแผงด้านข้าง",
+"Show the side panel": "แสดงแผงด้านข้าง",
 "Use the desktop's titlebar": "ใช้แถบชื่อเรื่องของเดสก์ท็อป"
 };

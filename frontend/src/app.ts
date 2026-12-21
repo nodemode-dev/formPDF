@@ -2,7 +2,7 @@ import { Catalogue } from './automation/catalogue';
 import { DEMOS, seedLoanMarks, type Anchor, type DemoId } from './demos/catalog';
 import type { DockProgramStatus } from './dock/adapter';
 import { Dock } from './dock/dock';
-import { DOCK_KEY, formpdfDock, isDockCombo } from './dock-adapter';
+import { DOCK_KEY, formpdfDock, isDockCombo, setDockTourSeen } from './dock-adapter';
 import { api } from './io/api';
 import { onAndroid } from './io/android';
 import { events } from './io/events';
@@ -57,7 +57,19 @@ export async function startApp(): Promise<void> {
     live.setAgents(mode === 'allowed');
     void api.setSettings({ outsideAgents: mode }).catch(() => undefined);
   };
-  const agentHooks = { agentAccess: () => agentAccess, setAccess };
+  let tourSeen: boolean | null = null;
+  const keepTour = (on: boolean): void => {
+    tourSeen = on;
+    setDockTourSeen(on);
+    void api.setSettings({ agentTourSeen: on }).catch(() => undefined);
+  };
+  const tourAgain = (): boolean => {
+    const now = dock.isOpen();
+    keepTour(now);
+    if (now) requestAnimationFrame(() => void dock.guide());
+    return now;
+  };
+  const agentHooks = { agentAccess: () => agentAccess, setAccess, tourAgain };
   events.start();
   let docNow: DocState | null = null;
   let claudeFirstUntil = dockWasOpen() ? performance.now() + 8000 : 0;
@@ -75,6 +87,11 @@ export async function startApp(): Promise<void> {
     missing: () => void claudeMissing(),
     ask: () => { if (bench.hasDoc) bench.commands.run('tool-ai-ask'); else toast('Open a PDF first'); },
     aiSettings: () => hooks.preferences(),
+    firstRun: () => {
+      if (tourSeen !== false || anyDialogOpen()) return false;
+      keepTour(true);
+      return true;
+    },
   });
   const dock = new Dock(docked.adapter);
   const agentNow = async (kind: AgentId): Promise<DockProgramStatus | null> => {
@@ -115,6 +132,7 @@ export async function startApp(): Promise<void> {
     { id: 'agent-chat', label: 'Chat with Claude about this PDF', keys: ['Alt+Mod+J'], words: ['claude', 'chat', 'ask', 'ai', 'assistant'], run: () => void dock.show('chat') },
     { id: 'view-new-terminal', label: 'New terminal', words: ['shell', 'console', 'bash', 'zsh'], run: () => void dock.newTerminal() },
     { id: 'view-terminal', label: 'Terminal', words: ['shell', 'console', 'bash', 'zsh', 'powershell'], run: () => void terminalTab() },
+    { id: 'agent-tour-again', label: 'Show agent dock tour again', words: ['tour', 'guide', 'help', 'dock', 'agent'], run: () => { if (!tourAgain()) toast('The tour starts the next time you open the agent dock.'); } },
     ...(Object.keys(AGENT_NAMES) as AgentId[]).map((kind): Command => ({ id: `agent-install-${kind}`, label: INSTALL_LABELS[kind], words: ['install', 'setup', 'agent', kind], run: () => void installAgent(kind) })),
   ];
   if (onAndroid()) for (const c of dockCmds) if (c.id !== 'view-agent-dock') Object.assign(c, { enabled: () => false, why: () => 'Not available on Android' });
@@ -266,6 +284,7 @@ export async function startApp(): Promise<void> {
   enhanceAllSelects(document);
   try {
     const settings = await api.settings();
+    tourSeen ??= settings.agentTourSeen === true;
     agentAccess = settings.outsideAgents === 'ask' || settings.outsideAgents === 'allowed' || settings.outsideAgents === 'blocked' ? settings.outsideAgents : settings.agentsAllowed ? 'allowed' : 'ask';
     live.setAgents(agentAccess === 'allowed');
     applyLang(typeof settings.spellLang === 'string' ? settings.spellLang : '');

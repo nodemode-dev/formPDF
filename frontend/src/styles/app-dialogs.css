@@ -172,6 +172,15 @@
 .fs-prefs-notices-text { height: 320px; margin: var(--space-2) 0 0; padding: 10px 12px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: var(--radius-md); background: var(--bg-primary); color: var(--text-secondary); font-family: var(--font-mono); font-size: var(--fs-11); line-height: 1.5; user-select: text; -webkit-user-select: text; }
 .fs-prefs-dlg .fs-field { grid-template-columns: minmax(0, 1fr) minmax(150px, 46%); column-gap: 12px; padding: 4px 0; font-size: var(--fs-12); }
 .fs-prefs-dlg .fs-field.is-stack { grid-template-columns: minmax(0, 1fr); }
+.fs-prefs-dlg .fs-dialog-head { touch-action: none; }
+.fs-prefs-railtab:focus-visible, .fs-prefs-fold:focus-visible, .fs-prefs-sechead:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 1px; }
+@media (max-width: 900px) {
+  .fs-dialog.fs-prefs-dlg { width: calc(100vw - 140px); margin-left: 104px; }
+  .fs-prefs-dlg .fs-prefs-rail { width: 76px; }
+  .fs-prefs-dlg .fs-prefs-nav { align-items: center; }
+  .fs-prefs-dlg .fs-prefs-railtab { justify-content: center; width: 44px; height: 44px; padding: 0; }
+  .fs-prefs-dlg .fs-prefs-tablabel, .fs-prefs-dlg .fs-prefs-fold { display: none; }
+}
 .fs-prefs-dlg .fs-btn-danger { align-self: flex-start; padding: 0 12px; }
 .fs-prefs-dlg .fs-dialog-head [data-close] { width: 30px; height: 30px; border: 1px solid var(--border-light); border-radius: var(--radius); background: transparent; color: var(--text-secondary); }
 .fs-prefs-dlg .fs-dialog-head [data-close]:hover { color: var(--text-primary); border-color: var(--accent-color); }

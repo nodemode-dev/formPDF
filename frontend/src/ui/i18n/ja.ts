@@ -2536,5 +2536,13 @@ export const ja: Record<string, string> = {
 "{0} does not make pictures here. Choose OpenAI, or a model on this computer with a picture server (AUTOMATIC1111 or a compatible one), in Preferences > AI": "{0} はここでは画像を作成しません。環境設定 > AI で OpenAI か、画像サーバー（AUTOMATIC1111 または互換）を備えたこのコンピューター上のモデルを選択してください",
 "Models found: {0}. Pick one in the Model field.": "見つかったモデル: {0}。モデル欄で 1 つ選んでください。",
 "The provider listed no models; type the model name.": "プロバイダーがモデルを返しませんでした。モデル名を入力してください。",
+"Skip": "スキップ",
+"Agent dock tour": "エージェントドックのツアー",
+"Show agent dock tour again": "エージェントドックのツアーをもう一度表示",
+"The tour shows the parts of the dock in a few short steps.": "ツアーでは、ドックの各部分をいくつかの短い手順で紹介します。",
+"The tour starts the next time you open the agent dock.": "次にエージェントドックを開いたときにツアーが始まります。",
+"Resize the side panel": "サイドパネルのサイズを変更",
+"Hide the side panel": "サイドパネルを非表示",
+"Show the side panel": "サイドパネルを表示",
 "Use the desktop's titlebar": "デスクトップのタイトルバーを使う"
 };

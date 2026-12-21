@@ -2536,5 +2536,13 @@ export const da: Record<string, string> = {
 "{0} does not make pictures here. Choose OpenAI, or a model on this computer with a picture server (AUTOMATIC1111 or a compatible one), in Preferences > AI": "{0} laver ikke billeder her. Vælg OpenAI, eller en model på denne computer med en billedserver (AUTOMATIC1111 eller kompatibel), i Indstillinger > AI",
 "Models found: {0}. Pick one in the Model field.": "Fundne modeller: {0}. Vælg en i feltet Model.",
 "The provider listed no models; type the model name.": "Udbyderen viste ingen modeller; skriv modellens navn.",
+"Skip": "Spring over",
+"Agent dock tour": "Rundvisning i agentpanelet",
+"Show agent dock tour again": "Vis rundvisningen i agentpanelet igen",
+"The tour shows the parts of the dock in a few short steps.": "Rundvisningen viser panelets dele i nogle få korte trin.",
+"The tour starts the next time you open the agent dock.": "Rundvisningen starter, næste gang du åbner agentpanelet.",
+"Resize the side panel": "Tilpas størrelsen på sidepanelet",
+"Hide the side panel": "Skjul sidepanelet",
+"Show the side panel": "Vis sidepanelet",
 "Use the desktop's titlebar": "Brug skrivebordets titellinje"
 };

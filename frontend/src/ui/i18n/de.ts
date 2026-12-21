@@ -2536,5 +2536,13 @@ export const de: Record<string, string> = {
 "{0} does not make pictures here. Choose OpenAI, or a model on this computer with a picture server (AUTOMATIC1111 or a compatible one), in Preferences > AI": "{0} erstellt hier keine Bilder. Wählen Sie unter Einstellungen > KI OpenAI oder ein Modell auf diesem Computer mit einem Bildserver (AUTOMATIC1111 oder kompatibel)",
 "Models found: {0}. Pick one in the Model field.": "Gefundene Modelle: {0}. Wählen Sie eines im Feld Modell.",
 "The provider listed no models; type the model name.": "Der Anbieter hat keine Modelle aufgeführt; geben Sie den Modellnamen ein.",
+"Skip": "Überspringen",
+"Agent dock tour": "Tour durch das Agenten-Dock",
+"Show agent dock tour again": "Tour durch das Agenten-Dock erneut zeigen",
+"The tour shows the parts of the dock in a few short steps.": "Die Tour zeigt die Teile des Docks in wenigen kurzen Schritten.",
+"The tour starts the next time you open the agent dock.": "Die Tour beginnt, wenn Sie das Agenten-Dock das nächste Mal öffnen.",
+"Resize the side panel": "Größe des Seitenbereichs ändern",
+"Hide the side panel": "Seitenbereich ausblenden",
+"Show the side panel": "Seitenbereich einblenden",
 "Use the desktop's titlebar": "Titelleiste des Desktops verwenden"
 };

@@ -2536,5 +2536,13 @@ export const cs: Record<string, string> = {
 "{0} does not make pictures here. Choose OpenAI, or a model on this computer with a picture server (AUTOMATIC1111 or a compatible one), in Preferences > AI": "{0} zde obrázky nevytváří. Vyberte OpenAI nebo model na tomto počítači se serverem obrázků (AUTOMATIC1111 nebo kompatibilním) v Předvolby > AI",
 "Models found: {0}. Pick one in the Model field.": "Nalezené modely: {0}. Vyberte jeden v poli Model.",
 "The provider listed no models; type the model name.": "Poskytovatel neuvedl žádné modely; napište název modelu.",
+"Skip": "Přeskočit",
+"Agent dock tour": "Prohlídka panelu agentů",
+"Show agent dock tour again": "Zobrazit prohlídku panelu agentů znovu",
+"The tour shows the parts of the dock in a few short steps.": "Prohlídka v několika krátkých krocích ukáže části panelu.",
+"The tour starts the next time you open the agent dock.": "Prohlídka začne, až příště otevřete panel agentů.",
+"Resize the side panel": "Změnit velikost bočního panelu",
+"Hide the side panel": "Skrýt boční panel",
+"Show the side panel": "Zobrazit boční panel",
 "Use the desktop's titlebar": "Použít záhlaví okna plochy"
 };
