@@ -47,6 +47,8 @@ OPENCODE_URLS = {"/models": "https://opencode.ai/inference/v1/models", "/message
 LEGACY = {"anthropic": ("anthropic", "claude-sonnet-5-5"), "openai": ("openai", "gpt-4.1-mini"), "local": ("ollama", "llama3.1")}
 _lock = threading.RLock()
 _held: dict[str, str] = {}
+_asked = {"once": False}
+ADOPTED = ".adopted"
 _models: dict[str, list[dict]] = {}
 
 
@@ -259,17 +261,22 @@ def _absorb(rename: dict | None = None) -> None:
     path.unlink(missing_ok=True)
 
 
-def _get(ref: str) -> str:
-    ring = _ring()
+def _look(ref: str) -> tuple[str, bool]:
+    ring, refused = _ring(), False
     if ring is not None:
         try:
             found = ring.get_password(KEYCHAIN_SERVICE, ref)
             if found:
-                return found
+                return found, False
         except Exception:
-            pass
+            refused = True
     token = _sealed().get(ref)
-    return _unseal(token) if isinstance(token, str) else ""
+    value = _unseal(token) if isinstance(token, str) else ""
+    return value, refused and not value
+
+
+def _get(ref: str) -> str:
+    return _look(ref)[0]
 
 
 seal, unseal = _seal, _unseal
@@ -303,15 +310,24 @@ def _list(ref: str, value: str) -> None:
 
 
 def _adopt() -> None:
-    if _listed() is not None:
+    listed = _listed() or {}
+    if _asked["once"] or listed.get(ADOPTED) is True:
         return
+    _asked["once"] = True
     found = {}
     for entry in load()["list"]:
-        value = _get(entry["key_ref"])
+        if entry["key_ref"] in listed:
+            continue
+        value, refused = _look(entry["key_ref"])
+        if refused:
+            break
         if value:
             _held[entry["key_ref"]] = value
             found[entry["key_ref"]] = {"last4": value[-4:] if len(value) >= 8 else ""}
-    _write_private(_list_path(), json.dumps(found).encode("utf-8"))
+    else:
+        found[ADOPTED] = True
+    if found:
+        _write_private(_list_path(), json.dumps({**found, **listed}).encode("utf-8"))
 
 
 def key(entry: dict) -> str:
@@ -320,7 +336,9 @@ def key(entry: dict) -> str:
         _absorb()
         _adopt()
         if ref not in _held:
-            _list(ref, _get(ref))
+            value, refused = _look(ref)
+            if not refused:
+                _list(ref, value)
         return _held.get(ref, "")
 
 

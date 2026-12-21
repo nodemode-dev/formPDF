@@ -1283,7 +1283,7 @@ An installed FormPDF had no MCP command: the stdio bridge was a script in the so
 
 kind: fix · logged: v0.74.0 · 2026-12-21
 
-Opening Preferences read every provider's key from the keychain only to say whether it was set. `keys.json` now lists the names of the saved keys with their last four characters, never a key; `has_key` reads that list, and a key is read when it is about to be used and then held for the run. `_adopt` fills the list once, by one last look at each provider's key, for keys saved before this version. The service and account names are unchanged.
+Opening Preferences read every provider's key from the keychain only to say whether it was set. `keys.json` now lists the names of the saved keys with their last four characters, never a key; `has_key` reads that list, and a key is read when it is about to be used and then held for the run. `_adopt` fills the list once, by one last look at each provider's key, for keys saved before this version. It marks the list as complete (`.adopted`) only when the keychain answered for every key; after a refusal it stops asking and tries again at the next start. A refused read when a key is about to be used leaves the list as it is, so the key is not taken for a missing one. The service and account names are unchanged.
 
 NetDocuments and DocuSign sign-ins fell back to a plain JSON file, readable only by the person, where there was no keychain or it did not keep the value. That file is now sealed with the same AES-GCM key as the provider keys, and a plain one is sealed the first time it is read. When the keychain cannot keep a new sign-in, its older one there is removed, so `load` cannot find the stale one first.
 
