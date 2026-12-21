@@ -1738,6 +1738,7 @@ export const fi: Record<string, string> = {
 "Run form calculations, formatting and checks (the standard AcroForm ones only; other scripts never run)": "Suorita lomakkeen laskutoimitukset, muotoilut ja tarkistukset (vain AcroFormin vakiotoiminnot; muita komentosarjoja ei koskaan suoriteta)",
 "Run one action on many PDFs. The PDFs you add are not changed; every result goes into a new folder in Formpdf/Exports.": "Suorita yksi toiminto usealle PDF-tiedostolle. Lisäämiäsi PDF-tiedostoja ei muuteta; jokainen tulos tallennetaan uuteen kansioon Formpdf/Exports.",
 "Saved on this computer; type a new one to replace it": "Tallennettu tälle tietokoneelle; korvaa se kirjoittamalla uusi",
+"Saved, ends in {0}; type a new one to replace it": "Tallennettu, lopussa {0}; korvaa se kirjoittamalla uusi",
 "Select a grouped shape first": "Valitse ensin ryhmitelty muoto",
 "Select two or more shapes on one page first": "Valitse ensin vähintään kaksi muotoa samalta sivulta",
 "Select two or more shapes on one page to group them": "Valitse vähintään kaksi muotoa samalta sivulta ryhmitelläksesi ne",

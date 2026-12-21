@@ -1738,6 +1738,7 @@ export const uk: Record<string, string> = {
 "Run form calculations, formatting and checks (the standard AcroForm ones only; other scripts never run)": "Виконувати обчислення, форматування та перевірки форм (лише стандартні скрипти AcroForm; інші скрипти не запускаються ніколи)",
 "Run one action on many PDFs. The PDFs you add are not changed; every result goes into a new folder in Formpdf/Exports.": "Виконайте одну дію над багатьма PDF. Додані PDF не змінюються; кожен результат потрапляє в нову теку в Formpdf/Exports.",
 "Saved on this computer; type a new one to replace it": "Збережено на цьому комп'ютері; введіть новий, щоб замінити його",
+"Saved, ends in {0}; type a new one to replace it": "Збережено, закінчується на {0}; введіть новий, щоб замінити його",
 "Select a grouped shape first": "Спершу виберіть згруповану фігуру",
 "Select two or more shapes on one page first": "Спершу виберіть дві чи більше фігур на одній сторінці",
 "Select two or more shapes on one page to group them": "Виберіть дві чи більше фігур на одній сторінці, щоб згрупувати їх",

@@ -1738,6 +1738,7 @@ export const sv: Record<string, string> = {
 "Run form calculations, formatting and checks (the standard AcroForm ones only; other scripts never run)": "Kör formulärberäkningar, formatering och kontroller (endast AcroForms standardskript; andra skript körs aldrig)",
 "Run one action on many PDFs. The PDFs you add are not changed; every result goes into a new folder in Formpdf/Exports.": "Kör en åtgärd på många PDF-filer. PDF-filerna du lägger till ändras inte; varje resultat hamnar i en ny mapp i Formpdf/Exports.",
 "Saved on this computer; type a new one to replace it": "Sparad på den här datorn; skriv en ny för att ersätta den",
+"Saved, ends in {0}; type a new one to replace it": "Sparad, slutar på {0}; skriv en ny för att ersätta den",
 "Select a grouped shape first": "Markera en grupperad form först",
 "Select two or more shapes on one page first": "Markera först två eller fler former på en sida",
 "Select two or more shapes on one page to group them": "Markera två eller fler former på en sida för att gruppera dem",

@@ -1687,6 +1687,7 @@ export const ptBR: Record<string, string> = {
 "Run form calculations, formatting and checks (the standard AcroForm ones only; other scripts never run)": "Executar cálculos, formatação e verificações de formulário (somente os padrão do AcroForm; outros scripts nunca são executados)",
 "Run one action on many PDFs. The PDFs you add are not changed; every result goes into a new folder in Formpdf/Exports.": "Execute uma ação em vários PDFs. Os PDFs adicionados não são alterados; cada resultado vai para uma nova pasta em Formpdf/Exports.",
 "Saved on this computer; type a new one to replace it": "Salva neste computador; digite uma nova para substituí-la",
+"Saved, ends in {0}; type a new one to replace it": "Salva, termina em {0}; digite uma nova para substituí-la",
 "Select a grouped shape first": "Selecione primeiro uma forma agrupada",
 "Select two or more shapes on one page first": "Selecione primeiro duas ou mais formas em uma página",
 "Select two or more shapes on one page to group them": "Selecione duas ou mais formas em uma página para agrupá-las",

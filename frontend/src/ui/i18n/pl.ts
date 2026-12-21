@@ -1738,6 +1738,7 @@ export const pl: Record<string, string> = {
 "Run form calculations, formatting and checks (the standard AcroForm ones only; other scripts never run)": "Uruchamiaj obliczenia, formatowanie i kontrole formularzy (tylko standardowe skrypty AcroForm; inne skrypty nigdy się nie uruchamiają)",
 "Run one action on many PDFs. The PDFs you add are not changed; every result goes into a new folder in Formpdf/Exports.": "Uruchom jedną akcję na wielu plikach PDF. Dodane pliki PDF nie są zmieniane; każdy wynik trafia do nowego folderu w Formpdf/Exports.",
 "Saved on this computer; type a new one to replace it": "Zapisano na tym komputerze; wpisz nowy, aby go zastąpić",
+"Saved, ends in {0}; type a new one to replace it": "Zapisano, kończy się na {0}; wpisz nowy, aby go zastąpić",
 "Select a grouped shape first": "Najpierw zaznacz zgrupowany kształt",
 "Select two or more shapes on one page first": "Najpierw zaznacz co najmniej dwa kształty na jednej stronie",
 "Select two or more shapes on one page to group them": "Zaznacz co najmniej dwa kształty na jednej stronie, aby je zgrupować",

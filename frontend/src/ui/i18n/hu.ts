@@ -1687,6 +1687,7 @@ export const hu: Record<string, string> = {
 "Run form calculations, formatting and checks (the standard AcroForm ones only; other scripts never run)": "Űrlapszámítások, formázások és ellenőrzések futtatása (csak a szabványos AcroForm-szkriptek; más szkript soha nem fut)",
 "Run one action on many PDFs. The PDFs you add are not changed; every result goes into a new folder in Formpdf/Exports.": "Egy művelet futtatása sok PDF-en. A hozzáadott PDF-ek nem módosulnak; minden eredmény egy új mappába kerül a Formpdf/Exports alatt.",
 "Saved on this computer; type a new one to replace it": "Ezen a számítógépen mentve; írjon be újat a cseréhez",
+"Saved, ends in {0}; type a new one to replace it": "Mentve, a vége {0}; írjon be újat a cseréhez",
 "Select a grouped shape first": "Előbb jelöljön ki egy csoportosított alakzatot",
 "Select two or more shapes on one page first": "Előbb jelöljön ki két vagy több alakzatot egy oldalon",
 "Select two or more shapes on one page to group them": "Jelöljön ki két vagy több alakzatot egy oldalon a csoportosításhoz",

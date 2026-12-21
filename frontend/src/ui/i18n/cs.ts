@@ -1738,6 +1738,7 @@ export const cs: Record<string, string> = {
 "Run form calculations, formatting and checks (the standard AcroForm ones only; other scripts never run)": "Spouštět výpočty, formátování a kontroly formulářů (jen standardní skripty AcroForm; jiné skripty se nikdy nespustí)",
 "Run one action on many PDFs. The PDFs you add are not changed; every result goes into a new folder in Formpdf/Exports.": "Spusťte jednu akci na mnoha PDF. Přidaná PDF se nezmění; každý výsledek se uloží do nové složky ve Formpdf/Exports.",
 "Saved on this computer; type a new one to replace it": "Uloženo v tomto počítači; zadejte nový, který jej nahradí",
+"Saved, ends in {0}; type a new one to replace it": "Uloženo, končí na {0}; zadejte nový, který jej nahradí",
 "Select a grouped shape first": "Nejprve vyberte seskupený tvar",
 "Select two or more shapes on one page first": "Nejprve vyberte dva nebo více tvarů na jedné stránce",
 "Select two or more shapes on one page to group them": "Vyberte dva nebo více tvarů na jedné stránce, abyste je seskupili",

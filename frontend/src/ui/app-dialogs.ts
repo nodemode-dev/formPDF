@@ -17,7 +17,7 @@ import { setScale, syncScale, UI_SCALE_EVENT, UI_SCALE_PRESETS } from './ui-scal
 
 interface NetRow { id: string; name: string; state: string; note: string }
 interface AiEntry { id: string; kind: 'preset' | 'custom'; name: string; base_url: string; model: string; key_ref: string }
-interface AiInfo { provider: string; model: string; base: string; name: string; kind: string; local: boolean; imageModel: string; imageBase: string; imageDefaults: Record<string, string>; keys: Record<string, boolean>; providers: { active: string; list: AiEntry[] }; presets: Array<{ id: string; name: string; base_url: string; local: boolean }> }
+interface AiInfo { provider: string; model: string; base: string; name: string; kind: string; local: boolean; imageModel: string; imageBase: string; imageDefaults: Record<string, string>; keys: Record<string, boolean>; keyEnds: Record<string, string>; providers: { active: string; list: AiEntry[] }; presets: Array<{ id: string; name: string; base_url: string; local: boolean }> }
 
 type Settings = Record<string, unknown>;
 
@@ -471,8 +471,8 @@ class PreferencesDialog extends Dialog {
     ai('base').placeholder = preset?.base_url ?? (custom ? 'https://example.com/v1' : '');
     setValue(ai('imgbase'), s.local ? s.imageBase : '');
     ai('imgbase').placeholder = s.imageDefaults.imageBase ?? '';
-    const has = !own && s.keys[s.provider];
-    ai('key').placeholder = own ? 'Not needed' : has ? 'Saved on this computer; type a new one to replace it' : s.local ? 'Only if your server needs one' : 'Paste your key; it stays on this computer';
+    const has = !own && s.keys[s.provider], end = s.keyEnds[s.provider];
+    ai('key').placeholder = own ? 'Not needed' : has ? (end ? `Saved, ends in ${end}; type a new one to replace it` : 'Saved on this computer; type a new one to replace it') : s.local ? 'Only if your server needs one' : 'Paste your key; it stays on this computer';
     setDisabled(ai('model'), own);
     setDisabled(ai('base'), own || (!!preset && !preset.local));
     setDisabled(ai('key'), own);
@@ -648,7 +648,7 @@ class PreferencesDialog extends Dialog {
       this.fillNet((c.network as NetRow[] | undefined) ?? []);
       setText(this.dataDir, str(c.dataDir) || 'Starts with the engine');
     }).catch(() => undefined);
-    void api.get<AiInfo>('/api/ai/settings').then((s) => this.fillAi(s)).catch(() => undefined);
+    void api.get<AiInfo>('/api/ai/settings?look=1').then((s) => this.fillAi(s)).catch(() => undefined);
   }
 }
 

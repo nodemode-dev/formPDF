@@ -1687,6 +1687,7 @@ export const nb: Record<string, string> = {
 "Run form calculations, formatting and checks (the standard AcroForm ones only; other scripts never run)": "Kjør skjemaberegninger, formatering og kontroller (bare AcroForm-standardskriptene; andre skript kjøres aldri)",
 "Run one action on many PDFs. The PDFs you add are not changed; every result goes into a new folder in Formpdf/Exports.": "Kjør én handling på mange PDF-er. PDF-ene du legger til endres ikke; hvert resultat havner i en ny mappe i Formpdf/Exports.",
 "Saved on this computer; type a new one to replace it": "Lagret på denne datamaskinen; skriv inn en ny for å erstatte den",
+"Saved, ends in {0}; type a new one to replace it": "Lagret, slutter på {0}; skriv inn en ny for å erstatte den",
 "Select a grouped shape first": "Velg først en gruppert figur",
 "Select two or more shapes on one page first": "Velg først to eller flere figurer på én side",
 "Select two or more shapes on one page to group them": "Velg to eller flere figurer på én side for å gruppere dem",

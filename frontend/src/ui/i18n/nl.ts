@@ -1687,6 +1687,7 @@ export const nl: Record<string, string> = {
 "Run form calculations, formatting and checks (the standard AcroForm ones only; other scripts never run)": "Formulierberekeningen, -opmaak en -controles uitvoeren (alleen de standaardonderdelen van AcroForm; andere scripts worden nooit uitgevoerd)",
 "Run one action on many PDFs. The PDFs you add are not changed; every result goes into a new folder in Formpdf/Exports.": "Voer één actie uit op veel PDF's. De PDF's die u toevoegt worden niet gewijzigd; elk resultaat komt in een nieuwe map in Formpdf/Exports.",
 "Saved on this computer; type a new one to replace it": "Opgeslagen op deze computer; typ een nieuwe om deze te vervangen",
+"Saved, ends in {0}; type a new one to replace it": "Opgeslagen, eindigt op {0}; typ een nieuwe om deze te vervangen",
 "Select a grouped shape first": "Selecteer eerst een gegroepeerde vorm",
 "Select two or more shapes on one page first": "Selecteer eerst twee of meer vormen op één pagina",
 "Select two or more shapes on one page to group them": "Selecteer twee of meer vormen op één pagina om ze te groeperen",

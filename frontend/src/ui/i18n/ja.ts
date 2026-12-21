@@ -1687,6 +1687,7 @@ export const ja: Record<string, string> = {
 "Run form calculations, formatting and checks (the standard AcroForm ones only; other scripts never run)": "フォームの計算、書式設定、検証を実行(AcroForm の標準のもののみ。その他のスクリプトは実行されません)",
 "Run one action on many PDFs. The PDFs you add are not changed; every result goes into a new folder in Formpdf/Exports.": "複数の PDF に対して 1 つの操作を実行します。追加した PDF は変更されず、結果はすべて Formpdf/Exports 内の新しいフォルダーに保存されます。",
 "Saved on this computer; type a new one to replace it": "このコンピューターに保存済みです。新しいキーを入力すると置き換えられます",
+"Saved, ends in {0}; type a new one to replace it": "保存済み(末尾 {0})。新しいキーを入力すると置き換えられます",
 "Select a grouped shape first": "先にグループ化された図形を選択してください",
 "Select two or more shapes on one page first": "先に同じページ上の図形を 2 つ以上選択してください",
 "Select two or more shapes on one page to group them": "同じページ上の図形を 2 つ以上選択するとグループ化できます",

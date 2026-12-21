@@ -349,6 +349,18 @@ def has_key(entry: dict) -> bool:
         return entry["key_ref"] in (_listed() or {})
 
 
+def key_ends() -> dict[str, str]:
+    return {ref.removeprefix("provider:"): v["last4"] for ref, v in (_listed() or {}).items() if isinstance(v, dict) and v.get("last4")}
+
+
+def look() -> None:
+    """The person opened the key settings: when the keychain refused the first look for older keys, asks once more."""
+    with _lock:
+        _absorb()
+        _asked["once"] = False
+        _adopt()
+
+
 def set_key(pid: str, value: str | None) -> None:
     if not PLAIN_ID.match(pid) or pid in OWN:
         raise ProviderError(f"{pid!r} is not a provider")

@@ -1687,6 +1687,7 @@ export const id: Record<string, string> = {
 "Run form calculations, formatting and checks (the standard AcroForm ones only; other scripts never run)": "Jalankan penghitungan, pemformatan, dan pemeriksaan formulir (hanya yang standar AcroForm; skrip lain tidak pernah dijalankan)",
 "Run one action on many PDFs. The PDFs you add are not changed; every result goes into a new folder in Formpdf/Exports.": "Jalankan satu tindakan pada banyak PDF. PDF yang Anda tambahkan tidak diubah; setiap hasil disimpan di folder baru di Formpdf/Exports.",
 "Saved on this computer; type a new one to replace it": "Tersimpan di komputer ini; ketik yang baru untuk menggantinya",
+"Saved, ends in {0}; type a new one to replace it": "Tersimpan, berakhiran {0}; ketik yang baru untuk menggantinya",
 "Select a grouped shape first": "Pilih bentuk yang dikelompokkan terlebih dahulu",
 "Select two or more shapes on one page first": "Pilih dua bentuk atau lebih pada satu halaman terlebih dahulu",
 "Select two or more shapes on one page to group them": "Pilih dua bentuk atau lebih pada satu halaman untuk mengelompokkannya",

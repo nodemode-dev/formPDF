@@ -1687,6 +1687,7 @@ export const vi: Record<string, string> = {
 "Run form calculations, formatting and checks (the standard AcroForm ones only; other scripts never run)": "Chạy phép tính, định dạng và kiểm tra của biểu mẫu (chỉ các chức năng chuẩn của AcroForm; các tập lệnh khác không bao giờ chạy)",
 "Run one action on many PDFs. The PDFs you add are not changed; every result goes into a new folder in Formpdf/Exports.": "Chạy một tác vụ trên nhiều PDF. Các PDF bạn thêm không bị thay đổi; mọi kết quả được lưu vào một thư mục mới trong Formpdf/Exports.",
 "Saved on this computer; type a new one to replace it": "Đã lưu trên máy tính này; nhập khóa mới để thay thế",
+"Saved, ends in {0}; type a new one to replace it": "Đã lưu, kết thúc bằng {0}; nhập khóa mới để thay thế",
 "Select a grouped shape first": "Hãy chọn một hình đã nhóm trước",
 "Select two or more shapes on one page first": "Hãy chọn hai hình trở lên trên cùng một trang trước",
 "Select two or more shapes on one page to group them": "Chọn hai hình trở lên trên cùng một trang để nhóm chúng",

@@ -1687,6 +1687,7 @@ export const ko: Record<string, string> = {
 "Run form calculations, formatting and checks (the standard AcroForm ones only; other scripts never run)": "양식 계산, 서식 지정 및 유효성 검사 실행(AcroForm 표준 기능만 해당하며, 다른 스크립트는 실행되지 않음)",
 "Run one action on many PDFs. The PDFs you add are not changed; every result goes into a new folder in Formpdf/Exports.": "여러 PDF에 하나의 작업을 실행합니다. 추가한 PDF는 변경되지 않으며, 모든 결과는 Formpdf/Exports의 새 폴더에 저장됩니다.",
 "Saved on this computer; type a new one to replace it": "이 컴퓨터에 저장되어 있습니다. 새 키를 입력하면 바뀝니다",
+"Saved, ends in {0}; type a new one to replace it": "저장됨, 끝자리 {0}. 새 키를 입력하면 바뀝니다",
 "Select a grouped shape first": "먼저 그룹화된 도형을 선택하세요",
 "Select two or more shapes on one page first": "먼저 한 페이지의 도형을 둘 이상 선택하세요",
 "Select two or more shapes on one page to group them": "한 페이지의 도형을 둘 이상 선택하면 그룹화할 수 있습니다",

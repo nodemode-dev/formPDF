@@ -1687,6 +1687,7 @@ export const tr: Record<string, string> = {
 "Run form calculations, formatting and checks (the standard AcroForm ones only; other scripts never run)": "Form hesaplamalarını, biçimlendirmeyi ve denetimleri çalıştır (yalnızca standart AcroForm olanları; diğer komut dosyaları hiçbir zaman çalışmaz)",
 "Run one action on many PDFs. The PDFs you add are not changed; every result goes into a new folder in Formpdf/Exports.": "Tek bir eylemi çok sayıda PDF üzerinde çalıştırın. Eklediğiniz PDF'ler değiştirilmez; her sonuç Formpdf/Exports içindeki yeni bir klasöre gider.",
 "Saved on this computer; type a new one to replace it": "Bu bilgisayara kaydedildi; değiştirmek için yenisini yazın",
+"Saved, ends in {0}; type a new one to replace it": "Kaydedildi, sonu {0}; değiştirmek için yenisini yazın",
 "Select a grouped shape first": "Önce gruplanmış bir şekil seçin",
 "Select two or more shapes on one page first": "Önce aynı sayfada iki veya daha fazla şekil seçin",
 "Select two or more shapes on one page to group them": "Gruplamak için aynı sayfada iki veya daha fazla şekil seçin",

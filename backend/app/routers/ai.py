@@ -4,7 +4,7 @@ import time
 from fastapi import APIRouter, HTTPException, Request
 
 from app.core import window_key
-from app.services import ai, alttext
+from app.services import ai, alttext, providers
 from app.services.pdf import docs
 
 router = APIRouter()
@@ -16,7 +16,10 @@ def _pw(doc_id: str) -> list[str]:
 
 
 @router.get("/ai/settings")
-async def get_settings() -> dict:
+def get_settings(request: Request, look: bool = False) -> dict:
+    if look:
+        window_key.require(request)
+        providers.look()
     return ai.settings()
 
 
