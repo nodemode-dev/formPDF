@@ -45,7 +45,8 @@ PRESETS = (
 OPENCODE_INFERENCE = "https://opencode.ai/inference/"
 OPENCODE_URLS = {"/models": "https://opencode.ai/inference/v1/models", "/messages": "https://opencode.ai/inference/anthropic/v1/messages"}
 LEGACY = {"anthropic": ("anthropic", "claude-sonnet-5-5"), "openai": ("openai", "gpt-4.1-mini"), "local": ("ollama", "llama3.1")}
-_lock = threading.Lock()
+_lock = threading.RLock()
+_held: dict[str, str] = {}
 _models: dict[str, list[dict]] = {}
 
 
@@ -271,10 +272,63 @@ def _get(ref: str) -> str:
     return _unseal(token) if isinstance(token, str) else ""
 
 
+seal, unseal = _seal, _unseal
+
+
+def _list_path() -> Path:
+    return config.data_dir() / "keys.json"
+
+
+def _listed() -> dict | None:
+    try:
+        found = json.loads(_list_path().read_text(encoding="utf-8"))
+        return found if isinstance(found, dict) else {}
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError):
+        return {}
+
+
+def _list(ref: str, value: str) -> None:
+    now = dict(_listed() or {})
+    was = dict(now)
+    if value:
+        _held[ref] = value
+        now[ref] = {"last4": value[-4:] if len(value) >= 8 else ""}
+    else:
+        _held.pop(ref, None)
+        now.pop(ref, None)
+    if now != was or _listed() is None:
+        _write_private(_list_path(), json.dumps(now).encode("utf-8"))
+
+
+def _adopt() -> None:
+    if _listed() is not None:
+        return
+    found = {}
+    for entry in load()["list"]:
+        value = _get(entry["key_ref"])
+        if value:
+            _held[entry["key_ref"]] = value
+            found[entry["key_ref"]] = {"last4": value[-4:] if len(value) >= 8 else ""}
+    _write_private(_list_path(), json.dumps(found).encode("utf-8"))
+
+
 def key(entry: dict) -> str:
+    ref = entry["key_ref"]
     with _lock:
         _absorb()
-        return _get(entry["key_ref"])
+        _adopt()
+        if ref not in _held:
+            _list(ref, _get(ref))
+        return _held.get(ref, "")
+
+
+def has_key(entry: dict) -> bool:
+    with _lock:
+        _absorb()
+        _adopt()
+        return entry["key_ref"] in (_listed() or {})
 
 
 def set_key(pid: str, value: str | None) -> None:
@@ -285,7 +339,9 @@ def set_key(pid: str, value: str | None) -> None:
         raise ProviderError("That does not look like an API key")
     with _lock:
         _absorb()
+        _adopt()
         _put(key_ref(pid), value)
+        _list(key_ref(pid), value)
 
 
 def _migrate(stored: dict) -> dict:

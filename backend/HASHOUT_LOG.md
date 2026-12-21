@@ -1279,3 +1279,11 @@ kind: feature · logged: v0.74.0 · 2026-12-21
 
 An installed FormPDF had no MCP command: the stdio bridge was a script in the source folder. The family's command is `formpdf-engine run mcp` (`mcp` and `--mcp` mean the same). `engine_mcp.py` is the family's copy: it passes each message to the running app, and when there is none it answers initialize and the lists from the `/mcp` route inside its own process, without the lock and without writing to the data folder; a tool call opens the app beside it. It reads the address and the key through `setup/mcp_stdio.py`, which every freeze now packs. `--check` prints one line of JSON. In the launcher only the exact pair `run mcp` means MCP; `run` with any other word is still a PDF action. `agents sync` writes the command into `agents/manifest.json` as `mcp.launch`, from Tauri's `externalBin` and the entry file's own code.
 
+## 165. Which keys are saved, without opening the keychain, and sign-ins never in plain text · _v0.74.0, logged 2026-12-21 (services/providers.py _listed, _list, _adopt, key, has_key; services/ai.py settings; services/connect.py load, store)
+
+kind: fix · logged: v0.74.0 · 2026-12-21
+
+Opening Preferences read every provider's key from the keychain only to say whether it was set. `keys.json` now lists the names of the saved keys with their last four characters, never a key; `has_key` reads that list, and a key is read when it is about to be used and then held for the run. `_adopt` fills the list once, by one last look at each provider's key, for keys saved before this version. The service and account names are unchanged.
+
+NetDocuments and DocuSign sign-ins fell back to a plain JSON file, readable only by the person, where there was no keychain or it did not keep the value. That file is now sealed with the same AES-GCM key as the provider keys, and a plain one is sealed the first time it is read. When the keychain cannot keep a new sign-in, its older one there is removed, so `load` cannot find the stale one first.
+
