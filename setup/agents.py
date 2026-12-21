@@ -352,6 +352,21 @@ def skill_entries() -> list[dict]:
     return out
 
 
+def launch() -> dict:
+    import ast
+
+    bins = json.loads((ROOT / "src-tauri" / "tauri.conf.json").read_text(encoding="utf-8"))["bundle"]["externalBin"]
+    engine = next((Path(b).name for b in bins if (ROOT / "backend" / f"{Path(b).name.replace('-', '_')}.py").is_file()), None)
+    if engine is None:
+        raise SystemExit("agents: no program in externalBin has its entry file in backend")
+    entry = ast.parse((ROOT / "backend" / f"{engine.replace('-', '_')}.py").read_text(encoding="utf-8"))
+    if not any(isinstance(n, ast.Call) and ast.unparse(n.func) == "engine_start.prepare" for n in ast.walk(entry)):
+        raise SystemExit(f"agents: {engine} does not take the MCP words")
+    start = ast.parse((ROOT / "backend" / "engine_start.py").read_text(encoding="utf-8"))
+    words = next(n.value for n in start.body if isinstance(n, ast.Assign) and ast.unparse(n.targets[0]) == "MCP_WORDS")
+    return {"binary": engine, "args": ast.literal_eval(words)[0]}
+
+
 def manifest_text() -> str:
     facts = engine_facts()
     transports = (["stdio"] if (ROOT / "setup" / "mcp_stdio.py").is_file() else []) + (["http"] if facts["http"] else [])
@@ -359,7 +374,7 @@ def manifest_text() -> str:
         "format": "form-agent-manifest",
         "version": 1,
         "app": APP,
-        "mcp": {"tools": facts["tools"], "read_only": facts["read_only"], "approval_gated": facts["approval_gated"], "transports": transports},
+        "mcp": {"tools": facts["tools"], "read_only": facts["read_only"], "approval_gated": facts["approval_gated"], "transports": transports, "launch": launch()},
         "skills": skill_entries(),
         "dock": DOCK,
         "extensions": {"host_api": facts["host_api"]},

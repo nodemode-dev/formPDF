@@ -1261,3 +1261,21 @@ kind: fix · logged: v0.73.1 · 2026-12-16
 
 The first suite release built every Android app at once, and Maven Central answered FormPDF's download of Chaquopy's arm64-v8a runtime with 404 while it answered the other apps with 429 Too Many Requests, so the pydantic-core build stopped. `target()` now tries Maven Central and then Google's mirror of it, which serves the same file, and accepts the zip only when its SHA-256 matches the pin for CHAQUOPY_PYTHON 3.13.16-0, so a second source cannot bring in a different runtime.
 
+## 162. No WMI question at the start · _v0.74.0, logged 2026-12-21 (engine_start.py no_wmi, watch_start; formpdf_engine.py main, serve, run)
+
+kind: fix · logged: v0.74.0 · 2026-12-21
+
+Python 3.12's `platform` module asks Windows' WMI service for the machine name and version, with no time limit. On a PC whose WMI never answers, an import that asks hangs and the window gives up after 90 seconds. `engine_start.prepare()` is the first call in `main` and makes the WMI question fail at once, so `platform` falls back to what it knows without it. `watch_start` writes where the engine is, once, when it is still starting after 30 seconds, so the log names the step. `engine_start.py` is the family's copy.
+
+## 163. One folder instead of one file on Windows · _v0.74.0, logged 2026-12-21 (setup/freeze_backend, setup/freeze_backend.bat, src-tauri/tauri.windows.conf.json)
+
+kind: fix · logged: v0.74.0 · 2026-12-21
+
+A one-file engine unpacks itself into %TEMP% at every start, and a virus scanner reads every file of it before the engine may run; with text recognition inside, FormPDF's is a large one. On Windows PyInstaller now makes one folder, `formpdf-engine-files`, which Tauri installs beside the engine as a resource, so nothing is unpacked. The self-check runs in `dist-engine`, where the folder is beside the program. macOS and Linux keep one file.
+
+## 164. MCP from the engine itself: run mcp · _v0.74.0, logged 2026-12-21 (engine_mcp.py; engine_start.py mcp_rest, check; formpdf_engine.py mcp; formpdf, formpdf.bat; setup/agents.py launch)
+
+kind: feature · logged: v0.74.0 · 2026-12-21
+
+An installed FormPDF had no MCP command: the stdio bridge was a script in the source folder. The family's command is `formpdf-engine run mcp` (`mcp` and `--mcp` mean the same). `engine_mcp.py` is the family's copy: it passes each message to the running app, and when there is none it answers initialize and the lists from the `/mcp` route inside its own process, without the lock and without writing to the data folder; a tool call opens the app beside it. It reads the address and the key through `setup/mcp_stdio.py`, which every freeze now packs. `--check` prints one line of JSON. In the launcher only the exact pair `run mcp` means MCP; `run` with any other word is still a PDF action. `agents sync` writes the command into `agents/manifest.json` as `mcp.launch`, from Tauri's `externalBin` and the entry file's own code.
+

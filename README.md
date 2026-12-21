@@ -96,7 +96,8 @@ AI providers: the Assistant tab, alternate text, presentations and pictures use 
 ./formpdf run actions                                          # list every action
 ./formpdf run page_numbers report.pdf --format "Page {n} of {total}"   # a job without the window
 ./formpdf cli list                                             # every window command
-./formpdf mcp                                                  # MCP server on stdio for Claude Code, Codex, OpenCode, Cursor, Antigravity and Grok Build
+./formpdf run mcp                                              # MCP server on stdio for Claude Code, Codex, OpenCode, Cursor, Antigravity and Grok Build; in an installed app: formpdf-engine run mcp
+./formpdf run mcp --check                                      # one line: the app, its version and how many tools it lists
 ```
 
 `.mcp.json`, `.codex/config.toml` and `.cursor/mcp.json` are already wired in this repo. With the engine running, Claude Code can also use `claude mcp add --transport http formpdf http://127.0.0.1:8198/mcp`. Grok Build reads the same `.mcp.json` as Claude Code. Ctrl+J (Cmd+J on a Mac) opens an agent dock with real terminals and a tab for each agent program on the computer; programs it does not find are listed under Not found with their install line. See [`AGENTS.md`](AGENTS.md).

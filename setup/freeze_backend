@@ -42,19 +42,30 @@ if [ -n "$no_ocr" ]; then
 elif python -c "import rapidocr, onnxruntime" 2>/dev/null; then
   extra+=(--collect-all rapidocr --collect-all onnxruntime --collect-all shapely --collect-all pyclipper)
 fi
+layout=(--onefile)
+if [ "$(fp_os)" = windows ]; then layout=(--onedir --contents-directory formpdf-engine-files); fi
 rm -rf build/pyinstaller dist-engine
-pyinstaller --noconfirm --clean --onefile --name formpdf-engine \
+pyinstaller --noconfirm --clean "${layout[@]}" --name formpdf-engine \
   --distpath dist-engine --workpath build/pyinstaller --specpath build/pyinstaller \
   --add-data "$(fp_native_path "$FORMPDF_ROOT/frontend/dist")${sep}frontend_dist" \
   --add-data "$(fp_native_path "$FORMPDF_ROOT/THIRD-PARTY-NOTICES.txt")${sep}." \
+  --add-data "$(fp_native_path "$FORMPDF_ROOT/setup/mcp_stdio.py")${sep}." \
   --collect-submodules app --collect-submodules uvicorn --collect-submodules fontTools \
   --collect-all pptx --collect-all pdfplumber --hidden-import pypdfium2 --collect-all pyhanko --collect-all pyhanko_certvalidator \
   "${extra[@]}" \
   "$(fp_native_path "$FORMPDF_ROOT/backend/formpdf_engine.py")"
 mkdir -p "$FORMPDF_ROOT/src-tauri/binaries"
 out="$FORMPDF_ROOT/src-tauri/binaries/formpdf-engine-${triple}${ext}"
-cp "dist-engine/formpdf-engine${ext}" "$out"
-check="$("$out" --selfcheck)"
+if [ "$(fp_os)" = windows ]; then
+  built="dist-engine/formpdf-engine"
+  check="$("$built/formpdf-engine${ext}" --selfcheck)"
+  rm -rf "$FORMPDF_ROOT/src-tauri/binaries/formpdf-engine-files"
+  cp -r "$built/formpdf-engine-files" "$FORMPDF_ROOT/src-tauri/binaries/formpdf-engine-files"
+  cp "$built/formpdf-engine${ext}" "$out"
+else
+  cp "dist-engine/formpdf-engine${ext}" "$out"
+  check="$("$out" --selfcheck)"
+fi
 printf '%s\n' "$check"
 if [ -n "$release_ocr" ]; then
   printf '%s\n' "$check" | python -c 'import json, sys; raise SystemExit(0 if json.loads(sys.stdin.read().strip().splitlines()[-1]).get("ocr") is True else 1)' || fp_die "the frozen engine reports text recognition (OCR) unavailable, and a release build must ship it"

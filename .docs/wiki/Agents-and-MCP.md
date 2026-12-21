@@ -7,7 +7,7 @@ FormPDF has an MCP server, an agent dock inside the window, and a headless CLI. 
 | Path | What lives there |
 | --- | --- |
 | `backend/app/routers/mcp.py` | the MCP server at `/mcp`: tools, the formpdf://guide resource, the `pdf-job` prompt, consent, agent turns, landing changes in the window |
-| `setup/mcp_stdio.py` | the stdio bridge (`./formpdf mcp`): finds the engine through engine.json in the data folder, starts it when it is not running, and sends the agent key |
+| `setup/mcp_stdio.py` | the stdio bridge (`./formpdf run mcp`; an installed app has `formpdf-engine run mcp`, and `run mcp --check` prints one line with the version and the number of tools): finds the engine through engine.json in the data folder, starts it when it is not running, and sends the agent key |
 | `backend/app/core/agent_key.py` | the agent key, a file only the user can read in the data folder; the HTTP address answers 403 without it |
 | `backend/app/routers/commands.py`, `backend/app/services/bridge.py` | the window's command catalogue mirrored to the engine, and running a command in the open window |
 | `backend/app/routers/agentdock.py`, `backend/app/services/terminal.py`, `claude_code.py`, `agent_programs.py`, `agent_lookup.py`, `chat.py` | the dock's terminals, Claude Code, the other programs, and Chat |

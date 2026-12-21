@@ -4,6 +4,9 @@ import os
 import sys
 from pathlib import Path
 
+import engine_mcp
+import engine_start
+
 if sys.stdin is None:
     sys.stdin = open(os.devnull, encoding="utf-8")
 if sys.stdout is None:
@@ -57,7 +60,7 @@ def watch_shell(data) -> None:
     startup.watch(shell, leave)
 
 
-def run(data) -> int:
+def run(data, starting) -> int:
     import signal
 
     import uvicorn
@@ -82,6 +85,7 @@ def run(data) -> int:
         os._exit(0)
 
     signal.signal(signal.SIGTERM, leave)
+    starting.set()
     uvicorn.run(fastapi_app, host="127.0.0.1", port=port, log_level="info")
     return 0
 
@@ -101,6 +105,7 @@ def serve() -> int:
         return 5
     startup.keep_errors(logs)
     log = logging.getLogger("formpdf")
+    starting = engine_start.watch_start("formpdf")
     if startup.alone():
         beside = startup.app_beside(Path(sys.executable))
         if beside is not None and startup.open_app(beside):
@@ -117,12 +122,25 @@ def serve() -> int:
         return 2
     watch_shell(data)
     try:
-        return run(data)
+        return run(data, starting)
     finally:
         runtime.release(data)
 
 
+def mcp() -> int:
+    from app.core import startup
+
+    def route():
+        from app.routers import mcp
+
+        return mcp.router
+
+    return engine_mcp.serve("FormPDF", route, startup)
+
+
 def main() -> int:
+    if engine_start.prepare():
+        return mcp()
     if "--selfcheck" in sys.argv:
         return selfcheck()
     try:
