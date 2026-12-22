@@ -2,6 +2,33 @@
 
 FormPDF's releases from 0.70.0 on. Earlier releases are described in their release commits and in `backend/HASHOUT_LOG.md` and `frontend/HASHOUT_LOG.md`.
 
+## 0.74.0
+
+FormPDF keeps your theme, sizes and choices between starts, has a safer start on Windows, works from the keyboard in every menu, and lets agents reach an installed copy with one command.
+
+### New
+
+- `formpdf-engine run mcp` starts FormPDF's tools for Claude Desktop and other MCP programs from an installed copy, with no source folder. It lists the tools while FormPDF is closed and opens FormPDF when a tool needs it. `run mcp --check` prints one line: the version and how many tools there are. From the source folder it is `./formpdf run mcp`; `mcp` alone still works.
+- Home's side panel can be made wider or narrower by dragging its edge, or hidden with the arrow on it. Double-click the edge for the usual width.
+- Thirteen more themes in Preferences, so all 26 of the Form family's are there: Graphite, Dusk, Fjord, Aurora, Cocoa, Ember, Violet Haze, Slate, Mono Ink, Deep Ocean, Rose Noir, Terminal Green and High Contrast.
+- Menus from the keyboard: Alt or F10 goes to the menu bar, Alt with a menu's first letter opens it, and the arrows, Enter, Escape and the first letters of a row work in every menu.
+- A gear at the right end of the title bar opens Preferences.
+- Preferences, Plugins has Show agent dock tour again.
+- The Preferences window can be moved by its top bar and opens where you left it. Up, Down, Home and End move through its sections.
+
+### Improved
+
+- Opening Preferences no longer reads your saved AI keys from the system keychain. A key is read when its provider is about to be used.
+- The API key field in Preferences shows the last four characters of a saved key, so you can tell which one it is.
+- NetDocuments and DocuSign sign-ins are encrypted on computers with no system keychain. One saved in plain text by an earlier version is encrypted the first time it is used.
+
+### Fixed
+
+- The desktop app forgot the theme, panel sizes and other choices kept in the window at each start. They stay now, also after an update.
+- The agent dock's tour came back at every start. It shows the first time you open the dock and then never again by itself.
+- Windows: two ways a start could hang are closed. The engine no longer asks a Windows service (WMI) that may never answer, and nothing it loads or starts can wait on the pipe to its window, which stopped FormWav on one PC. Neither was reported for FormPDF.
+- Windows: the engine is installed as a folder and no longer unpacks itself at every start, which virus scanners could hold up.
+
 ## 0.73.1
 
 A small fix release.
