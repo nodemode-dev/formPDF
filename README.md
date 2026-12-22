@@ -11,12 +11,12 @@
 </p>
 
 <p align="center">
-  <img alt="version 0.73.1" src="https://img.shields.io/badge/version-0.73.1-eef0f4?style=flat-square">
+  <img alt="version 0.74.0" src="https://img.shields.io/badge/version-0.74.0-eef0f4?style=flat-square">
   <img alt="Python" src="https://img.shields.io/badge/python-3.12%2B-3776ab?style=flat-square&logo=python&logoColor=white">
   <img alt="TypeScript" src="https://img.shields.io/badge/typescript-vite-3178c6?style=flat-square">
   <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
   <img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Status: Live - v0.73.1" src="https://img.shields.io/badge/status-Live%20--%20v0.73.1-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.74.0" src="https://img.shields.io/badge/status-Live%20--%20v0.74.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -96,7 +96,8 @@ AI providers: the Assistant tab, alternate text, presentations and pictures use 
 ./formpdf run actions                                          # list every action
 ./formpdf run page_numbers report.pdf --format "Page {n} of {total}"   # a job without the window
 ./formpdf cli list                                             # every window command
-./formpdf mcp                                                  # MCP server on stdio for Claude Code, Codex, OpenCode, Cursor, Antigravity and Grok Build
+./formpdf run mcp                                              # MCP server on stdio for Claude Code, Codex, OpenCode, Cursor, Antigravity and Grok Build; in an installed app: formpdf-engine run mcp
+./formpdf run mcp --check                                      # one line: the app, its version and how many tools it lists
 ```
 
 `.mcp.json`, `.codex/config.toml` and `.cursor/mcp.json` are already wired in this repo. With the engine running, Claude Code can also use `claude mcp add --transport http formpdf http://127.0.0.1:8198/mcp`. Grok Build reads the same `.mcp.json` as Claude Code. Ctrl+J (Cmd+J on a Mac) opens an agent dock with real terminals and a tab for each agent program on the computer; programs it does not find are listed under Not found with their install line. See [`AGENTS.md`](AGENTS.md).

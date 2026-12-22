@@ -1687,6 +1687,7 @@ export const ptBR: Record<string, string> = {
 "Run form calculations, formatting and checks (the standard AcroForm ones only; other scripts never run)": "Executar cálculos, formatação e verificações de formulário (somente os padrão do AcroForm; outros scripts nunca são executados)",
 "Run one action on many PDFs. The PDFs you add are not changed; every result goes into a new folder in Formpdf/Exports.": "Execute uma ação em vários PDFs. Os PDFs adicionados não são alterados; cada resultado vai para uma nova pasta em Formpdf/Exports.",
 "Saved on this computer; type a new one to replace it": "Salva neste computador; digite uma nova para substituí-la",
+"Saved, ends in {0}; type a new one to replace it": "Salva, termina em {0}; digite uma nova para substituí-la",
 "Select a grouped shape first": "Selecione primeiro uma forma agrupada",
 "Select two or more shapes on one page first": "Selecione primeiro duas ou mais formas em uma página",
 "Select two or more shapes on one page to group them": "Selecione duas ou mais formas em uma página para agrupá-las",
@@ -2536,5 +2537,13 @@ export const ptBR: Record<string, string> = {
 "{0} does not make pictures here. Choose OpenAI, or a model on this computer with a picture server (AUTOMATIC1111 or a compatible one), in Preferences > AI": "{0} não cria imagens aqui. Escolha OpenAI, ou um modelo neste computador com um servidor de imagens (AUTOMATIC1111 ou compatível), em Preferências > IA",
 "Models found: {0}. Pick one in the Model field.": "Modelos encontrados: {0}. Escolha um no campo Modelo.",
 "The provider listed no models; type the model name.": "O provedor não listou modelos; digite o nome do modelo.",
+"Skip": "Pular",
+"Agent dock tour": "Tour do painel de agentes",
+"Show agent dock tour again": "Mostrar de novo o tour do painel de agentes",
+"The tour shows the parts of the dock in a few short steps.": "O tour mostra as partes do painel em poucas etapas curtas.",
+"The tour starts the next time you open the agent dock.": "O tour começa na próxima vez que você abrir o painel de agentes.",
+"Resize the side panel": "Redimensionar o painel lateral",
+"Hide the side panel": "Ocultar o painel lateral",
+"Show the side panel": "Mostrar o painel lateral",
 "Use the desktop's titlebar": "Usar a barra de título da área de trabalho"
 };

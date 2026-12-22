@@ -12,6 +12,7 @@ mod traffic_lights;
 mod ui_scale;
 #[cfg(windows)]
 mod win_job;
+mod window_store;
 
 use std::sync::Mutex;
 
@@ -195,7 +196,7 @@ fn main() {
                 let _ = window.set_focus();
             }
         }))
-        .invoke_handler(tauri::generate_handler![print_window, traffic_lights::set_window_title, reveal::app_ready, text_edit::text_edit, desktop_entry_status, desktop_entry_set, ui_scale::ui_scale_get, ui_scale::ui_scale_set, titlebar::titlebar_set])
+        .invoke_handler(tauri::generate_handler![print_window, traffic_lights::set_window_title, reveal::app_ready, text_edit::text_edit, desktop_entry_status, desktop_entry_set, ui_scale::ui_scale_get, ui_scale::ui_scale_set, titlebar::titlebar_set, window_store::window_store_set])
         .on_page_load(|webview, _payload| {
             if webview.label() != "splash" {
                 ui_scale::apply(webview);
@@ -335,6 +336,7 @@ fn main() {
                             .center()
                             .disable_drag_drop_handler();
                         let origin = format!("http://127.0.0.1:{found}");
+                        let builder = builder.initialization_script(window_store::script(&handle, &origin));
                         let builder = match &key {
                             Some(value) => builder.initialization_script(format!(
                                 "if (window.location.origin === {origin:?}) {{ window.__FORMPDF_WINDOW_KEY = {value:?}; }}"

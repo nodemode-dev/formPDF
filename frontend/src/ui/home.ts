@@ -3,6 +3,7 @@ import { pdfApi, type RecentItem } from '../pdf/api';
 import { expandZips } from '../pdf/unzip';
 import { brandMark } from './brand';
 import { el, escapeHtml, patchList, q, setClass, setHidden, setText } from './dom';
+import { homePanel } from './home-panel';
 import { icon } from './icons';
 import { toast } from './toast';
 
@@ -47,12 +48,15 @@ export class Home {
 <button class="fs-home-nav-item" type="button" data-v="reviews">${icon('comments', 16)}<span>Reviews</span></button>
 <div class="fs-home-nav-sep"></div>
 <div class="fs-home-nav-title">Agents</div>
-<button class="fs-home-nav-item is-wrap" type="button" data-a="agents">${icon('agent', 16)}<span>Claude Code, Codex, Cursor, Antigravity, Grok</span></button>
+<button class="fs-home-nav-item is-wrap" type="button" data-a="agents">${icon('agent', 16)}<span translate="no">Claude Code, Codex, Cursor, Antigravity, Grok Build</span></button>
 <div class="fs-home-nav-foot">
 <button class="fs-home-nav-item" type="button" data-a="local" title="Your PDFs stay on this computer">${icon('cloudOff', 16)}<span>Local only</span></button>
 <button class="fs-home-nav-item" type="button" data-a="help">${icon('info', 16)}<span>Help</span></button>
-<button class="fs-home-nav-item" type="button" data-a="prefs">${icon('settings', 16)}<span>Preferences</span></button>
+<button class="fs-home-nav-item" type="button" data-a="prefs" data-prefs-open aria-haspopup="dialog" aria-expanded="false">${icon('settings', 16)}<span>Preferences</span></button>
 </div></nav>
+<div class="fs-home-resizer" role="separator" aria-orientation="vertical" aria-label="Resize the side panel" title="Resize the side panel" tabindex="0" aria-valuemin="180" aria-valuemax="420" aria-valuenow="232"></div>
+<button class="fs-home-nav-hide" type="button" title="Hide the side panel" aria-label="Hide the side panel">${icon('chevronLeft', 14)}</button>
+<button class="fs-home-nav-show" type="button" title="Show the side panel" aria-label="Show the side panel">${icon('chevronRight', 14)}</button>
 <div class="fs-home-main">
 <div data-page="start">
 <div class="fs-home-head"><div><h1 class="fs-home-title"></h1><p class="fs-home-sub is-line">Read, comment, fill and sign, organize, protect and convert PDFs on this computer.</p></div><div class="fs-home-head-actions"><button class="fs-btn" type="button" data-a="path">${icon('load', 14)}Open by path</button><button class="fs-btn" type="button" data-a="merge">${icon('merge', 14)}Merge PDFs</button></div></div>
@@ -72,6 +76,7 @@ export class Home {
 </div></section>`);
     document.getElementById('app')?.appendChild(this.root);
     this.wire();
+    homePanel(this.root);
   }
 
   private wire(): void {

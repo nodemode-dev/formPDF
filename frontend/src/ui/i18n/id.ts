@@ -1687,6 +1687,7 @@ export const id: Record<string, string> = {
 "Run form calculations, formatting and checks (the standard AcroForm ones only; other scripts never run)": "Jalankan penghitungan, pemformatan, dan pemeriksaan formulir (hanya yang standar AcroForm; skrip lain tidak pernah dijalankan)",
 "Run one action on many PDFs. The PDFs you add are not changed; every result goes into a new folder in Formpdf/Exports.": "Jalankan satu tindakan pada banyak PDF. PDF yang Anda tambahkan tidak diubah; setiap hasil disimpan di folder baru di Formpdf/Exports.",
 "Saved on this computer; type a new one to replace it": "Tersimpan di komputer ini; ketik yang baru untuk menggantinya",
+"Saved, ends in {0}; type a new one to replace it": "Tersimpan, berakhiran {0}; ketik yang baru untuk menggantinya",
 "Select a grouped shape first": "Pilih bentuk yang dikelompokkan terlebih dahulu",
 "Select two or more shapes on one page first": "Pilih dua bentuk atau lebih pada satu halaman terlebih dahulu",
 "Select two or more shapes on one page to group them": "Pilih dua bentuk atau lebih pada satu halaman untuk mengelompokkannya",
@@ -2536,5 +2537,13 @@ export const id: Record<string, string> = {
 "{0} does not make pictures here. Choose OpenAI, or a model on this computer with a picture server (AUTOMATIC1111 or a compatible one), in Preferences > AI": "{0} tidak membuat gambar di sini. Pilih OpenAI, atau model di komputer ini dengan server gambar (AUTOMATIC1111 atau yang kompatibel), di Preferensi > AI",
 "Models found: {0}. Pick one in the Model field.": "Model ditemukan: {0}. Pilih salah satu di kolom Model.",
 "The provider listed no models; type the model name.": "Penyedia tidak menampilkan model; ketik nama model.",
+"Skip": "Lewati",
+"Agent dock tour": "Tur dok agen",
+"Show agent dock tour again": "Tampilkan lagi tur dok agen",
+"The tour shows the parts of the dock in a few short steps.": "Tur ini menunjukkan bagian-bagian dok dalam beberapa langkah singkat.",
+"The tour starts the next time you open the agent dock.": "Tur dimulai saat Anda membuka dok agen berikutnya.",
+"Resize the side panel": "Ubah ukuran panel samping",
+"Hide the side panel": "Sembunyikan panel samping",
+"Show the side panel": "Tampilkan panel samping",
 "Use the desktop's titlebar": "Gunakan bilah judul desktop"
 };

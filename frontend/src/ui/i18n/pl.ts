@@ -1738,6 +1738,7 @@ export const pl: Record<string, string> = {
 "Run form calculations, formatting and checks (the standard AcroForm ones only; other scripts never run)": "Uruchamiaj obliczenia, formatowanie i kontrole formularzy (tylko standardowe skrypty AcroForm; inne skrypty nigdy się nie uruchamiają)",
 "Run one action on many PDFs. The PDFs you add are not changed; every result goes into a new folder in Formpdf/Exports.": "Uruchom jedną akcję na wielu plikach PDF. Dodane pliki PDF nie są zmieniane; każdy wynik trafia do nowego folderu w Formpdf/Exports.",
 "Saved on this computer; type a new one to replace it": "Zapisano na tym komputerze; wpisz nowy, aby go zastąpić",
+"Saved, ends in {0}; type a new one to replace it": "Zapisano, kończy się na {0}; wpisz nowy, aby go zastąpić",
 "Select a grouped shape first": "Najpierw zaznacz zgrupowany kształt",
 "Select two or more shapes on one page first": "Najpierw zaznacz co najmniej dwa kształty na jednej stronie",
 "Select two or more shapes on one page to group them": "Zaznacz co najmniej dwa kształty na jednej stronie, aby je zgrupować",
@@ -2536,5 +2537,13 @@ export const pl: Record<string, string> = {
 "{0} does not make pictures here. Choose OpenAI, or a model on this computer with a picture server (AUTOMATIC1111 or a compatible one), in Preferences > AI": "{0} nie tworzy tu obrazów. Wybierz OpenAI albo model na tym komputerze z serwerem obrazów (AUTOMATIC1111 lub zgodnym) w Preferencje > AI",
 "Models found: {0}. Pick one in the Model field.": "Znalezione modele: {0}. Wybierz jeden w polu Model.",
 "The provider listed no models; type the model name.": "Dostawca nie pokazał modeli; wpisz nazwę modelu.",
+"Skip": "Pomiń",
+"Agent dock tour": "Przewodnik po panelu agentów",
+"Show agent dock tour again": "Pokaż ponownie przewodnik po panelu agentów",
+"The tour shows the parts of the dock in a few short steps.": "Przewodnik pokazuje części panelu w kilku krótkich krokach.",
+"The tour starts the next time you open the agent dock.": "Przewodnik rozpocznie się przy następnym otwarciu panelu agentów.",
+"Resize the side panel": "Zmień rozmiar panelu bocznego",
+"Hide the side panel": "Ukryj panel boczny",
+"Show the side panel": "Pokaż panel boczny",
 "Use the desktop's titlebar": "Użyj paska tytułu pulpitu"
 };

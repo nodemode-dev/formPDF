@@ -213,11 +213,11 @@ Edit > Undo agent turn (Alt+Mod+Z), or **Undo turn** next to the agent's last ch
 Help > Preferences (Mod+,) has a rail of pages. Each page holds these groups:
 
 - **General**: Comments and stamps (the author name written on comments you apply), Settings Storage, Reset, and Network (every connection formpdf could make and whether it does: today the engine and the window talk only on this computer, and the desktop update check is off).
-- **Interface**: Language, and Theme (a picker of dark and light themes, including AMOLED Black, a true-black theme for OLED screens, with an accent colour).
+- **Interface**: Language, and Theme (a picker with the Form family's 26 dark and light themes and more, including AMOLED Black, a true-black theme for OLED screens, with an accent colour).
 - **Units & Rulers**: Measurements, the units.
 - **Type**: Spelling (the dictionary language and Your words, one per line, which Check spelling accepts; more languages are Hunspell .dic and .aff pairs placed in `~/Formpdf/dictionaries/<code>/`).
 - **File Handling**: Signing (a timestamp server address, used only when you tick Add a timestamp while signing) and Forms (run standard form calculations, formats and checks).
-- **Plugins**: Plug-ins (each plug-in in the plugins folder with its state and any error, and a switch to turn it on or off) and Outside Agents (Agent access: Ask each time, Allowed or Blocked, see Consent; the agents seen since formpdf started; and the Claude Code program, folder and first message).
+- **Plugins**: Plug-ins (each plug-in in the plugins folder with its state and any error, and a switch to turn it on or off) and Outside Agents (Agent access: Ask each time, Allowed or Blocked, see Consent; the agents seen since formpdf started; the Claude Code program, folder and first message; and Show agent dock tour again, since the dock's tour shows by itself only the first time you open the dock).
 - **AI**: the provider for the Assistant tab: Off, Your agent, Anthropic or OpenAI with your API key, or a model on this computer through Ollama, LM Studio or another OpenAI-compatible server; the model, the server address, the key, which is kept in the data folder and never shown again, a picture server for local pictures, and Test the connection.
 
 ## Languages

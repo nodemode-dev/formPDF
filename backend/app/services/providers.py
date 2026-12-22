@@ -45,7 +45,10 @@ PRESETS = (
 OPENCODE_INFERENCE = "https://opencode.ai/inference/"
 OPENCODE_URLS = {"/models": "https://opencode.ai/inference/v1/models", "/messages": "https://opencode.ai/inference/anthropic/v1/messages"}
 LEGACY = {"anthropic": ("anthropic", "claude-sonnet-5-5"), "openai": ("openai", "gpt-4.1-mini"), "local": ("ollama", "llama3.1")}
-_lock = threading.Lock()
+_lock = threading.RLock()
+_held: dict[str, str] = {}
+_asked = {"once": False}
+ADOPTED = ".adopted"
 _models: dict[str, list[dict]] = {}
 
 
@@ -258,23 +261,104 @@ def _absorb(rename: dict | None = None) -> None:
     path.unlink(missing_ok=True)
 
 
-def _get(ref: str) -> str:
-    ring = _ring()
+def _look(ref: str) -> tuple[str, bool]:
+    ring, refused = _ring(), False
     if ring is not None:
         try:
             found = ring.get_password(KEYCHAIN_SERVICE, ref)
             if found:
-                return found
+                return found, False
         except Exception:
-            pass
+            refused = True
     token = _sealed().get(ref)
-    return _unseal(token) if isinstance(token, str) else ""
+    value = _unseal(token) if isinstance(token, str) else ""
+    return value, refused and not value
+
+
+def _get(ref: str) -> str:
+    return _look(ref)[0]
+
+
+seal, unseal = _seal, _unseal
+
+
+def _list_path() -> Path:
+    return config.data_dir() / "keys.json"
+
+
+def _listed() -> dict | None:
+    try:
+        found = json.loads(_list_path().read_text(encoding="utf-8"))
+        return found if isinstance(found, dict) else {}
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError):
+        return {}
+
+
+def _list(ref: str, value: str) -> None:
+    now = dict(_listed() or {})
+    was = dict(now)
+    if value:
+        _held[ref] = value
+        now[ref] = {"last4": value[-4:] if len(value) >= 8 else ""}
+    else:
+        _held.pop(ref, None)
+        now.pop(ref, None)
+    if now != was or _listed() is None:
+        _write_private(_list_path(), json.dumps(now).encode("utf-8"))
+
+
+def _adopt() -> None:
+    listed = _listed() or {}
+    if _asked["once"] or listed.get(ADOPTED) is True:
+        return
+    _asked["once"] = True
+    found = {}
+    for entry in load()["list"]:
+        if entry["key_ref"] in listed:
+            continue
+        value, refused = _look(entry["key_ref"])
+        if refused:
+            break
+        if value:
+            _held[entry["key_ref"]] = value
+            found[entry["key_ref"]] = {"last4": value[-4:] if len(value) >= 8 else ""}
+    else:
+        found[ADOPTED] = True
+    if found:
+        _write_private(_list_path(), json.dumps({**found, **listed}).encode("utf-8"))
 
 
 def key(entry: dict) -> str:
+    ref = entry["key_ref"]
     with _lock:
         _absorb()
-        return _get(entry["key_ref"])
+        _adopt()
+        if ref not in _held:
+            value, refused = _look(ref)
+            if not refused:
+                _list(ref, value)
+        return _held.get(ref, "")
+
+
+def has_key(entry: dict) -> bool:
+    with _lock:
+        _absorb()
+        _adopt()
+        return entry["key_ref"] in (_listed() or {})
+
+
+def key_ends() -> dict[str, str]:
+    return {ref.removeprefix("provider:"): v["last4"] for ref, v in (_listed() or {}).items() if isinstance(v, dict) and v.get("last4")}
+
+
+def look() -> None:
+    """The person opened the key settings: when the keychain refused the first look for older keys, asks once more."""
+    with _lock:
+        _absorb()
+        _asked["once"] = False
+        _adopt()
 
 
 def set_key(pid: str, value: str | None) -> None:
@@ -285,7 +369,9 @@ def set_key(pid: str, value: str | None) -> None:
         raise ProviderError("That does not look like an API key")
     with _lock:
         _absorb()
+        _adopt()
         _put(key_ref(pid), value)
+        _list(key_ref(pid), value)
 
 
 def _migrate(stored: dict) -> dict:

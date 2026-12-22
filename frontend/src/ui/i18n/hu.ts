@@ -1687,6 +1687,7 @@ export const hu: Record<string, string> = {
 "Run form calculations, formatting and checks (the standard AcroForm ones only; other scripts never run)": "Űrlapszámítások, formázások és ellenőrzések futtatása (csak a szabványos AcroForm-szkriptek; más szkript soha nem fut)",
 "Run one action on many PDFs. The PDFs you add are not changed; every result goes into a new folder in Formpdf/Exports.": "Egy művelet futtatása sok PDF-en. A hozzáadott PDF-ek nem módosulnak; minden eredmény egy új mappába kerül a Formpdf/Exports alatt.",
 "Saved on this computer; type a new one to replace it": "Ezen a számítógépen mentve; írjon be újat a cseréhez",
+"Saved, ends in {0}; type a new one to replace it": "Mentve, a vége {0}; írjon be újat a cseréhez",
 "Select a grouped shape first": "Előbb jelöljön ki egy csoportosított alakzatot",
 "Select two or more shapes on one page first": "Előbb jelöljön ki két vagy több alakzatot egy oldalon",
 "Select two or more shapes on one page to group them": "Jelöljön ki két vagy több alakzatot egy oldalon a csoportosításhoz",
@@ -2536,5 +2537,13 @@ export const hu: Record<string, string> = {
 "{0} does not make pictures here. Choose OpenAI, or a model on this computer with a picture server (AUTOMATIC1111 or a compatible one), in Preferences > AI": "{0} itt nem készít képeket. Válassza az OpenAI-t, vagy egy ezen a számítógépen futó modellt képszerverrel (AUTOMATIC1111 vagy kompatibilis) a Beállítások > MI alatt",
 "Models found: {0}. Pick one in the Model field.": "Talált modellek: {0}. Válasszon egyet a Modell mezőben.",
 "The provider listed no models; type the model name.": "A szolgáltató nem sorolt fel modelleket; írja be a modell nevét.",
+"Skip": "Kihagyás",
+"Agent dock tour": "Az ügynökpanel bemutatója",
+"Show agent dock tour again": "Az ügynökpanel bemutatójának megjelenítése újra",
+"The tour shows the parts of the dock in a few short steps.": "A bemutató néhány rövid lépésben megmutatja a panel részeit.",
+"The tour starts the next time you open the agent dock.": "A bemutató az ügynökpanel következő megnyitásakor indul.",
+"Resize the side panel": "Az oldalpanel átméretezése",
+"Hide the side panel": "Az oldalpanel elrejtése",
+"Show the side panel": "Az oldalpanel megjelenítése",
 "Use the desktop's titlebar": "Az asztal címsorának használata"
 };

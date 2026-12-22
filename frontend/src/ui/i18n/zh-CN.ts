@@ -1686,7 +1686,8 @@ export const zhCN: Record<string, string> = {
 "Redaction is permanent. The text, pictures, shapes, comments and form fields under each box are removed from the file, not covered; the rest of the page stays selectable and searchable. Redaction marks already in the file are applied too. Until you save, Undo brings back the version before.": "涂黑是永久性的。每个框下的文字、图片、形状、注释和表单域会从文件中删除,而不仅仅是遮盖;页面的其余部分仍可选择和搜索。文件中已有的涂黑标记也会一并应用。在保存之前,可以用“撤销”恢复到之前的版本。",
 "Run form calculations, formatting and checks (the standard AcroForm ones only; other scripts never run)": "运行表单计算、格式设置和验证(仅限 AcroForm 标准功能;其他脚本一律不运行)",
 "Run one action on many PDFs. The PDFs you add are not changed; every result goes into a new folder in Formpdf/Exports.": "对多个 PDF 执行同一操作。你添加的 PDF 不会被更改;所有结果都会放入 Formpdf/Exports 中的新文件夹。",
-"Saved on this computer; type a new one to replace it": "已保存在这台电脑上;输入新的即可替换",
+"Saved, ends in {0}; type a new one to replace it": "已保存，结尾为 {0}；输入新的即可替换",
+"Saved on this computer; type a new one to replace it":"已保存在这台电脑上;输入新的即可替换",
 "Select a grouped shape first": "请先选择一个已组合的形状",
 "Select two or more shapes on one page first": "请先选择同一页上的两个或更多形状",
 "Select two or more shapes on one page to group them": "选择同一页上的两个或更多形状即可组合",
@@ -2536,5 +2537,13 @@ export const zhCN: Record<string, string> = {
 "{0} does not make pictures here. Choose OpenAI, or a model on this computer with a picture server (AUTOMATIC1111 or a compatible one), in Preferences > AI": "{0} 不能在这里生成图片。请在“偏好设置”>“AI”中选择 OpenAI，或本机上带图片服务器（AUTOMATIC1111 或兼容服务器）的模型",
 "Models found: {0}. Pick one in the Model field.": "找到的模型：{0}。请在“模型”字段中选择一个。",
 "The provider listed no models; type the model name.": "提供商没有列出模型；请输入模型名称。",
+"Skip": "跳过",
+"Agent dock tour": "智能体面板导览",
+"Show agent dock tour again": "再次显示智能体面板导览",
+"The tour shows the parts of the dock in a few short steps.": "导览用几个简短的步骤介绍面板的各个部分。",
+"The tour starts the next time you open the agent dock.": "下次打开智能体面板时，导览就会开始。",
+"Resize the side panel": "调整侧面板大小",
+"Hide the side panel": "隐藏侧面板",
+"Show the side panel": "显示侧面板",
 "Use the desktop's titlebar": "使用桌面的标题栏"
 };

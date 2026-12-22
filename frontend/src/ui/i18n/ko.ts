@@ -1687,6 +1687,7 @@ export const ko: Record<string, string> = {
 "Run form calculations, formatting and checks (the standard AcroForm ones only; other scripts never run)": "양식 계산, 서식 지정 및 유효성 검사 실행(AcroForm 표준 기능만 해당하며, 다른 스크립트는 실행되지 않음)",
 "Run one action on many PDFs. The PDFs you add are not changed; every result goes into a new folder in Formpdf/Exports.": "여러 PDF에 하나의 작업을 실행합니다. 추가한 PDF는 변경되지 않으며, 모든 결과는 Formpdf/Exports의 새 폴더에 저장됩니다.",
 "Saved on this computer; type a new one to replace it": "이 컴퓨터에 저장되어 있습니다. 새 키를 입력하면 바뀝니다",
+"Saved, ends in {0}; type a new one to replace it": "저장됨, 끝자리 {0}. 새 키를 입력하면 바뀝니다",
 "Select a grouped shape first": "먼저 그룹화된 도형을 선택하세요",
 "Select two or more shapes on one page first": "먼저 한 페이지의 도형을 둘 이상 선택하세요",
 "Select two or more shapes on one page to group them": "한 페이지의 도형을 둘 이상 선택하면 그룹화할 수 있습니다",
@@ -2536,5 +2537,13 @@ export const ko: Record<string, string> = {
 "{0} does not make pictures here. Choose OpenAI, or a model on this computer with a picture server (AUTOMATIC1111 or a compatible one), in Preferences > AI": "{0}은(는) 여기서 그림을 만들지 않습니다. 환경설정 > AI에서 OpenAI나, 그림 서버(AUTOMATIC1111 또는 호환 서버)가 있는 이 컴퓨터의 모델을 선택하세요",
 "Models found: {0}. Pick one in the Model field.": "찾은 모델: {0}. 모델 필드에서 하나를 고르세요.",
 "The provider listed no models; type the model name.": "제공자가 모델을 나열하지 않았습니다. 모델 이름을 입력하세요.",
+"Skip": "건너뛰기",
+"Agent dock tour": "에이전트 도크 둘러보기",
+"Show agent dock tour again": "에이전트 도크 둘러보기 다시 표시",
+"The tour shows the parts of the dock in a few short steps.": "둘러보기는 도크의 각 부분을 몇 가지 짧은 단계로 보여 줍니다.",
+"The tour starts the next time you open the agent dock.": "다음에 에이전트 도크를 열면 둘러보기가 시작됩니다.",
+"Resize the side panel": "측면 패널 크기 조정",
+"Hide the side panel": "측면 패널 숨기기",
+"Show the side panel": "측면 패널 표시",
 "Use the desktop's titlebar": "데스크톱 제목 표시줄 사용"
 };

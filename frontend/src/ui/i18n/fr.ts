@@ -1687,6 +1687,7 @@ export const fr: Record<string, string> = {
 "Run form calculations, formatting and checks (the standard AcroForm ones only; other scripts never run)": "Exécuter les calculs, mises en forme et vérifications de formulaire (uniquement les standards AcroForm ; les autres scripts ne sont jamais exécutés)",
 "Run one action on many PDFs. The PDFs you add are not changed; every result goes into a new folder in Formpdf/Exports.": "Exécutez une action sur plusieurs PDF. Les PDF ajoutés ne sont pas modifiés ; chaque résultat est placé dans un nouveau dossier de Formpdf/Exports.",
 "Saved on this computer; type a new one to replace it": "Enregistrée sur cet ordinateur ; saisissez-en une nouvelle pour la remplacer",
+"Saved, ends in {0}; type a new one to replace it": "Enregistrée, se termine par {0} ; saisissez-en une nouvelle pour la remplacer",
 "Select a grouped shape first": "Sélectionnez d'abord une forme groupée",
 "Select two or more shapes on one page first": "Sélectionnez d'abord au moins deux formes sur une même page",
 "Select two or more shapes on one page to group them": "Sélectionnez au moins deux formes sur une même page pour les grouper",
@@ -2536,5 +2537,13 @@ export const fr: Record<string, string> = {
 "{0} does not make pictures here. Choose OpenAI, or a model on this computer with a picture server (AUTOMATIC1111 or a compatible one), in Preferences > AI": "{0} ne crée pas d'images ici. Choisissez OpenAI, ou un modèle sur cet ordinateur avec un serveur d'images (AUTOMATIC1111 ou compatible), dans Préférences > IA",
 "Models found: {0}. Pick one in the Model field.": "Modèles trouvés : {0}. Choisissez-en un dans le champ Modèle.",
 "The provider listed no models; type the model name.": "Le fournisseur n'a listé aucun modèle ; saisissez le nom du modèle.",
+"Skip": "Passer",
+"Agent dock tour": "Visite du dock des agents",
+"Show agent dock tour again": "Revoir la visite du dock des agents",
+"The tour shows the parts of the dock in a few short steps.": "La visite présente les parties du dock en quelques étapes courtes.",
+"The tour starts the next time you open the agent dock.": "La visite commencera à la prochaine ouverture du dock des agents.",
+"Resize the side panel": "Redimensionner le volet latéral",
+"Hide the side panel": "Masquer le volet latéral",
+"Show the side panel": "Afficher le volet latéral",
 "Use the desktop's titlebar": "Utiliser la barre de titre du bureau"
 };

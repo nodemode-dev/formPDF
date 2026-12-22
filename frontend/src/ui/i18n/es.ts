@@ -1687,6 +1687,7 @@ export const es: Record<string, string> = {
 "Run form calculations, formatting and checks (the standard AcroForm ones only; other scripts never run)": "Ejecutar cálculos, formatos y comprobaciones de formulario (solo los estándar de AcroForm; los demás scripts nunca se ejecutan)",
 "Run one action on many PDFs. The PDFs you add are not changed; every result goes into a new folder in Formpdf/Exports.": "Ejecute una acción en varios PDF. Los PDF que añada no se modifican; cada resultado va a una carpeta nueva en Formpdf/Exports.",
 "Saved on this computer; type a new one to replace it": "Guardada en este ordenador; escriba una nueva para reemplazarla",
+"Saved, ends in {0}; type a new one to replace it": "Guardada, termina en {0}; escriba una nueva para reemplazarla",
 "Select a grouped shape first": "Seleccione primero una forma agrupada",
 "Select two or more shapes on one page first": "Seleccione primero dos o más formas de una misma página",
 "Select two or more shapes on one page to group them": "Seleccione dos o más formas de una misma página para agruparlas",
@@ -2536,5 +2537,13 @@ export const es: Record<string, string> = {
 "{0} does not make pictures here. Choose OpenAI, or a model on this computer with a picture server (AUTOMATIC1111 or a compatible one), in Preferences > AI": "{0} no crea imágenes aquí. Elija OpenAI, o un modelo en este equipo con un servidor de imágenes (AUTOMATIC1111 o uno compatible), en Preferencias > IA",
 "Models found: {0}. Pick one in the Model field.": "Modelos encontrados: {0}. Elija uno en el campo Modelo.",
 "The provider listed no models; type the model name.": "El proveedor no mostró modelos; escriba el nombre del modelo.",
+"Skip": "Omitir",
+"Agent dock tour": "Visita del panel de agentes",
+"Show agent dock tour again": "Mostrar de nuevo la visita del panel de agentes",
+"The tour shows the parts of the dock in a few short steps.": "La visita muestra las partes del panel en unos pocos pasos breves.",
+"The tour starts the next time you open the agent dock.": "La visita empieza la próxima vez que abras el panel de agentes.",
+"Resize the side panel": "Cambiar el tamaño del panel lateral",
+"Hide the side panel": "Ocultar el panel lateral",
+"Show the side panel": "Mostrar el panel lateral",
 "Use the desktop's titlebar": "Usar la barra de título del escritorio"
 };

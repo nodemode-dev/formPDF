@@ -1738,6 +1738,7 @@ export const ru: Record<string, string> = {
 "Run form calculations, formatting and checks (the standard AcroForm ones only; other scripts never run)": "Выполнять вычисления, форматирование и проверки форм (только стандартные скрипты AcroForm; другие скрипты не запускаются никогда)",
 "Run one action on many PDFs. The PDFs you add are not changed; every result goes into a new folder in Formpdf/Exports.": "Выполните одно действие над многими PDF. Добавленные PDF не изменяются; каждый результат попадает в новую папку в Formpdf/Exports.",
 "Saved on this computer; type a new one to replace it": "Сохранено на этом компьютере; введите новый ключ, чтобы заменить его",
+"Saved, ends in {0}; type a new one to replace it": "Сохранён, оканчивается на {0}; введите новый ключ, чтобы заменить его",
 "Select a grouped shape first": "Сначала выберите сгруппированную фигуру",
 "Select two or more shapes on one page first": "Сначала выберите две или более фигуры на одной странице",
 "Select two or more shapes on one page to group them": "Выберите две или более фигуры на одной странице, чтобы сгруппировать их",
@@ -2536,5 +2537,13 @@ export const ru: Record<string, string> = {
 "{0} does not make pictures here. Choose OpenAI, or a model on this computer with a picture server (AUTOMATIC1111 or a compatible one), in Preferences > AI": "{0} не создаёт здесь изображения. Выберите OpenAI или модель на этом компьютере с сервером изображений (AUTOMATIC1111 или совместимым) в «Настройки > ИИ»",
 "Models found: {0}. Pick one in the Model field.": "Найдено моделей: {0}. Выберите одну в поле «Модель».",
 "The provider listed no models; type the model name.": "Провайдер не показал моделей; введите название модели.",
+"Skip": "Пропустить",
+"Agent dock tour": "Знакомство с панелью агентов",
+"Show agent dock tour again": "Показать знакомство с панелью агентов снова",
+"The tour shows the parts of the dock in a few short steps.": "Знакомство показывает части панели за несколько коротких шагов.",
+"The tour starts the next time you open the agent dock.": "Знакомство начнётся, когда вы в следующий раз откроете панель агентов.",
+"Resize the side panel": "Изменить размер боковой панели",
+"Hide the side panel": "Скрыть боковую панель",
+"Show the side panel": "Показать боковую панель",
 "Use the desktop's titlebar": "Использовать заголовок окна рабочего стола"
 };

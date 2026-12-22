@@ -1686,7 +1686,8 @@ export const zhTW: Record<string, string> = {
 "Redaction is permanent. The text, pictures, shapes, comments and form fields under each box are removed from the file, not covered; the rest of the page stays selectable and searchable. Redaction marks already in the file are applied too. Until you save, Undo brings back the version before.": "塗黑是永久性的。每個框下的文字、圖片、形狀、註解和表單欄位會從檔案中刪除,而不只是遮蓋;頁面的其餘部分仍可選取和搜尋。檔案中已有的塗黑標記也會一併套用。在儲存之前,可以用「復原」還原到之前的版本。",
 "Run form calculations, formatting and checks (the standard AcroForm ones only; other scripts never run)": "執行表單計算、格式設定和驗證(僅限 AcroForm 標準功能;其他指令碼一律不執行)",
 "Run one action on many PDFs. The PDFs you add are not changed; every result goes into a new folder in Formpdf/Exports.": "對多個 PDF 執行同一個動作。你加入的 PDF 不會被變更;所有結果都會放入 Formpdf/Exports 中的新資料夾。",
-"Saved on this computer; type a new one to replace it": "已儲存在這部電腦上;輸入新的即可取代",
+"Saved, ends in {0}; type a new one to replace it": "已儲存，結尾為 {0}；輸入新的即可取代",
+"Saved on this computer; type a new one to replace it":"已儲存在這部電腦上;輸入新的即可取代",
 "Select a grouped shape first": "請先選取一個已群組的形狀",
 "Select two or more shapes on one page first": "請先選取同一頁上的兩個或更多形狀",
 "Select two or more shapes on one page to group them": "選取同一頁上的兩個或更多形狀即可群組",
@@ -2536,5 +2537,13 @@ export const zhTW: Record<string, string> = {
 "{0} does not make pictures here. Choose OpenAI, or a model on this computer with a picture server (AUTOMATIC1111 or a compatible one), in Preferences > AI": "{0} 無法在這裡產生圖片。請在「偏好設定」>「AI」中選擇 OpenAI，或本機上具備圖片伺服器（AUTOMATIC1111 或相容伺服器）的模型",
 "Models found: {0}. Pick one in the Model field.": "找到的模型：{0}。請在「模型」欄位中選擇一個。",
 "The provider listed no models; type the model name.": "供應商沒有列出模型；請輸入模型名稱。",
+"Skip": "略過",
+"Agent dock tour": "代理程式面板導覽",
+"Show agent dock tour again": "再次顯示代理程式面板導覽",
+"The tour shows the parts of the dock in a few short steps.": "導覽以幾個簡短的步驟介紹面板的各個部分。",
+"The tour starts the next time you open the agent dock.": "下次開啟代理程式面板時，導覽就會開始。",
+"Resize the side panel": "調整側邊面板大小",
+"Hide the side panel": "隱藏側邊面板",
+"Show the side panel": "顯示側邊面板",
 "Use the desktop's titlebar": "使用桌面的標題列"
 };

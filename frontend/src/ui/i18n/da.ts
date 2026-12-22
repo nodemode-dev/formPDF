@@ -1687,6 +1687,7 @@ export const da: Record<string, string> = {
 "Run form calculations, formatting and checks (the standard AcroForm ones only; other scripts never run)": "Kør formularberegninger, formatering og kontroller (kun AcroForm-standardfunktionerne; andre scripts kører aldrig)",
 "Run one action on many PDFs. The PDFs you add are not changed; every result goes into a new folder in Formpdf/Exports.": "Kør én handling på mange PDF'er. De PDF'er, du tilføjer, ændres ikke; hvert resultat lægges i en ny mappe i Formpdf/Exports.",
 "Saved on this computer; type a new one to replace it": "Gemt på denne computer; skriv en ny for at erstatte den",
+"Saved, ends in {0}; type a new one to replace it": "Gemt, ender på {0}; skriv en ny for at erstatte den",
 "Select a grouped shape first": "Markér først en grupperet figur",
 "Select two or more shapes on one page first": "Markér først to eller flere figurer på én side",
 "Select two or more shapes on one page to group them": "Markér to eller flere figurer på én side for at gruppere dem",
@@ -2536,5 +2537,13 @@ export const da: Record<string, string> = {
 "{0} does not make pictures here. Choose OpenAI, or a model on this computer with a picture server (AUTOMATIC1111 or a compatible one), in Preferences > AI": "{0} laver ikke billeder her. Vælg OpenAI, eller en model på denne computer med en billedserver (AUTOMATIC1111 eller kompatibel), i Indstillinger > AI",
 "Models found: {0}. Pick one in the Model field.": "Fundne modeller: {0}. Vælg en i feltet Model.",
 "The provider listed no models; type the model name.": "Udbyderen viste ingen modeller; skriv modellens navn.",
+"Skip": "Spring over",
+"Agent dock tour": "Rundvisning i agentpanelet",
+"Show agent dock tour again": "Vis rundvisningen i agentpanelet igen",
+"The tour shows the parts of the dock in a few short steps.": "Rundvisningen viser panelets dele i nogle få korte trin.",
+"The tour starts the next time you open the agent dock.": "Rundvisningen starter, næste gang du åbner agentpanelet.",
+"Resize the side panel": "Tilpas størrelsen på sidepanelet",
+"Hide the side panel": "Skjul sidepanelet",
+"Show the side panel": "Vis sidepanelet",
 "Use the desktop's titlebar": "Brug skrivebordets titellinje"
 };

@@ -9,6 +9,7 @@ import { language, languages, setLanguage, t } from './i18n';
 import { isLang } from './i18n/langs';
 import { el, escapeHtml, patchList, q, setChecked, setClass, setDisabled, setHidden, setHtml, setText, setValue } from './dom';
 import { icon } from './icons';
+import { keepInside, movable, railKeys } from './prefs-frame';
 import { keyHeaders } from '../io/window-key';
 import { STORAGE_KEY, THEMES, readChoice, setAccent, setTheme, themeSwatchesHtml } from './themes';
 import { toast } from './toast';
@@ -16,7 +17,7 @@ import { setScale, syncScale, UI_SCALE_EVENT, UI_SCALE_PRESETS } from './ui-scal
 
 interface NetRow { id: string; name: string; state: string; note: string }
 interface AiEntry { id: string; kind: 'preset' | 'custom'; name: string; base_url: string; model: string; key_ref: string }
-interface AiInfo { provider: string; model: string; base: string; name: string; kind: string; local: boolean; imageModel: string; imageBase: string; imageDefaults: Record<string, string>; keys: Record<string, boolean>; providers: { active: string; list: AiEntry[] }; presets: Array<{ id: string; name: string; base_url: string; local: boolean }> }
+interface AiInfo { provider: string; model: string; base: string; name: string; kind: string; local: boolean; imageModel: string; imageBase: string; imageDefaults: Record<string, string>; keys: Record<string, boolean>; keyEnds: Record<string, string>; providers: { active: string; list: AiEntry[] }; presets: Array<{ id: string; name: string; base_url: string; local: boolean }> }
 
 type Settings = Record<string, unknown>;
 
@@ -28,7 +29,7 @@ export function applyLang(code: string): void {
   const tag = (code || 'en_US').replace('_', '-');
   if (document.documentElement.dataset.spellLang !== tag) document.documentElement.dataset.spellLang = tag;
 }
-interface AgentHooks { agentAccess: () => string; setAccess: (mode: string) => void }
+interface AgentHooks { agentAccess: () => string; setAccess: (mode: string) => void; tourAgain?: () => boolean }
 interface SeenAgent { name: string; channel: string; calls: number; last: number }
 
 const ACCESS_OPTIONS = '<option value="ask">Ask each time</option><option value="allowed">Allowed</option><option value="blocked">Blocked</option>';
@@ -38,6 +39,7 @@ const CHANNEL_LABEL: Record<string, string> = { inapp: 'Built in', stdio: 'Comma
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 const setAttr = (node: Element, name: string, value: string): void => { if (node.getAttribute(name) !== value) node.setAttribute(name, value); };
 const RAIL_KEY = 'formpdf.prefsRailCollapsed';
+const SPOT_KEY = 'formpdf.dialogSpots';
 const KEY_PREFIXES = ['formpdf.', 'fs-'];
 const RAIL_ICONS: Record<string, string> = { General: 'pfGeneral', Interface: 'pfInterface', 'Units & Rulers': 'pfUnits', Type: 'pfType', 'File Handling': 'pfFile', Plugins: 'pfPlugins', AI: 'pfAssistant', About: 'pfAbout' };
 const ACCENTS = ['#ff5d7a', '#f97316', '#ef4444', '#ec4899', '#a855f7', '#6366f1', '#3b82f6', '#14b8a6', '#22c55e', '#eab308'];
@@ -119,6 +121,11 @@ class PreferencesDialog extends Dialog {
   private wireD = '';
   private portY = -1;
   private syncScale: () => void = () => undefined;
+  private settle: () => void = () => undefined;
+
+  private expandGears(on: boolean): void {
+    for (const b of Array.from(document.querySelectorAll('[data-prefs-open]'))) setAttr(b, 'aria-expanded', String(on));
+  }
 
   constructor() {
     super('Preferences', 560);
@@ -179,6 +186,8 @@ class PreferencesDialog extends Dialog {
 <label class="fs-field"><span>Claude Code folder</span><input class="fs-input fs-dlg-pref-claudefolder" type="text" spellcheck="false" placeholder="Leave empty to use the Agent folder in Formpdf"></label>
 <label class="fs-field"><span>First message</span><input class="fs-input fs-dlg-pref-claudefirst" type="text" spellcheck="false" placeholder="Optional; sent when Claude Code starts"></label>
 <div class="fs-field"><span></span><span class="fs-note fs-dlg-claude-say" aria-live="polite"></span></div>
+<div class="fs-field"><span>Agent dock tour</span><button class="fs-btn fs-btn-sm" type="button" data-f="touragain">Show agent dock tour again</button></div>
+<p class="fs-note fs-dlg-tour-say" aria-live="polite">The tour shows the parts of the dock in a few short steps.</p>
 <p class="fs-note fs-dlg-seal-say" aria-live="polite"></p>
 </section>
 <section class="fs-prefs-group" data-in="General"><h3 class="fs-prefs-label">Network</h3>
@@ -226,6 +235,11 @@ class PreferencesDialog extends Dialog {
     });
     for (const b of Array.from(this.themes.querySelectorAll<HTMLElement>('[data-theme-id]'))) { b.setAttribute('type', 'button'); b.setAttribute('aria-label', b.title); }
     this.button('Done', 'primary', () => this.close());
+    this.onClose = () => this.expandGears(false);
+    q(box, '[data-f="touragain"]').addEventListener('click', () => {
+      if (this.h?.tourAgain?.()) this.close();
+      else setText(q(box, '.fs-dlg-tour-say'), 'The tour starts the next time you open the agent dock.');
+    });
     this.themes.addEventListener('click', (e) => {
       const id = (e.target as HTMLElement).closest<HTMLElement>('[data-theme-id]')?.dataset.themeId;
       if (id && THEMES[id]) { setTheme(id); this.syncLook(); }
@@ -303,6 +317,9 @@ class PreferencesDialog extends Dialog {
     const wire = el<HTMLElement>('<svg class="fs-prefs-wire" aria-hidden="true"><path class="fs-prefs-wire-shade"></path><path class="fs-prefs-wire-line"></path></svg>') as unknown as SVGSVGElement;
     const port = el('<span class="fs-prefs-port" aria-hidden="true"></span>');
     frame.append(rail, wire, port);
+    railKeys(this.nav, (name) => this.showSection(name, 'smooth'));
+    keepInside(this.scrim, frame, () => this.close());
+    this.settle = movable(frame, q<HTMLElement>(frame, '.fs-dialog-head'), SPOT_KEY);
     this.shell = { frame, rail, port, shade: q<SVGPathElement>(wire, '.fs-prefs-wire-shade'), line: q<SVGPathElement>(wire, '.fs-prefs-wire-line') };
     this.pages.addEventListener('scroll', () => this.queueSpy(), { passive: true });
     new ResizeObserver(() => this.queueWire()).observe(frame);
@@ -352,7 +369,7 @@ class PreferencesDialog extends Dialog {
     if (this.current === name) return;
     this.current = name;
     for (const [n, page] of this.sections) setClass(page, 'is-current', n === name);
-    for (const tab of Array.from(this.nav.children) as HTMLElement[]) { const on = tab.dataset.section === name; setClass(tab, 'is-active', on); setAttr(tab, 'aria-selected', String(on)); }
+    for (const tab of Array.from(this.nav.children) as HTMLElement[]) { const on = tab.dataset.section === name; setClass(tab, 'is-active', on); setAttr(tab, 'aria-selected', String(on)); setAttr(tab, 'tabindex', on ? '0' : '-1'); }
     this.queueWire();
   }
 
@@ -454,8 +471,8 @@ class PreferencesDialog extends Dialog {
     ai('base').placeholder = preset?.base_url ?? (custom ? 'https://example.com/v1' : '');
     setValue(ai('imgbase'), s.local ? s.imageBase : '');
     ai('imgbase').placeholder = s.imageDefaults.imageBase ?? '';
-    const has = !own && s.keys[s.provider];
-    ai('key').placeholder = own ? 'Not needed' : has ? 'Saved on this computer; type a new one to replace it' : s.local ? 'Only if your server needs one' : 'Paste your key; it stays on this computer';
+    const has = !own && s.keys[s.provider], end = s.keyEnds[s.provider];
+    ai('key').placeholder = own ? 'Not needed' : has ? (end ? `Saved, ends in ${end}; type a new one to replace it` : 'Saved on this computer; type a new one to replace it') : s.local ? 'Only if your server needs one' : 'Paste your key; it stays on this computer';
     setDisabled(ai('model'), own);
     setDisabled(ai('base'), own || (!!preset && !preset.local));
     setDisabled(ai('key'), own);
@@ -592,7 +609,10 @@ class PreferencesDialog extends Dialog {
     setChecked(q<HTMLInputElement>(this.body, '[data-f="menuentry"]'), entry?.enabled === true);
     setValue(this.access, h.agentAccess());
     this.open(this.nav.querySelector<HTMLElement>('.is-active') ?? this.nav.querySelector<HTMLElement>('.fs-prefs-railtab'));
-    this.markSection(this.current || 'General');
+    this.settle();
+    this.expandGears(true);
+    setText(q(this.body, '.fs-dlg-tour-say'), 'The tour shows the parts of the dock in a few short steps.');
+    this.showSection(this.current || 'General', 'auto');
     this.queueWire();
     void this.loadPlugs();
     void this.loadClaude();
@@ -628,7 +648,7 @@ class PreferencesDialog extends Dialog {
       this.fillNet((c.network as NetRow[] | undefined) ?? []);
       setText(this.dataDir, str(c.dataDir) || 'Starts with the engine');
     }).catch(() => undefined);
-    void api.get<AiInfo>('/api/ai/settings').then((s) => this.fillAi(s)).catch(() => undefined);
+    void api.get<AiInfo>('/api/ai/settings?look=1').then((s) => this.fillAi(s)).catch(() => undefined);
   }
 }
 

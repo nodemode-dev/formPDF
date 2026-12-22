@@ -1280,4 +1280,24 @@ The family titlebar is one row: app icon, menus, title, caption buttons, which t
 
 GHSA-p4f5-76q4-ffq7 (critical): Vite 8.3.0 to 8.3.6 lets a dev server exposed to the network run code sent to it, so the 8.3.5 from entry 92 put CI's `npm audit` back to failing. The window's and the demo's dev servers are never exposed (`host: false` in both `vite.config.ts` files) and Vite does not ship in the app, so no user was at risk; the move keeps the family rule of zero findings. Both folders now pin 8.3.8 exactly, as they pin every dev tool: the fix landed in 8.3.7 and 8.3.8 is the newest 8.3 release, and 8.4.x was left alone so the window and the demo stay on the minor they were built and checked with. The lock files are `npm install --save-exact vite@8.3.8`'s output; they also move Vite's own dependencies (rolldown and its bindings to 1.2.19, `@rolldown/pluginutils` 1.1.2, in the window also `@oxc-project/types` 0.156.0, postcss 8.5.35 and source-map-js 1.3.0, and in both the optional wasm32 binding's entries). Checked in each folder: `npm ci` on a clean `node_modules`, `npm audit` (0 vulnerabilities) and `npm run build` pass. The demo's committed `assets/demo.js` and `demo.css` were not rebuilt in this change; release commits rebuild them, as the last three did.
 
+## 165. The menu bar and every menu from the keyboard · _v0.74.0 (ui/menu.ts PopupMenu.items, step, enter, leave, stepBack, escape, MenuBar.key, altUp, first, open, openFold, giveBack; styles/shell.css .fs-menu-btn, .is-menu-mnemonics; styles/dialogs.css .fs-menu-item)
+
+FormVis's rules for the bar, ported into these classes. Alt pressed and released alone puts focus on the first menu, Alt with a menu's first letter opens it, F10 opens the first one, and holding Alt underlines the letters. In an open menu the arrows, Home, End, Enter, Space, Escape, Tab and typed letters work, submenus included, and focus goes back to where it was. The menus opened by a button (Open, page display, workspaces) take the same keys and close on Escape. Where the bar is folded into one button, that button takes them. Home covers the bar, so the bar takes no key while Home shows. A pointer press, or a move with a button down, cancels the lone Alt.
+
+## 166. Home's side panel hides and resizes · _v0.74.0 (ui/home-panel.ts homePanel; ui/home.ts; styles/shell.css .fs-home-resizer, .fs-home-nav-hide, .fs-home-nav-show)
+
+FormDeck's panel: 232 px, 180 to 420 by dragging the seam, hidden below 120 or with the arrow tab, a double-click back to 232, and arrow keys, Home, End and Enter on the seam. Width and state are read before Home is shown, so its first frame is right. The page sits in the grid's last column, so it does not move when the panel leaves. The keys are `formpdf.homeNav` and `formpdf.homeNavHidden`, written when a drag ends and never during it.
+
+## 167. The dock's tour once, and the window's settings on any port · _v0.74.0 (app.ts tourSeen, keepTour, tourAgain, firstRun; dock-adapter.ts setDockTourSeen; ../../src-tauri/src/window_store.rs; ../../backend/app/routers/system.py set_settings agentTourSeen)
+
+The engine takes a new port at each start, and a web view keeps `localStorage` for each port, so the dock's "seen" mark was lost and the tour came back every time; so were the theme and the panel sizes. The mark is now `agentTourSeen` in the engine's settings, set when the tour starts, and the tour waits until the settings have been read. For the rest the shell keeps the window's storage in `window-store.json` in the app's config folder and puts it back before any page script runs (`window_store.rs`, FormPath's file). Nothing secret is in that storage: the window key is not kept there and provider keys never reach the page. "Show agent dock tour again" is in Preferences, Plugins, Outside Agents, and in the command search.
+
+## 168. All 26 family themes · _v0.74.0 (ui/themes.ts THEMES; ../index.html PROFILES)
+
+Graphite, Dusk, Fjord, Aurora and Cocoa come from FormDeck's table, in the bundle and in the head script, so neither flashes. The eight themes the picker held back (Ember, Violet Haze, Slate, Mono Ink, Deep Ocean, Rose Noir, Terminal Green, High Contrast) are offered again; the README already said 26.
+
+## 169. Preferences: a gear in the title bar, keys on the rail, a window that moves · _v0.74.0 (pdf/workbench.ts SHELL; ui/prefs-frame.ts railKeys, keepInside, movable; ui/app-dialogs.ts PreferencesDialog; styles/app-dialogs.css)
+
+The workbench had no button for Preferences. The family's gear sits at the right end of the title bar, before Close. Up, Down, Home and End walk the rail, which is one Tab stop; Tab stays inside the window and Mod+comma closes it again. Dragging the head moves the window with its rail and wire, and the place is kept in `formpdf.dialogSpots`, held so that part of the head can always be reached. Under 900 px the rail shows icons only. `prefs-frame.ts` is the same file as FormDeck's.
+
 

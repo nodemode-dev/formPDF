@@ -134,7 +134,7 @@ def get_settings() -> dict:
 @router.post("/settings")
 def set_settings(patch: dict, request: Request) -> dict:
     window_key.require(request)
-    allowed = {k: v for k, v in patch.items() if k in {"agentsAllowed", "outsideAgents", "claudeBin", "codexBin", "cursorBin", "antigravityBin", "grokBin", "claudeFolder", "claudeFirstMessage", "author", "units", "spellLang", "timestampUrl", "formScripts", "language", "sealNote", agent_paths.SETTING}}
+    allowed = {k: v for k, v in patch.items() if k in {"agentsAllowed", "outsideAgents", "claudeBin", "codexBin", "cursorBin", "antigravityBin", "grokBin", "claudeFolder", "claudeFirstMessage", "author", "units", "spellLang", "timestampUrl", "formScripts", "language", "sealNote", "agentTourSeen", agent_paths.SETTING}}
     if agent_paths.SETTING in allowed:
         try:
             allowed[agent_paths.SETTING] = agent_paths.setting_folders(allowed[agent_paths.SETTING])
@@ -142,6 +142,8 @@ def set_settings(patch: dict, request: Request) -> dict:
             raise HTTPException(400, str(exc)) from None
     if "sealNote" in allowed:
         allowed["sealNote"] = ""
+    if "agentTourSeen" in allowed:
+        allowed["agentTourSeen"] = allowed["agentTourSeen"] is True
     if "outsideAgents" in allowed:
         if allowed["outsideAgents"] not in ("ask", "allowed", "blocked"):
             raise HTTPException(400, "Agent access is ask, allowed or blocked")

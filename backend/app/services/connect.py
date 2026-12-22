@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Callable
 
 from app.core import config
-from app.services import connect_ids
+from app.services import connect_ids, providers
 
 KEYCHAIN = "formpdf-connect"
 WAIT_SECONDS = 600
@@ -123,16 +123,24 @@ def load(name: str) -> dict | None:
             raw = ring.get_password(KEYCHAIN, name)
         except Exception:
             raw = None
+    plain = False
     if raw is None and _file(name).is_file():
         try:
             raw = _file(name).read_text(encoding="utf-8")
         except OSError:
             raw = None
+        plain = bool(raw) and raw.lstrip().startswith("{")
+        if raw and not plain:
+            raw = providers.unseal(raw)
     try:
         data = json.loads(raw) if raw else None
     except ValueError:
         return None
-    return data if isinstance(data, dict) else None
+    if not isinstance(data, dict):
+        return None
+    if plain:
+        store(name, data)
+    return data
 
 
 def store(name: str, data: dict | None) -> None:
@@ -158,10 +166,15 @@ def store(name: str, data: dict | None) -> None:
         except OSError:
             pass
         return
+    if ring is not None:
+        try:
+            ring.delete_password(KEYCHAIN, name)
+        except Exception:
+            pass
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     part = path.with_name(path.name + ".part")
     with os.fdopen(os.open(part, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
-        f.write(text)
+        f.write(providers.seal(text))
     os.replace(part, path)
 
 

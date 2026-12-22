@@ -36,6 +36,15 @@ export interface DockHooks {
   missing(kind: 'claude'): void;
   ask(): void;
   aiSettings(): void;
+  firstRun(): boolean;
+}
+
+export function setDockTourSeen(on: boolean): void {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(DOCK_KEY) ?? 'null');
+    const { seen: _old, ...rest } = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+    localStorage.setItem(DOCK_KEY, JSON.stringify(on ? { ...rest, seen: true } : rest));
+  } catch { return; }
 }
 
 export interface ConsentDesk { arrive(id: string, args: Record<string, unknown>): void; gone(id: string): void }
@@ -167,6 +176,7 @@ export function formpdfDock(o: DockHooks): { adapter: DockAdapter<OwnKind>; desk
       lead: "Ask Claude about the open PDF in the line below: summarise it, find and redact, fill a form, fix headers, prepare it for print. It works through formpdf's tools, every change shows in the window, and each turn can be undone.",
     },
     strings: {
+      tourClose: 'Skip',
       terminal: 'Agent dock',
       resize: 'Resize the agent dock',
       terminals: 'Terminals and chat',
@@ -184,6 +194,7 @@ export function formpdfDock(o: DockHooks): { adapter: DockAdapter<OwnKind>; desk
     placement: { mode: 'own', storage: { key: DOCK_KEY, legacy: dockLegacy }, sizes: DOCK_SIZES },
     isDockChord: (e) => isDockCombo(e) && !e.shiftKey && !e.altKey && !o.layerOpen(),
     chordLabel: () => `${mod}+J`,
+    firstRun: () => o.firstRun(),
     passKey: (e) => isDockCombo(e) && (e.shiftKey || e.altKey),
     tabs: () => (onAndroid() ? { builtin: [], own: mobileTabs } : { builtin: ['chat', 'shell', 'claude', 'codex', 'opencode', 'grok', 'cursor', 'antigravity', 'ollama'] as Array<DockKind | OwnKind>, own: desktopTabs }),
     classes: { iconButton: 'fs-icon-btn is-sm', button: 'fs-btn fs-btn-sm', primaryButton: 'fs-btn-primary', input: 'fs-input', select: 'fs-input', note: 'fs-note' },

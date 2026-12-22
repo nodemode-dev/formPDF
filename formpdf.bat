@@ -16,6 +16,10 @@ set "SEEN=1"
 goto :collect
 :dispatch
 if "%CMD%"=="" set "CMD=boot"
+if /i not "%CMD% %ARG%"=="run mcp" goto :command
+set "CMD=mcp"
+set REST=%REST2%
+:command
 if /i "%CMD%"=="boot" ( call setup\boot_all.bat %REST% & goto :eof )
 if /i "%CMD%"=="dev" ( call setup\boot_all.bat %REST% & goto :eof )
 if /i "%CMD%"=="install" ( call setup\install_all.bat %REST% & goto :eof )
@@ -33,6 +37,7 @@ if /i "%CMD%"=="desktop" (
   exit /b 2
 )
 if /i "%CMD%"=="doctor" ( call setup\doctor.bat %REST% & goto :eof )
+if /i "%CMD%"=="mcp" if "%REST%"==" --check" ( backend\venv\Scripts\python.exe backend\formpdf_engine.py run mcp --check & goto :eof )
 if /i "%CMD%"=="mcp" ( python setup\mcp_stdio.py %REST% & goto :eof )
 if /i "%CMD%"=="agents" ( python setup\agents.py %REST% & goto :eof )
 if /i "%CMD%"=="run" ( call setup\run.bat %REST% & goto :eof )
@@ -64,7 +69,7 @@ echo   serve               serve the built frontend from the backend on 127.0.0.
 echo   freeze              freeze the backend into the Tauri sidecar binary
 echo   desktop dev^|build   run or bundle the desktop app
 echo   doctor              check the toolchain, installs and ports
-echo   mcp                 formpdf over MCP's stdio transport, for Claude Desktop and other MCP clients
+echo   run mcp [--check]   formpdf over MCP's stdio transport, for Claude Desktop and other MCP clients (mcp alone works too; --check prints one line: the app, its version and how many tools it lists)
 echo   agents install^|sync set up Claude Code, Codex, Cursor, Antigravity and Grok (install), or refresh the skills (sync)
 echo   run ^<action^> [args] a PDF job headlessly, without the window (formpdf.bat run actions lists them)
 echo   cli list^|describe^|run  the window's commands: list them, describe one, run one in the open window

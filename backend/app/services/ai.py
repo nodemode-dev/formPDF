@@ -37,11 +37,11 @@ def settings() -> dict:
     data = providers.load()
     active = data["active"]
     entry = providers.find(data)
-    keys = {e["id"]: bool(providers.key(e)) for e in data["list"]}
+    keys = {e["id"]: providers.has_key(e) for e in data["list"]}
     img = _images()
     return {"provider": active, "model": entry["model"] if entry else "", "base": entry["base_url"] if entry else "",
             "name": entry["name"] if entry else "", "kind": entry["kind"] if entry else "", "local": bool(entry and providers.is_local(entry)),
-            "imageModel": img["imageModel"], "imageBase": img["imageBase"], "imageDefaults": IMAGE_DEFAULTS, "keys": keys,
+            "imageModel": img["imageModel"], "imageBase": img["imageBase"], "imageDefaults": IMAGE_DEFAULTS, "keys": keys, "keyEnds": providers.key_ends(),
             "label": entry["name"] if entry else OWN_LABEL[active], "providers": data,
             "presets": [{"id": p.id, "name": p.name, "base_url": p.base_url, "local": p.local} for p in providers.PRESETS]}
 

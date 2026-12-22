@@ -87,6 +87,7 @@ const SHELL = `<div class="fs-pdfwb" tabindex="-1" role="region" aria-label="PDF
 <button class="fs-tt-btn fs-agent-btn" type="button" data-a="claude" title="Claude Code" aria-label="Claude Code">${icon('claudeCode', 16)}</button>
 <button class="fs-tt-btn" type="button" data-a="terminal" title="Terminal" aria-label="Terminal">${icon('terminal', 16)}</button>
 <button class="fs-share-btn" type="button" data-a="save" title="Save" aria-label="Save">${icon('save', 14)}<span class="fs-pdfwb-savelbl">Save</span></button>
+<button class="fs-tt-btn" type="button" data-a="preferences" data-prefs-open title="Preferences" aria-label="Preferences" aria-haspopup="dialog" aria-expanded="false">${icon('settings', 16)}</button>
 <button class="fs-icon-btn fs-pdfwb-close" type="button" data-a="close" title="Close" aria-label="Close">${icon('close', 16)}</button>
 </div>
 </header>
@@ -688,6 +689,7 @@ class Workbench {
       case 'agents': this.opts.app.agents(); break;
       case 'claude': this.cmds.run('agent-claude-code'); break;
       case 'terminal': this.cmds.run('view-terminal'); break;
+      case 'preferences': this.cmds.run('pdf-preferences'); break;
       case 'undo-agent': void this.undoAgent(); break;
       case 'undo': this.undo(); break;
       case 'redo': this.redo(); break;
