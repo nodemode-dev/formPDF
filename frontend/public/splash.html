@@ -15,6 +15,7 @@
   </style>
 </head>
 <body><img src="formpdf-logo.png" width="72" height="72" alt="formpdf"><p>Starting formpdf</p><div class="bar" role="progressbar" aria-label="Starting formpdf"><div class="fill"></div></div><script>
+document.addEventListener('contextmenu', (e) => e.preventDefault());
 window.formpdfSplashDone = function () {
   var fill = document.querySelector('.fill');
   fill.style.transform = getComputedStyle(fill).transform;
