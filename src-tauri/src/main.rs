@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod browser_menu;
 #[cfg(target_os = "linux")]
 mod desktop_entry;
 mod engine_start;
@@ -348,6 +349,7 @@ fn main() {
                         #[cfg(not(target_os = "macos"))]
                         let builder = builder.decorations(titlebar::desktop(&handle));
                         let builder = builder.initialization_script(titlebar::script(&handle));
+                        let builder = builder.initialization_script_for_all_frames(browser_menu::FRAMES);
                         let builder = builder.on_page_load(|window, payload| {
                             if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
                                 traffic_lights::place(&window.as_ref().window());
