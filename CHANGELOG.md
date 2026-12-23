@@ -2,6 +2,15 @@
 
 FormPDF's releases from 0.70.0 on. Earlier releases are described in their release commits and in `backend/HASHOUT_LOG.md` and `frontend/HASHOUT_LOG.md`.
 
+## 0.74.1
+
+A small fix release.
+
+### Fixed
+
+- Right-clicking the window no longer opens the browser's menu (Back, Refresh, Save as, Print). Text fields, form fields on a page and the terminal keep Cut, Copy and Paste.
+- In the desktop app the same holds inside a panel that an extension draws.
+
 ## 0.74.0
 
 FormPDF keeps your theme, sizes and choices between starts, has a safer start on Windows, works from the keyboard in every menu, and lets agents reach an installed copy with one command.

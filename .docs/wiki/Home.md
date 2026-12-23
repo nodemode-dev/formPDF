@@ -2,7 +2,7 @@
 
 FormPDF is the Form family's PDF editor. It reads, comments, fills, signs, redacts, organizes, converts, checks accessibility and prints PDFs, with an engine on your own computer or device that keeps every PDF as versions, so the window, outside agents (over MCP) and the command line all work on the same documents and nothing leaves the machine. It runs in a browser from source, as a desktop app on macOS, Windows and Linux, and as an Android app.
 
-**Current version:** v0.74.0 · **Stack:** Python and FastAPI engine (pypdf, pypdfium2, pdfplumber, reportlab, pyHanko, RapidOCR), vanilla TypeScript and Vite window with pdf.js, Tauri 2 desktop shell, Kotlin and Chaquopy Android shell · **Platforms:** macOS, Windows, Linux, web (from source), Android (in testing)
+**Current version:** v0.74.1 · **Stack:** Python and FastAPI engine (pypdf, pypdfium2, pdfplumber, reportlab, pyHanko, RapidOCR), vanilla TypeScript and Vite window with pdf.js, Tauri 2 desktop shell, Kotlin and Chaquopy Android shell · **Platforms:** macOS, Windows, Linux, web (from source), Android (in testing)
 
 ## Status at a glance
 

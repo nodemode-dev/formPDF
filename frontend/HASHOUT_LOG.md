@@ -1300,4 +1300,12 @@ Graphite, Dusk, Fjord, Aurora and Cocoa come from FormDeck's table, in the bundl
 
 The workbench had no button for Preferences. The family's gear sits at the right end of the title bar, before Close. Up, Down, Home and End walk the rail, which is one Tab stop; Tab stays inside the window and Mod+comma closes it again. Dragging the head moves the window with its rail and wire, and the place is kept in `formpdf.dialogSpots`, held so that part of the head can always be reached. Under 900 px the rail shows icons only. `prefs-frame.ts` is the same file as FormDeck's.
 
+## 170. Right-click never opens the browser's menu · _v0.74.1, logged 2026-12-23 (ui/browser-menu.ts new; main.ts; ../public/splash.html; ../../src-tauri/src/browser_menu.rs new, main.rs)
+
+The window is a web page, so a right-click opened the browser's menu (Back, Refresh, Save as, Print). One listener on `document`, in the bubble phase, cancels it; the splash page has the same line in its own script. `ui/browser-menu.ts` is the family's file, unchanged.
+
+The menu stays only where text is typed, form fields on a PDF page among them. `closest("input")` alone would also keep it on sliders, checkboxes and colour swatches, so those types are named and left out. The terminal keeps it because xterm moves its text box under the pointer, so the menu there is Cut, Copy, Paste. Text selected on a PDF page is not a text field, so it has no menu; it stays selected and is copied with the keyboard. Android is skipped: a long press there selects text and no browser menu exists.
+
+A page an extension draws is a sandboxed frame of another origin, which the page cannot reach. In the desktop app the shell does it: `src-tauri/src/browser_menu.rs` (the family's file, unchanged) runs the same rule in every frame of the window through `initialization_script_for_all_frames`. The sandbox stays as it is. In a browser tab an extension's page keeps the browser's menu.
+
 
