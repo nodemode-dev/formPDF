@@ -498,6 +498,8 @@ def merge(paths, out, passwords: list[str] | None = None) -> dict:
 
 
 def split(path, ranges: list[str], out_dir, passwords: list[str] | None = None) -> list[str]:
+    from . import edit
+
     r = reader(path, passwords)
     n = len(r.pages)
     out_dir = Path(out_dir)
@@ -507,12 +509,8 @@ def split(path, ranges: list[str], out_dir, passwords: list[str] | None = None) 
     plans = [(spec, parse_pages(spec, n, unique=False)) for spec in ranges]
     paths = []
     for k, (spec, idx) in enumerate(plans, 1):
-        w = PdfWriter()
-        for i in idx:
-            w.add_page(r.pages[i - 1])
         dest = out_dir / f"{Path(path).stem}-part{k}-{re.sub(r'[^0-9a-z-]+', '_', str(spec).lower())}.pdf"
-        with open(dest, "wb") as fh:
-            w.write(fh)
+        edit.organize(path, dest, [{"page": i} for i in idx], None, passwords=passwords)
         paths.append(str(dest))
     return paths
 

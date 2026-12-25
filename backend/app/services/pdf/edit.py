@@ -5,7 +5,7 @@ from pathlib import Path
 
 from pypdf import PageObject, PdfReader, PdfWriter, Transformation
 from pypdf.constants import UserAccessPermissions as P
-from pypdf.generic import ArrayObject, DictionaryObject, NameObject, NumberObject, RectangleObject
+from pypdf.generic import ArrayObject, DictionaryObject, NameObject, NumberObject, RectangleObject, TextStringObject
 from reportlab.pdfgen import canvas as rlcanvas
 
 from . import annot, appearance, colour, core, sanitize
@@ -154,7 +154,106 @@ def _duplicate(w: PdfWriter, page) -> PageObject:
         if key not in ("/Annots", "/Parent"):
             copy[NameObject(key)] = value
     w._add_object(copy)
+    _copy_annots(w, page, copy)
     return copy
+
+
+def _copy_annots(w: PdfWriter, page, copy) -> None:
+    made: dict[int, object] = {}
+    fresh = []
+    for ref in page.get("/Annots") or []:
+        a = ref.get_object()
+        if a.get("/Subtype") == "/Widget":
+            continue
+        twin = DictionaryObject(a)
+        twin[NameObject("/P")] = copy.indirect_reference
+        added = w._add_object(twin)
+        made[_idnum(ref)] = added
+        fresh.append(added)
+    for added in fresh:
+        twin = added.get_object()
+        for key in ("/IRT", "/Popup", "/Parent"):
+            if key in twin and _idnum(twin.raw_get(key)) in made:
+                twin[NameObject(key)] = made[_idnum(twin.raw_get(key))]
+    if fresh:
+        copy[NameObject("/Annots")] = ArrayObject(fresh)
+
+
+def _adopt_fields(w: PdfWriter, inserted: list) -> None:
+    """Pages brought in from another PDF need their fields listed in this one's form."""
+    tops: dict[int, tuple] = {}
+    for page, source in inserted:
+        for ref in page.get("/Annots") or []:
+            if ref.get_object().get("/Subtype") != "/Widget":
+                continue
+            top = ref
+            while "/Parent" in top.get_object():
+                top = top.get_object().raw_get("/Parent")
+            tops.setdefault(_idnum(top), (top, source))
+    if not tops:
+        return
+    root = w._root_object
+    if "/AcroForm" not in root:
+        root[NameObject("/AcroForm")] = w._add_object(DictionaryObject({NameObject("/Fields"): ArrayObject()}))
+    form = root["/AcroForm"].get_object()
+    fields = ArrayObject(form["/Fields"] if "/Fields" in form else [])
+    have = {_idnum(f) for f in fields}
+    names = {str(f.get_object().get("/T")) for f in fields}
+    for num, (top, source) in tops.items():
+        if num in have:
+            continue
+        node = top.get_object()
+        if "/T" in node:
+            base = name = str(node["/T"])
+            n = 1
+            while name in names:
+                n += 1
+                name = f"{base}_{n}"
+            if name != base:
+                node[NameObject("/T")] = TextStringObject(name)
+            names.add(name)
+        fields.append(top)
+        theirs = source.trailer["/Root"].get("/AcroForm")
+        theirs = theirs.get_object() if theirs is not None else {}
+        if "/DA" in theirs and "/DA" not in form:
+            form[NameObject("/DA")] = theirs["/DA"].clone(w)
+        if "/DR" in theirs:
+            if "/DR" not in form:
+                form[NameObject("/DR")] = DictionaryObject()
+            mine = form["/DR"].get_object()
+            fonts = theirs["/DR"].get_object().get("/Font")
+            if fonts is not None:
+                if "/Font" not in mine:
+                    mine[NameObject("/Font")] = DictionaryObject()
+                own = mine["/Font"].get_object()
+                for key, value in fonts.get_object().items():
+                    if key not in own:
+                        own[NameObject(key)] = value.clone(w)
+    form[NameObject("/Fields")] = fields
+
+
+def _restore_parents(w: PdfWriter, page, source_page, made: dict) -> None:
+    """add_page leaves every /Parent behind, a widget's field included."""
+    for ref, old in zip(page.get("/Annots") or [], source_page.get("/Annots") or []):
+        child, src = ref, old.get_object()
+        if src.get("/Subtype") != "/Widget":
+            continue
+        while "/Parent" in src:
+            up = src.raw_get("/Parent")
+            key = (id(up.pdf), up.idnum)
+            seen = key in made
+            if not seen:
+                node = DictionaryObject()
+                for k, v in up.get_object().items():
+                    if k not in ("/Parent", "/Kids", "/P"):
+                        node[NameObject(k)] = v.clone(w)
+                node[NameObject("/Kids")] = ArrayObject()
+                made[key] = w._add_object(node)
+            child.get_object()[NameObject("/Parent")] = made[key]
+            made[key].get_object()["/Kids"].append(child)
+            if seen:
+                break
+            child, src = made[key], up.get_object()
 
 
 def organize(src, out, items: list[dict], resolve, *, passwords: list[str] | None = None) -> int:
@@ -171,6 +270,8 @@ def organize(src, out, items: list[dict], resolve, *, passwords: list[str] | Non
     readers: dict[str, PdfReader] = {}
     used: set[int] = set()
     refs = []
+    inserted = []
+    parents: dict = {}
     last = (612.0, 792.0)
     for item in items:
         if item.get("blank"):
@@ -197,6 +298,8 @@ def organize(src, out, items: list[dict], resolve, *, passwords: list[str] | Non
                     raise ValueError(f"Page {n} of the inserted PDF is out of range (1 to {len(r.pages)})")
                 page = w.add_page(r.pages[n - 1])
                 _materialize(page)
+                _restore_parents(w, page, r.pages[n - 1], parents)
+                inserted.append((page, r))
             first = _idnum(page.indirect_reference)
             if first in used:
                 page = _duplicate(w, page)
@@ -224,6 +327,7 @@ def organize(src, out, items: list[dict], resolve, *, passwords: list[str] | Non
     removed = {_idnum(r) for r in original} - used
     _scrub(w, removed)
     _scrub_fields(w, _widgets(r.get_object() for r in original if _idnum(r) in removed))
+    _adopt_fields(w, inserted)
     core.drop_unreachable(w)
     return _write(w, out)
 
