@@ -7,8 +7,8 @@
 | Field | Value |
 | --- | --- |
 | File | `backend/app/services/agent_lookup.py` |
-| Version | 1.2.0 (`VERSION` in the file) |
-| SHA-256 | `83cce4f6826747d70ade7f0340e69602187ca27b8e386e0f913ac06b5bfd911b` |
+| Version | 1.2.1 (`VERSION` in the file) |
+| SHA-256 | `bce3913411bb91e0d789bd8d118338378564fb5e3944fab4a1110ef35f0a4ea9` |
 
 `LOOKUP_HASHES` in `setup/agents.py` records the hash of each version. `./formpdf agents sync` and `./formpdf agents sync --check` fail when the file does not match the hash recorded for the version it states, and `backend/tests/test_agent_manifest.py` checks the same in the engine tests.
 
