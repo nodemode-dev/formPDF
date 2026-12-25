@@ -39,7 +39,7 @@ def dock_strangers() -> list:
 
 
 LOOKUP = ROOT / "backend" / "app" / "services" / "agent_lookup.py"
-LOOKUP_HASHES = {"1.0.0": "252ea9bb9419d4990f174f91914f09800497bc69e98f849f5643bbf4217cc3f3", "1.0.1": "62667f9b68b7d101e1896ce617240424e33b7e498c560bc79d45f0ab26c77d51", "1.0.2": "ca151079ab3a7b0ce1ba270d72cdf7be695b20da3d83bd6f6e4c7ecbbcbb27ea", "1.1.0": "313fcd40541199c920314516026a0b225aeb4915e9a5dc26bf51d1ba05f1da8e", "1.2.0": "83cce4f6826747d70ade7f0340e69602187ca27b8e386e0f913ac06b5bfd911b", "1.2.1": "bce3913411bb91e0d789bd8d118338378564fb5e3944fab4a1110ef35f0a4ea9"}
+LOOKUP_HASHES = {"1.0.0": "252ea9bb9419d4990f174f91914f09800497bc69e98f849f5643bbf4217cc3f3", "1.0.1": "62667f9b68b7d101e1896ce617240424e33b7e498c560bc79d45f0ab26c77d51", "1.0.2": "ca151079ab3a7b0ce1ba270d72cdf7be695b20da3d83bd6f6e4c7ecbbcbb27ea", "1.1.0": "313fcd40541199c920314516026a0b225aeb4915e9a5dc26bf51d1ba05f1da8e", "1.2.0": "83cce4f6826747d70ade7f0340e69602187ca27b8e386e0f913ac06b5bfd911b", "1.2.1": "bce3913411bb91e0d789bd8d118338378564fb5e3944fab4a1110ef35f0a4ea9", "1.2.2": "013a457521ebbaae572ee2716ff5270b0eb183e42c8b12711d1b1ad39d4a0e5f"}
 
 
 def lookup_problems() -> list:
@@ -406,7 +406,7 @@ def sync(check: bool) -> int:
             if not check:
                 ref.parent.mkdir(parents=True, exist_ok=True)
                 ref.write_text(want, encoding="utf-8")
-    broken = [f"  frontend/src/dock/{name} does not match frontend/src/dock/MANIFEST.json; the shared dock folder is copied whole from formvis and never edited here" for name in dock_drift()]
+    broken = [f"  frontend/src/dock/{name} does not match frontend/src/dock/MANIFEST.json; the shared dock folder changes only as a whole new version" for name in dock_drift()]
     broken += [f"  frontend/src/dock/{line}; the shared dock folder imports nothing from formpdf" for line in dock_strangers()]
     broken += [f"  {line}" for line in lookup_problems()]
     said.extend(broken)
