@@ -7,10 +7,15 @@
 | Field | Value |
 | --- | --- |
 | File | `backend/app/services/agent_lookup.py` |
-| Version | 1.2.1 (`VERSION` in the file) |
-| SHA-256 | `bce3913411bb91e0d789bd8d118338378564fb5e3944fab4a1110ef35f0a4ea9` |
+| Version | 1.2.2 (`VERSION` in the file) |
+| SHA-256 | `013a457521ebbaae572ee2716ff5270b0eb183e42c8b12711d1b1ad39d4a0e5f` |
 
 `LOOKUP_HASHES` in `setup/agents.py` records the hash of each version. `./formpdf agents sync` and `./formpdf agents sync --check` fail when the file does not match the hash recorded for the version it states, and `backend/tests/test_agent_manifest.py` checks the same in the engine tests.
+
+## What 1.2.2 adds
+
+- The person's shell is asked for its PATH with a clean environment: a frozen engine's library path is put back as it was, and from an AppImage what points into the bundle is left out.
+- `outside_env(base)` gives any program that is not part of the app that same environment, and `shell_env(base)` gives it to a shell tab the person types in, without the variables that only describe the packaging.
 
 ## What 1.2.0 does on Windows
 
