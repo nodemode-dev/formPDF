@@ -1185,6 +1185,9 @@ def _save_file(args: dict) -> Path:
 async def t_save(a: Agent, args: dict) -> dict:
     src = _source({k: v for k, v in args.items() if k != "path"})
     dest = _planned(args, "out", lambda: _target(_save_file(args), args))
+    if dest.final.is_file() and await asyncio.to_thread(guard.encrypted, dest.final) and not guard.encrypted(docs.path_of(src.id)):
+        raise ToolError(f"{dest.final.name} is protected, and this copy has no password or restrictions. Save it under another "
+                        "name, or use protect first.")
     out = await asyncio.to_thread(_write, docs.path_of(src.id), dest)
     res = {"path": str(out), "bytes": os.path.getsize(docs.path_of(src.id))}
     docs.update_meta(src.id, saved=str(out))
