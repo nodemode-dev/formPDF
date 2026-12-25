@@ -1408,8 +1408,10 @@ class Workbench {
     if (this.forms.dirty && this.doc) {
       const problem = this.forms.problems();
       if (problem) throw new Error(problem);
-      const res = await pdfApi.form(this.doc.id, this.forms.payload());
-      this.forms.reset();
+      const sent = this.forms.payload();
+      const drafts = new Set(this.forms.drafts.map((f) => f.id));
+      const res = await pdfApi.form(this.doc.id, sent);
+      if (res.from === this.doc?.id) this.forms.settle(sent, drafts);
       await this.commit(res, 'Prepare form');
     }
     return this.doc?.id ?? null;

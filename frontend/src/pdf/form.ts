@@ -67,6 +67,25 @@ export class FormBuilder {
     this.renderAll();
   }
 
+  settle(sent: ReturnType<FormBuilder['payload']>, drafts: Set<string>): void {
+    const renames = new Map(this.renames);
+    const deletes = new Set(this.deletes);
+    for (const [from, to] of Object.entries(sent.rename)) {
+      const now = renames.get(from) ?? from;
+      renames.delete(from);
+      if (now !== to) renames.set(to, now);
+      if (deletes.delete(from)) deletes.add(to);
+    }
+    for (const name of sent.delete) { deletes.delete(name); renames.delete(name); }
+    const left = this.drafts.filter((d) => !drafts.has(d.id));
+    this.reset();
+    this.drafts = left;
+    this.renames = renames;
+    this.deletes = deletes;
+    this.hooks.changed();
+    this.hooks.select();
+  }
+
   keep(): { drafts: NewField[]; renames: Array<[string, string]>; deletes: string[] } {
     return { drafts: this.drafts, renames: [...this.renames], deletes: [...this.deletes] };
   }

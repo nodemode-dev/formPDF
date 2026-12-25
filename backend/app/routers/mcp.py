@@ -750,6 +750,10 @@ async def _change(a: Agent, src: Source, action: str, args: dict, pages, land: b
     elif action == "organize":
         n = await asyncio.to_thread(pdfsvc.page_count, src.path, pw)
         items = _organize_items(args, n)
+        copied = [i["page"] for i in items if "page" in i]
+        twice = {p for p in copied if copied.count(p) > 1}
+        if twice and any(f["page"] in twice for f in await asyncio.to_thread(pdfsvc.read_fields, src.path, pw)):
+            extra["left"] = "form fields were not copied to the duplicated pages"
         fn, kw = pdfsvc.organize, dict(items=items, resolve=docs.path_of, passwords=pw)
     elif action == "protect":
         if not args.get("password") and not args.get("owner"):
