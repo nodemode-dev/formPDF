@@ -1,10 +1,11 @@
 import math
+import re
 from collections import Counter
 from dataclasses import dataclass, field
 
 from pypdf.generic import ContentStream, DecodedStreamObject, NameObject
 
-from . import core, items
+from . import core, items, spell
 from .content import interp
 from .content.fonts import FontInfo
 from .redact import _text_op
@@ -195,7 +196,18 @@ def _align(p: list[_Line]) -> str:
     return "left"
 
 
-def _join(lines_runs: list[list[dict]]) -> list[dict]:
+def _split_word(tail: str, head: str, lang: str) -> bool:
+    """Whether the hyphen at a line end only splits a word that the dictionary knows whole."""
+    have = spell.languages()
+    base = lang.replace("-", "_").split("_")[0].lower() or spell.DEFAULT_LANG.split("_")[0].lower()
+    if not any(h.split("_")[0].lower() == base for h in have):
+        return False
+    left = re.search(r"[^\W\d_]*$", tail[:-1]).group(0)
+    right = re.match(r"[^\W\d_]*", head).group(0)
+    return spell.dictionary(lang or None).known(left + right)
+
+
+def _join(lines_runs: list[list[dict]], lang: str = "") -> list[dict]:
     out: list[dict] = []
     for runs in lines_runs:
         if not runs:
@@ -204,7 +216,8 @@ def _join(lines_runs: list[list[dict]]) -> list[dict]:
             tail = out[-1]["t"]
             head = runs[0]["t"]
             if tail.endswith("-") and len(tail) > 1 and tail[-2].isalpha() and head[:1].islower():
-                out[-1]["t"] = tail[:-1]
+                if _split_word(tail, head, lang):
+                    out[-1]["t"] = tail[:-1]
             elif not tail.endswith(" "):
                 out[-1]["t"] = tail + " "
         for r in runs:
@@ -253,7 +266,7 @@ def detect(page, w, content=None) -> list[dict]:
         f = fonts.get(key_font)
         size = Counter(round(x.size, 1) for x in glyphs if x.g.text.strip()).most_common(1)[0][0]
         color = Counter(_hex(x.g.color) for x in glyphs if x.g.text.strip()).most_common(1)[0][0]
-        runs = _join([_line_runs(ln, fonts) for ln in p])
+        runs = _join([_line_runs(ln, fonts) for ln in p], str(w._root_object.get("/Lang") or ""))
         bullet = bool(runs) and runs[0]["t"][:1] in BULLETS and len("".join(r["t"] for r in runs).strip()) > 1
         if bullet:
             runs[0]["t"] = runs[0]["t"][1:].lstrip()
