@@ -28,7 +28,7 @@ export interface ScanCaps { device: string; name: string; sources: string[]; dpi
 export interface ScanRequest { device?: string; address?: string; source: string; dpi: number; color: boolean; ocr: boolean; into?: string; name?: string }
 export interface RecentItem { key: string; id: string; name: string; pages: number; opened: number; path?: string }
 export type FieldType = 'text' | 'checkbox' | 'radio' | 'choice' | 'button' | 'signature';
-export interface Field { name: string; type: FieldType; page: number; x: number; y: number; w: number; h: number; value: string; readonly: boolean; required: boolean; multiline: boolean; on?: string; options?: string[]; maxLen?: number; tooltip?: string; format?: string; scripts?: { calculate?: string; format?: string; keystroke?: string; validate?: string }; calcOrder?: number }
+export interface Field { name: string; type: FieldType; page: number; x: number; y: number; w: number; h: number; value: string; readonly: boolean; required: boolean; multiline: boolean; on?: string; options?: string[]; labels?: string[]; maxLen?: number; tooltip?: string; format?: string; scripts?: { calculate?: string; format?: string; keystroke?: string; validate?: string }; calcOrder?: number }
 export type NewFieldType = 'text' | 'multiline' | 'checkbox' | 'radio' | 'dropdown' | 'listbox' | 'date' | 'signature';
 export interface NewField {
   id: string; type: NewFieldType; page: number; x: number; y: number; w: number; h: number; name: string; tooltip: string; required: boolean; readonly: boolean;

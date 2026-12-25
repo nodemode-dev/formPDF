@@ -170,7 +170,7 @@ export class Fields {
       ctl = el(`<input type="${f.type}" data-i="${i}" ${f.type === 'radio' ? `name="fsr-${this.loadedFor}-${encodeURIComponent(f.name)}"` : ''}>`);
     } else if (f.type === 'choice') {
       const sel = el<HTMLSelectElement>(`<select data-i="${i}" data-native></select>`);
-      for (const o of ['', ...(f.options ?? [])]) { const opt = document.createElement('option'); opt.value = o; opt.textContent = o; sel.appendChild(opt); }
+      for (const [k, o] of ['', ...(f.options ?? [])].entries()) { const opt = document.createElement('option'); opt.value = o; opt.textContent = f.labels?.[k - 1] ?? o; sel.appendChild(opt); }
       ctl = sel;
     } else if (f.type === 'signature') {
       ctl = el(`<button type="button" class="fs-pdf-signhere" data-sign="${i}">Sign here</button>`);

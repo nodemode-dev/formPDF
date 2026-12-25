@@ -1496,8 +1496,10 @@ class Workbench {
     void import('@tauri-apps/api/window').then(({ getCurrentWindow }) => {
       const win = getCurrentWindow();
       return win.onCloseRequested((e) => {
-        this.annot.commitEdit();
-        if (!this.dirty()) return;
+        try { this.annot.commitEdit(); } catch (err) { console.error(err); }
+        let unsaved = false;
+        try { unsaved = this.dirty(); } catch (err) { console.error(err); }
+        if (!unsaved) return;
         e.preventDefault();
         if (this.root.hidden) { setHidden(this.root, false); this.opts.app.shown(); }
         this.close(() => void win.destroy());
