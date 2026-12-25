@@ -110,6 +110,10 @@ export class Dock<K extends string = never> {
     this.ask = q<HTMLInputElement>(this.root, '.ft-dock-ask-input');
     this.restartBtn = q<HTMLButtonElement>(this.root, '.ft-dock-restart');
     this.place = placementFor(a);
+    a.onLanguage?.(() => {
+      q(this.root, '.ft-dock-hide').title = this.s('hideTitle', { chord: chordLabel(a) });
+      this.syncAsk();
+    });
     q(this.root, '.ft-dock-new').addEventListener('click', () => void this.open());
     q(this.root, '.ft-dock-claude').addEventListener('click', () => void this.claude());
     q(this.root, '.ft-dock-chat').addEventListener('click', () => void this.showChat());

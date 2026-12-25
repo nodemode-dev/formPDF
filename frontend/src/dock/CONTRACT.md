@@ -1,6 +1,6 @@
 # The dock's engine contract
 
-Module version 2.4.1. This file travels with the shared dock folder and is the same in every app.
+Module version 2.4.2. This file travels with the shared dock folder and is the same in every app.
 
 The dock's frontend never talks to an engine. It calls the functions of `DockAdapter` (adapter.ts), and each app's adapter turns them into its engine's routes, sockets or event streams. This file says what an engine has to provide so that an adapter can deliver each function, in words that do not depend on the engine's language. Paths, header names and transports are each app's own. Where a clause says "the adapter", the engine may do the work instead; where it says "the engine", the adapter cannot make it up.
 
@@ -98,6 +98,13 @@ Fixes only; an adapter written for 2.4.x needs no change.
 - **Installing and chat.** Closing an install tab frees the Install buttons. An install that ends without the program says so. A chat message that was not sent stays in the line, a refused change of permission mode puts the box back, and a failed Allow or Deny in the chat shows a note.
 - **Zoomed pages.** In a browser tab whose root element carries a CSS `zoom`, the dock's size, dragging and guide follow it.
 - **Words.** New: `consentFailed`, `installFailed`, `lost`, `closeKey`. An app that translates the module's sentences translates these.
+
+## Module 2.4.2
+
+An adapter written for 2.4.x compiles and behaves as before.
+
+- **Language.** An adapter may give `onLanguage(handler)` and call the handler after the interface language changed without a reload. The module then asks `t` again for the close button's tooltip and the ask line's placeholder, the two sentences it writes into elements after it has built them.
+- **One version.** This folder holds the fixes of 2.3.2 and 2.4.1 and the agent list of 2.4.0, and is the same in every app that takes it.
 
 ## The manifest
 

@@ -1,14 +1,14 @@
 {
   "module": "dock",
-  "version": "2.4.1",
+  "version": "2.4.2",
   "files": {
-    "CONTRACT.md": "6661ee6fac5bdbed920cb749156639c06ff81b9a75be3f5bb3fcc441daa4a32c",
-    "adapter.ts": "a07816b37e3e7511c4f5eeda7648d35ef127cdb551cb9485fec6fa036b0a783e",
+    "CONTRACT.md": "96f3eb9e203ee24adbf5b37fb4c6c6b8ffbdcf2b327b5e6ac9df1621ae13968b",
+    "adapter.ts": "613facb958527e8ce19db52a8d5770cffa81421c59229cfb8142ebc7ff35d331",
     "agents.ts": "cc9d2b526f7f2ea656f099180821f7da635dde993c6961ad5e323cac576466fa",
     "chat.ts": "37b393267f92cebf37ef18c1b10c861f7748ff0e88ab15ccbc32b7284a76f7fc",
     "consent.ts": "81f293afd6b42506e8eae1e87a1de5bb3102a5d370c3135b3c19dc3c9e91d80e",
     "dock.css": "dfb7c85eedb31f8ef9e8a19bb77b32753f23d4ff8dbfa1012a8e33176dbeb806",
-    "dock.ts": "7383e13b9efc3ece2ce67973f8fbaac51ae3f249e80e55e37d453e346c3725e4",
+    "dock.ts": "70d7d2319eafeffdd51cd5ccc1d450042a42ed94b35b700e23b3b2184221ce44",
     "dom.ts": "d5f9869fa1a28964364903b54e22edf47f73eac5cde9d9dc293db7914c405a36",
     "icons.ts": "4eadaf4a745b315c55fabed5d87f0d69b82ddaa98b8dd12ddc624baf9896c2cd",
     "keys.ts": "1adfc7daefa35b0e6eb8957250dca3926ded1c59fd51db7d60da6346caf0d561",
