@@ -6,6 +6,7 @@ from pypdf.generic import (ArrayObject, BooleanObject, ByteStringObject, Diction
                            TextStringObject)
 
 from . import actions, annot, core, frame
+from .colour import true_picture
 from .content import interp, streams
 
 MIN_OVERLAP = 0.4
@@ -143,6 +144,7 @@ def _clear_image(w: PdfWriter, xo, ctm, areas, color) -> StreamObject | None:
 
     try:
         _, _, pil = _xobj_to_image(xo)
+        pil = true_picture(xo, pil)
     except Exception:
         return None
     W, H = pil.size
@@ -446,12 +448,13 @@ def _rewrite(w: PdfWriter, content, where: tuple, areas, color, edited: dict, re
                 report["pictures"] += 1
                 _log(report, "picture", f"Picture {str(d.name or 'inline').lstrip('/')} removed", d.box)
                 continue
-            _log(report, "picture", f"Part of picture {str(d.name).lstrip('/')} cleared", d.box)
             xobjects = res.get("/XObject") if res is not None else None
             xo = xobjects.get_object().get(d.name) if xobjects is not None else None
             if xo is not None:
                 report["gone"].add(_idnum(xobjects.get_object().raw_get(d.name)))
             new = _clear_image(w, xo.get_object(), d.ctm, areas, color) if xo is not None else None
+            done = "removed" if new is None else "cleared"
+            _log(report, "picture", f"{'Picture' if new is None else 'Part of picture'} {str(d.name).lstrip('/')} {done}", d.box)
             if new is None:
                 drop.add(d.op)
             else:
