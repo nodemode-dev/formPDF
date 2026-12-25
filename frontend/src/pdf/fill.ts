@@ -175,9 +175,9 @@ export class Fields {
     } else if (f.type === 'signature') {
       ctl = el(`<button type="button" class="fs-pdf-signhere" data-sign="${i}">Sign here</button>`);
     } else if (f.multiline) {
-      ctl = el(`<textarea data-i="${i}" spellcheck="true"></textarea>`);
+      ctl = el(`<textarea data-i="${i}" spellcheck="true" dir="auto"></textarea>`);
     } else {
-      ctl = el(`<input type="text" data-i="${i}" spellcheck="false">`);
+      ctl = el(`<input type="text" data-i="${i}" spellcheck="false" dir="auto">`);
       if (f.maxLen) (ctl as HTMLInputElement).maxLength = f.maxLen;
       if (f.format) (ctl as HTMLInputElement).placeholder = f.format;
     }
