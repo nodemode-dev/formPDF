@@ -2,7 +2,7 @@ import io
 import zlib
 
 from pypdf import PdfWriter
-from pypdf.generic import (ArrayObject, ByteStringObject, DictionaryObject, FloatObject, NameObject, NumberObject, StreamObject,
+from pypdf.generic import (ArrayObject, BooleanObject, ByteStringObject, DictionaryObject, FloatObject, NameObject, NumberObject, StreamObject,
                            TextStringObject)
 
 from . import actions, annot, core, frame
@@ -85,8 +85,60 @@ def _text_op(operands, op, glyphs: list, remove: set[int]) -> list:
     return pre + [([out], b"TJ")]
 
 
-def _clear_image(w: PdfWriter, xo, ctm, areas, color) -> StreamObject | None:
+def _paint_areas(img, inv, areas, fill) -> bool:
     from PIL import ImageDraw
+
+    W, H = img.size
+    draw = ImageDraw.Draw(img)
+    hit = False
+    for x0, y0, x1, y1 in areas:
+        pts = [interp.apply(inv, x, y) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
+        us, vs = [p[0] for p in pts], [p[1] for p in pts]
+        if max(us) < 0 or min(us) > 1 or max(vs) < 0 or min(vs) > 1:
+            continue
+        hit = True
+        px0, px1 = max(0, min(us)) * W, min(1, max(us)) * W
+        py0, py1 = (1 - min(1, max(vs))) * H, (1 - max(0, min(vs))) * H
+        draw.rectangle([int(px0) - 1, int(py0) - 1, int(px1 + 1), int(py1 + 1)], fill=fill)
+    return hit
+
+
+def _bitmap(img, mask: bool) -> StreamObject:
+    s = StreamObject()
+    s[NameObject("/Type")] = NameObject("/XObject")
+    s[NameObject("/Subtype")] = NameObject("/Image")
+    s[NameObject("/Width")] = NumberObject(img.width)
+    s[NameObject("/Height")] = NumberObject(img.height)
+    if mask:
+        s[NameObject("/ImageMask")] = BooleanObject(True)
+        s[NameObject("/BitsPerComponent")] = NumberObject(1)
+    else:
+        s[NameObject("/ColorSpace")] = NameObject("/DeviceGray")
+        s[NameObject("/BitsPerComponent")] = NumberObject(8)
+    s[NameObject("/Filter")] = NameObject("/FlateDecode")
+    s._data = zlib.compress(img.tobytes(), 6)
+    return s
+
+
+def _clear_mask(w: PdfWriter, ref, inv, areas, soft: bool):
+    from pypdf.filters import _xobj_to_image
+
+    try:
+        old = ref.get_object()
+        img = _xobj_to_image(old)[2].convert("L")
+        if not soft:
+            img = img.convert("1")
+    except Exception:
+        return None
+    _paint_areas(img, inv, areas, 255 if soft else 0)
+    s = _bitmap(img, not soft)
+    for key in ("/Matte", "/Interpolate"):
+        if key in old:
+            s[NameObject(key)] = old.raw_get(key)
+    return w._add_object(s)
+
+
+def _clear_image(w: PdfWriter, xo, ctm, areas, color) -> StreamObject | None:
     from pypdf.filters import _xobj_to_image
 
     try:
@@ -101,21 +153,18 @@ def _clear_image(w: PdfWriter, xo, ctm, areas, color) -> StreamObject | None:
         inv = (d / det, -b / det, -c / det, a / det, (c * f - d * e) / det, (b * e - a * f) / det)
     except ZeroDivisionError:
         return None
+    if xo.get("/ImageMask"):
+        img = pil.convert("L").convert("1")
+        if not _paint_areas(img, inv, areas, 255):
+            return None
+        s = _bitmap(img, True)
+        if "/Interpolate" in xo:
+            s[NameObject("/Interpolate")] = xo.raw_get("/Interpolate")
+        return w._add_object(s)
     mode = pil.mode if pil.mode in ("L", "RGB", "CMYK") else "RGB"
     img = pil.convert(mode)
     fill = {"L": int(sum(color) / 3 * 255), "RGB": tuple(int(v * 255) for v in color), "CMYK": (0, 0, 0, 255)}[mode]
-    draw = ImageDraw.Draw(img)
-    hit = False
-    for x0, y0, x1, y1 in areas:
-        pts = [interp.apply(inv, x, y) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
-        us, vs = [p[0] for p in pts], [p[1] for p in pts]
-        if max(us) < 0 or min(us) > 1 or max(vs) < 0 or min(vs) > 1:
-            continue
-        hit = True
-        px0, px1 = max(0, min(us)) * W, min(1, max(us)) * W
-        py0, py1 = (1 - min(1, max(vs))) * H, (1 - max(0, min(vs))) * H
-        draw.rectangle([int(px0) - 1, int(py0) - 1, int(px1 + 1), int(py1 + 1)], fill=fill)
-    if not hit:
+    if not _paint_areas(img, inv, areas, fill):
         return None
     s = StreamObject()
     s[NameObject("/Type")] = NameObject("/XObject")
@@ -137,7 +186,17 @@ def _clear_image(w: PdfWriter, xo, ctm, areas, color) -> StreamObject | None:
     else:
         s[NameObject("/Filter")] = NameObject("/FlateDecode")
         s._data = zlib.compress(img.tobytes(), 6)
-    for key in ("/SMask", "/Mask", "/Interpolate", "/Intent"):
+    for key in ("/SMask", "/Mask"):
+        if key not in xo:
+            continue
+        if isinstance(xo[key], ArrayObject):
+            s[NameObject(key)] = xo.raw_get(key)
+            continue
+        cleared = _clear_mask(w, xo[key], inv, areas, key == "/SMask")
+        if cleared is None:
+            return None
+        s[NameObject(key)] = cleared
+    for key in ("/Interpolate", "/Intent"):
         if key in xo:
             s[NameObject(key)] = xo.raw_get(key)
     return w._add_object(s)
@@ -160,6 +219,188 @@ def _strip_props(props) -> None:
         for k in ("/ActualText", "/Alt", "/E"):
             if k in obj:
                 del obj[k]
+
+
+def _props(props, res):
+    if isinstance(props, NameObject):
+        table = res.get("/Properties") if res is not None else None
+        props = table.get_object().get(props) if table is not None else None
+    return props.get_object() if hasattr(props, "get_object") else props
+
+
+def _idnum(ref) -> int | None:
+    return getattr(ref, "idnum", None)
+
+
+def _untag(w: PdfWriter, marked: dict[int, set | None], annots: set[int]) -> None:
+    """Drops the spoken and replacement text of every tag that owns removed content; None as a page's set means all of it."""
+    tree = w._root_object.get("/StructTreeRoot")
+    if tree is None:
+        return
+    seen: set[int] = set()
+
+    def owns(pg, mcid) -> bool:
+        return pg in marked and (marked[pg] is None or mcid in marked[pg])
+
+    def visit(node, pg, depth: int) -> bool:
+        if isinstance(node, int):
+            return owns(pg, int(node))
+        ref = _idnum(node)
+        if ref is not None:
+            if ref in seen:
+                return False
+            seen.add(ref)
+        obj = node.get_object()
+        if depth > 200:
+            return False
+        if isinstance(obj, ArrayObject):
+            return any([visit(k, pg, depth + 1) for k in obj])
+        if isinstance(obj, int):
+            return owns(pg, int(obj))
+        if not isinstance(obj, DictionaryObject):
+            return False
+        if "/Pg" in obj:
+            pg = _idnum(obj.raw_get("/Pg"))
+        kind = obj.get("/Type")
+        if kind == "/MCR":
+            return owns(pg, int(obj.get("/MCID", -1)))
+        if kind == "/OBJR":
+            return (pg in marked and marked[pg] is None) or ("/Obj" in obj and _idnum(obj.raw_get("/Obj")) in annots)
+        hit = visit(obj.raw_get("/K"), pg, depth + 1) if "/K" in obj else pg in marked and marked[pg] is None
+        if hit:
+            for k in ("/ActualText", "/Alt", "/E", "/T"):
+                if k in obj:
+                    del obj[k]
+        return hit
+
+    tree = tree.get_object()
+    if "/K" in tree:
+        visit(tree.raw_get("/K"), None, 0)
+
+
+def _drop_xfa(w: PdfWriter) -> bool:
+    form = w._root_object.get("/AcroForm")
+    if form is None:
+        return False
+    form = form.get_object()
+    if "/CO" in form:
+        live: set[int] = set()
+        stack = list(form.get("/Fields") or [])
+        while stack:
+            ref = stack.pop()
+            if _idnum(ref) in live:
+                continue
+            live.add(_idnum(ref))
+            stack.extend(ref.get_object().get("/Kids") or [])
+        form[NameObject("/CO")] = ArrayObject([r for r in form["/CO"] if _idnum(r) in live])
+    if "/XFA" not in form:
+        return False
+    del form["/XFA"]
+    if "/NeedsRendering" in w._root_object:
+        del w._root_object["/NeedsRendering"]
+    return True
+
+
+def _forget(w: PdfWriter, gone: set[int]) -> None:
+    """Takes removed pictures and drawings out of the resources of every page that does not draw them."""
+    if not gone:
+        return
+    for page in w.pages:
+        res = page.get("/Resources")
+        xo = res.get_object().get("/XObject") if res is not None else None
+        if xo is None:
+            continue
+        xo = xo.get_object()
+        if not any(_idnum(v) in gone for v in xo.values()):
+            continue
+        ops = interp.page_operations(page, w)
+        used = {str(operands[0]) for operands, op in ops if op == b"Do" and operands}
+        if any(k in used and v.get_object().get("/Subtype") == "/Form" and "/Resources" not in v.get_object() for k, v in xo.items()):
+            continue
+        out = DictionaryObject(res.get_object())
+        out[NameObject("/XObject")] = DictionaryObject({k: v for k, v in xo.items() if _idnum(v) not in gone or str(k) in used})
+        page[NameObject("/Resources")] = out
+
+
+def _unthread(w: PdfWriter, threads: set[str]) -> int:
+    """The first box of a linked chain holds the words of all of them, so every box of a touched chain loses its item data."""
+    import json
+
+    from .items import KEY
+
+    if not threads:
+        return 0
+    count = 0
+
+    def linked(obj) -> bool:
+        try:
+            return KEY in obj and str(json.loads(str(obj[KEY])).get("thread")) in threads
+        except (ValueError, AttributeError):
+            return False
+
+    for page in w.pages:
+        res = page.get("/Resources")
+        xo = res.get_object().get("/XObject") if res is not None else None
+        for name, ref in (xo.get_object().items() if xo is not None else []):
+            obj = ref.get_object()
+            if str(name).startswith("/FpI_") and linked(obj):
+                del obj[KEY]
+                count += 1
+        contents = page.get("/Contents")
+        if contents is None:
+            continue
+        contents = contents.get_object()
+        for ref in (contents if isinstance(contents, ArrayObject) else [contents]):
+            obj = ref.get_object()
+            if linked(obj):
+                del obj[KEY]
+    return count
+
+
+def _xobjects(res, out: set[int]) -> set[int]:
+    xo = res.get_object().get("/XObject") if res is not None else None
+    for ref in (xo.get_object().values() if xo is not None else []):
+        n = _idnum(ref)
+        if n is not None and n not in out:
+            out.add(n)
+            _xobjects(ref.get_object().get("/Resources"), out)
+    return out
+
+
+def before_raster(w: PdfWriter, pages) -> tuple[set[int], set[str]]:
+    import json
+
+    from .items import KEY
+
+    core.own_resources(w)
+    gone: set[int] = set()
+    threads: set[str] = set()
+    for p in pages:
+        res = w.pages[p - 1].get("/Resources")
+        _xobjects(res, gone)
+        xo = res.get_object().get("/XObject") if res is not None else None
+        for ref in (xo.get_object().values() if xo is not None else []):
+            obj = ref.get_object()
+            if KEY in obj:
+                try:
+                    tid = json.loads(str(obj[KEY])).get("thread")
+                except (ValueError, AttributeError):
+                    continue
+                if tid:
+                    threads.add(str(tid))
+    return gone, threads
+
+
+def after_raster(w: PdfWriter, pages, before: tuple[set[int], set[str]]) -> list[dict]:
+    gone, threads = before
+    _forget(w, gone)
+    _untag(w, {_idnum(w.pages[p - 1].indirect_reference): None for p in pages}, set())
+    log = []
+    if _unthread(w, threads):
+        log.append({"page": None, "kind": "item", "text": "Linked text boxes made plain page content", "box": None})
+    if _drop_xfa(w):
+        log.append({"page": None, "kind": "field", "text": "The XFA copy of the form data was removed", "box": None})
+    return log
 
 
 MAX_LOG = 5000
@@ -199,12 +440,17 @@ def _rewrite(w: PdfWriter, content, where: tuple, areas, color, edited: dict, re
         if d.kind in ("image", "inline") and _touches(d.box, areas):
             if d.kind == "inline" or _inside(d.box, areas):
                 drop.add(d.op)
+                xd = res.get("/XObject") if res is not None else None
+                if d.kind == "image" and xd is not None and d.name in xd.get_object():
+                    report["gone"].add(_idnum(xd.get_object().raw_get(d.name)))
                 report["pictures"] += 1
                 _log(report, "picture", f"Picture {str(d.name or 'inline').lstrip('/')} removed", d.box)
                 continue
             _log(report, "picture", f"Part of picture {str(d.name).lstrip('/')} cleared", d.box)
             xobjects = res.get("/XObject") if res is not None else None
             xo = xobjects.get_object().get(d.name) if xobjects is not None else None
+            if xo is not None:
+                report["gone"].add(_idnum(xobjects.get_object().raw_get(d.name)))
             new = _clear_image(w, xo.get_object(), d.ctm, areas, color) if xo is not None else None
             if new is None:
                 drop.add(d.op)
@@ -227,9 +473,17 @@ def _rewrite(w: PdfWriter, content, where: tuple, areas, color, edited: dict, re
             rename[d.op] = edited[where + (d.op,)]
     if not (remove_text or drop or rename):
         return ops
+    changed = set(remove_text) | drop | set(rename)
     for s, e, props in _marked_ranges(ops):
-        if props is not None and any(s < i < e for i in remove_text):
+        if props is not None and any(s < i < e for i in changed):
+            props = _props(props, res)
             _strip_props(props)
+            if isinstance(props, DictionaryObject) and "/MCID" in props:
+                report["mcids"].add(int(props["/MCID"]))
+    xd = res.get("/XObject") if res is not None else None
+    for d in content.draws:
+        if d.where == where and d.kind == "form" and d.op in rename and xd is not None and d.name in xd.get_object():
+            report["gone"].add(_idnum(xd.get_object().raw_get(d.name)))
     out = []
     for i, (operands, op) in enumerate(ops):
         if i in remove_text and op in TEXT_OPS:
@@ -249,6 +503,14 @@ def _pruned(res, ops) -> DictionaryObject:
     res = res.get_object() if hasattr(res, "get_object") else res
     out = DictionaryObject(res) if res is not None else DictionaryObject()
     xo = out.get("/XObject")
+    drawn = {str(operands[0]) for operands, op in ops if op == b"Do" and operands}
+    borrowed = xo is not None and any(str(k) in drawn and v.get_object().get("/Subtype") == "/Form" and "/Resources" not in v.get_object()
+                                      for k, v in xo.get_object().items())
+    if not borrowed:
+        named = {str(operands[-1]) for operands, op in ops if op in (b"scn", b"SCN", b"sh") and operands}
+        for key in ("/Pattern", "/Shading"):
+            if key in out:
+                out[NameObject(key)] = DictionaryObject({k: v for k, v in out[key].get_object().items() if str(k) in named})
     if xo is not None:
         used = {str(operands[0]) for operands, op in ops if op == b"Do" and operands}
         out[NameObject("/XObject")] = DictionaryObject({k: v for k, v in xo.get_object().items() if str(k) in used})
@@ -337,6 +599,7 @@ def _annots(w: PdfWriter, page, areas, report: dict) -> set[int]:
             report["comments"] += 1
             continue
         keep.append(ref)
+    report["annots"] |= gone_ids
     final = ArrayObject()
     for ref in keep:
         a = ref.get_object()
@@ -349,7 +612,7 @@ def _annots(w: PdfWriter, page, areas, report: dict) -> set[int]:
     return widgets
 
 
-def _strip_items(page, areas) -> int:
+def _strip_items(page, areas, threads: set[str] | None = None) -> int:
     import json
 
     from .items import KEY
@@ -370,6 +633,8 @@ def _strip_items(page, areas) -> int:
         except (ValueError, KeyError, TypeError):
             box = None
         if box is None or _touches(box, areas) or abs(float(it.get("rot", 0) or 0)) > 0.01:
+            if threads is not None and isinstance(it, dict) and it.get("thread"):
+                threads.add(str(it["thread"]))
             del obj[KEY]
             stripped += 1
     return stripped
@@ -396,7 +661,35 @@ def _verify(w: PdfWriter, n: int, areas, cleared: set[str]) -> str | None:
     for d in content.draws:
         if d.kind in ("image", "inline") and _touches(d.box, areas) and d.name not in cleared:
             return f"a picture is still under a redaction on page {n}"
+        if d.kind == "path" and _touches(d.box, areas) and _hides_shape(content.streams[d.where].operations, d, areas):
+            return f"a drawn shape lies partly under a box (cover the whole shape, or use Scanned pages mode) on page {n}"
     return None
+
+
+def _hides_shape(ops, draw, areas) -> bool:
+    """A curve or slanted line under a box can be read back. Straight level or upright edges, as in rules and backgrounds, carry nothing."""
+    start = draw.op
+    while start > 0 and ops[start - 1][1] not in interp.PAINT:
+        start -= 1
+    here = first = None
+    for operands, op in ops[start:draw.op]:
+        if op not in (b"m", b"l", b"c", b"v", b"y", b"h"):
+            continue
+        pts = [interp.apply(draw.ctm, float(operands[k]), float(operands[k + 1])) for k in range(0, len(operands) - 1, 2)]
+        if op == b"m":
+            here = first = pts[-1]
+            continue
+        end = first if op == b"h" else pts[-1]
+        hull = [p for p in (here, *pts, end) if p is not None]
+        here = end
+        if not hull:
+            continue
+        xs, ys = [p[0] for p in hull], [p[1] for p in hull]
+        if op in (b"l", b"h") and min(max(xs) - min(xs), max(ys) - min(ys)) < 0.5:
+            continue
+        if any(min(max(xs), a[2] - 0.5) > max(min(xs), a[0] + 0.5) and min(max(ys), a[3] - 0.5) > max(min(ys), a[1] + 0.5) for a in areas):
+            return True
+    return False
 
 
 @core.serial
@@ -454,9 +747,14 @@ def apply(src, out, areas: list[dict], *, passwords: list[str] | None = None, co
                     looks.setdefault(pi + 1, []).append((mark_fill, str(a.get("/OverlayText") or overlay or "")))
     if not by_page:
         raise ValueError("Mark at least one area to redact")
-    report = {"glyphs": 0, "pictures": 0, "shapes": 0, "comments": 0, "cleared": set(), "log": [], "more": 0}
+    report = {"glyphs": 0, "pictures": 0, "shapes": 0, "comments": 0, "cleared": set(), "log": [], "more": 0,
+              "gone": set(), "mcids": set(), "annots": set()}
     widgets: set[int] = set()
     overlays: dict[int, list] = {}
+    marked: dict[int, set] = {}
+    threads: set[str] = set()
+    core.own_resources(w)
+    streams.own_content(w, [w.pages[p - 1] for p in by_page])
     for p, boxes in sorted(by_page.items()):
         page = w.pages[p - 1]
         areas_pdf = _page_areas(page, boxes)
@@ -465,6 +763,7 @@ def apply(src, out, areas: list[dict], *, passwords: list[str] | None = None, co
         if short:
             raise ValueError(f"Redaction stopped: {short} on page {p}. Nothing was changed. Use raster mode for this page.")
         edited: dict[tuple, str] = {}
+        report["mcids"] = marked.setdefault(_idnum(page.indirect_reference), set())
         for where in sorted(content.streams, key=len, reverse=True):
             if where == ():
                 continue
@@ -484,7 +783,7 @@ def apply(src, out, areas: list[dict], *, passwords: list[str] | None = None, co
         streams.write_page(page, w, pre + list(top) + post)
         if "/Resources" in page:
             page[NameObject("/Resources")] = _pruned(page["/Resources"], top)
-        stripped = _strip_items(page, areas_pdf)
+        stripped = _strip_items(page, areas_pdf, threads)
         if stripped:
             _log(report, "item", f"{stripped} editable text box{'es' if stripped != 1 else ''} or picture{'s' if stripped != 1 else ''} made plain page content", None)
         widgets |= _annots(w, page, areas_pdf, report)
@@ -501,6 +800,17 @@ def apply(src, out, areas: list[dict], *, passwords: list[str] | None = None, co
             raise ValueError(f"Redaction stopped: {problem}. Nothing was changed.")
         overlays[p] = areas_pdf
     _scrub_fields(w, widgets)
+    _forget(w, report["gone"])
+    _untag(w, marked, report["annots"])
+    linked = _unthread(w, threads)
+    if linked:
+        _log(report, "item", f"{linked} linked text box{'es' if linked != 1 else ''} made plain page content", None)
+    if _drop_xfa(w):
+        _log(report, "field", "The XFA copy of the form data was removed", None)
+    for e in report["log"]:
+        if e["page"] is None:
+            e.pop("pdfbox", None)
+            e["page"], e["box"] = min(by_page), None
     for k in ("/Redact",):
         for page in w.pages:
             arr = page.get("/Annots")

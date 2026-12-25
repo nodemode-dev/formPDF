@@ -69,6 +69,29 @@ def drop_unreachable(w: PdfWriter) -> int:
     return dropped
 
 
+def own_resources(w: PdfWriter) -> None:
+    """Gives every page its own /Resources and takes them off the page tree, where removed content would stay reachable."""
+    from pypdf.generic import NameObject
+
+    pages = list(w.pages)
+    for page in pages:
+        node = page.get("/Parent")
+        while "/Resources" not in page and node is not None:
+            node = node.get_object()
+            if "/Resources" in node:
+                page[NameObject("/Resources")] = node.raw_get("/Resources")
+            node = node.get("/Parent")
+    stack, seen = [w.root_object["/Pages"]], set()
+    while stack:
+        node = stack.pop().get_object()
+        if id(node) in seen or node.get("/Type") != "/Pages":
+            continue
+        seen.add(id(node))
+        if "/Resources" in node:
+            del node["/Resources"]
+        stack.extend(node.get("/Kids") or [])
+
+
 def reader(path, passwords: list[str] | None = None) -> PdfReader:
     p = Path(str(path))
     lazy = p.is_file() and p.stat().st_size >= LAZY_BYTES
