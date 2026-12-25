@@ -159,7 +159,7 @@ def _trust_roots() -> list:
     return out
 
 
-def _appearance(args: dict, w: float, h: float, signer: str, tmp: Path):
+def _appearance(args: dict, w: float, h: float, signer: str, tmp: Path, turn: int = 0):
     from PIL import Image
     from pyhanko import stamp
     from reportlab.lib.utils import ImageReader
@@ -167,14 +167,20 @@ def _appearance(args: dict, w: float, h: float, signer: str, tmp: Path):
     from reportlab.pdfgen import canvas as rlcanvas
 
     from . import fontkit
+    from .forms import _matrix
 
+    if turn % 180:
+        w, h = h, w
     w, h = max(40.0, w), max(16.0, h)
+    page = (h, w) if turn % 180 else (w, h)
+    matrix = _matrix(turn % 360, *page)[0]
     lines = [f"Digitally signed by {signer}", f"Date: {datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}"]
     if args.get("reason"):
         lines.append(f"Reason: {str(args['reason'])[:80]}")
     if args.get("location"):
         lines.append(f"Location: {str(args['location'])[:80]}")
-    c = rlcanvas.Canvas(str(tmp), pagesize=(w, h))
+    c = rlcanvas.Canvas(str(tmp), pagesize=page)
+    c.transform(*matrix)
     left = 2.0
     picture = args.get("picture")
     if picture:
@@ -240,6 +246,9 @@ def sign(src, out, *, args: dict, pages=None, passwords: list[str] | None = None
         rect = f.get("/Rect") or next((k.get_object().get("/Rect") for k in f.get("/Kids") or [] if k.get_object().get("/Rect")), None)
         q = [float(v) for v in rect] if rect else [0, 0, 160, 48]
         bw, bh = abs(q[2] - q[0]), abs(q[3] - q[1])
+        holders = {getattr(k, "idnum", None) for k in f.get("/Kids") or []} | {getattr(getattr(f, "indirect_reference", None), "idnum", None)}
+        holders.discard(None)
+        turn = next((core.rotation(p) for p in r.pages if any(getattr(a, "idnum", None) in holders for a in p.get("/Annots") or [])), 0)
     else:
         box = args.get("box") or {}
         try:
@@ -250,6 +259,7 @@ def sign(src, out, *, args: dict, pages=None, passwords: list[str] | None = None
             raise ValueError("Draw where the signature goes, or pick an empty signature field")
         x0, y0, x1, y1 = frame.to_pdf(r.pages[n - 1], *frame.box(box))
         bw, bh = abs(x1 - x0), abs(y1 - y0)
+        turn = core.rotation(r.pages[n - 1])
         base = name or "Signature"
         name, k = base, 1
         while name in existing:
@@ -277,7 +287,7 @@ def sign(src, out, *, args: dict, pages=None, passwords: list[str] | None = None
         who = "the signer"
     buf = io.BytesIO()
     with tempfile.TemporaryDirectory() as td:
-        ps = signers.PdfSigner(meta, signer, stamp_style=_appearance(args, bw, bh, who, Path(td) / "look.pdf"), timestamper=timestamper)
+        ps = signers.PdfSigner(meta, signer, stamp_style=_appearance(args, bw, bh, who, Path(td) / "look.pdf", turn), timestamper=timestamper)
         try:
             ps.sign_pdf(w, output=buf)
         except Exception as e:
@@ -303,6 +313,65 @@ def _sig_fields(r) -> list:
     return out
 
 
+LOOK_KEYS = ("/AP", "/AS", "/F", "/C", "/IC", "/DA", "/DS", "/RC", "/QuadPoints", "/Vertices", "/InkList", "/L", "/CA", "/MK", "/RD")
+
+
+def _digest(value, h, seen: set, depth: int = 0) -> None:
+    from pypdf.generic import ArrayObject, DictionaryObject, IndirectObject, StreamObject
+
+    if isinstance(value, IndirectObject):
+        if value.idnum in seen:
+            return
+        seen.add(value.idnum)
+        value = value.get_object()
+    if depth > 60:
+        return
+    if isinstance(value, DictionaryObject):
+        for k in sorted(value):
+            if k not in ("/Parent", "/P", "/Length"):
+                h.update(str(k).encode())
+                _digest(value.raw_get(k), h, seen, depth + 1)
+        if isinstance(value, StreamObject):
+            h.update(value._data)
+    elif isinstance(value, ArrayObject):
+        h.update(b"[")
+        for v in value:
+            _digest(v, h, seen, depth + 1)
+        h.update(b"]")
+    else:
+        h.update(repr(value).encode())
+
+
+def _looks(page) -> dict:
+    out = {}
+    for ref in page.get("/Annots") or []:
+        a = ref.get_object()
+        node = a if "/T" in a or a.get("/Parent") is None else a.get("/Parent").get_object()
+        h, seen = hashlib.sha256(), set()
+        for k in LOOK_KEYS:
+            if k in a:
+                h.update(k.encode())
+                _digest(a.raw_get(k), h, seen)
+        value = str(node.get("/V")) if a.get("/Subtype") == "/Widget" else None
+        out[getattr(ref, "idnum", None)] = (value, h.digest())
+    return out
+
+
+def _open(data: bytes, passwords: list[str] | None = None):
+    from pypdf import PdfReader
+
+    r = PdfReader(io.BytesIO(data), strict=False)
+    if r.is_encrypted:
+        for pw in [*(passwords or []), ""]:
+            if r.decrypt(pw):
+                break
+    return r
+
+
+def _plain_value(v):
+    return getattr(v, "decrypted", v)
+
+
 def _annots(page) -> tuple[list, dict]:
     notes, widgets = [], {}
     for ref in page.get("/Annots") or []:
@@ -315,10 +384,8 @@ def _annots(page) -> tuple[list, dict]:
     return notes, widgets
 
 
-def _changes(data: bytes, end: int) -> set[str]:
-    from pypdf import PdfReader
-
-    old, new = PdfReader(io.BytesIO(data[:end]), strict=False), PdfReader(io.BytesIO(data), strict=False)
+def _changes(data: bytes, end: int, passwords: list[str] | None = None) -> set[str]:
+    old, new = _open(data[:end], passwords), _open(data, passwords)
     cats: set[str] = set()
     if len(old.pages) != len(new.pages):
         return {"pages"}
@@ -335,6 +402,10 @@ def _changes(data: bytes, end: int) -> set[str]:
             a, b = ro.get(key), rn.get(key)
             if sorted((a.get_object() if a is not None else {}).keys()) != sorted((b.get_object() if b is not None else {}).keys()):
                 cats.add("content")
+        after = _looks(pn)
+        for n, (value, look) in _looks(po).items():
+            if n in after and after[n][0] == value and after[n][1] != look:
+                cats.add("look")
         no, wo = _annots(po)
         nn, wn = _annots(pn)
         if no != nn:
@@ -357,11 +428,10 @@ def _raw(obj) -> bytes:
     return buf.getvalue()
 
 
-def _only_markup(data: bytes, end: int) -> bool:
-    from pypdf import PdfReader
+def _only_markup(data: bytes, end: int, passwords: list[str] | None = None, strict: bool = False) -> bool:
     from pypdf.generic import DictionaryObject, StreamObject
 
-    old, new = PdfReader(io.BytesIO(data[:end]), strict=False), PdfReader(io.BytesIO(data), strict=False)
+    old, new = _open(data[:end], passwords), _open(data, passwords)
     root = old.trailer.raw_get("/Root")
     if getattr(root, "idnum", None) is None or root.idnum != getattr(new.trailer.raw_get("/Root"), "idnum", None):
         return False
@@ -372,20 +442,27 @@ def _only_markup(data: bytes, end: int) -> bool:
         lists.add(getattr(form.get_object().raw_get("/Fields"), "idnum", None))
     lists.add(getattr(form, "idnum", None))
     lists.discard(None)
-    only = {root.idnum: {"/AcroForm"}, **{p.indirect_reference.idnum: {"/Annots"} for p in old.pages if p.indirect_reference is not None}}
+    only = {root.idnum: {"/AcroForm", "/Metadata"}, **{p.indirect_reference.idnum: {"/Annots"} for p in old.pages if p.indirect_reference is not None}}
+    unseen = set()
+    info = old.trailer.raw_get("/Info") if "/Info" in old.trailer else None
+    if info is not None and hasattr(info, "idnum") and not ({"/Type", "/Subtype"} & set(info.get_object())):
+        unseen.add(info.idnum)
+    xmp = cat.raw_get("/Metadata") if "/Metadata" in cat else None
+    if xmp is not None and hasattr(xmp, "idnum") and str(xmp.get_object().get("/Subtype")) == "/XML":
+        unseen.add(xmp.idnum)
     for n in set(old.xref_objStm).union(*old.xref.values()):
         a = old.get_object(n)
         if a is None:
             continue
         b = new.get_object(n)
-        if _raw(a) == _raw(b) or n in lists:
+        if _raw(a) == _raw(b) or n in lists or n in unseen:
             continue
         if isinstance(a, StreamObject) or not isinstance(a, DictionaryObject) or not isinstance(b, DictionaryObject):
             return False
         if n in only:
             if any(_raw(a.raw_get(k) if k in a else None) != _raw(b.raw_get(k) if k in b else None) for k in (set(a) | set(b)) - only[n]):
                 return False
-        elif not ({"/FT", "/T", "/ByteRange"} & set(a) or ("/Rect" in a and "/Subtype" in a)):
+        elif strict or not ({"/FT", "/T", "/ByteRange"} & set(a) or ("/Rect" in a and "/Subtype" in a)):
             return False
     return True
 
@@ -395,21 +472,23 @@ CHANGE_WORDS = {"content": "the page content", "pages": "pages", "fields": "form
 
 
 def _docmdp(sd) -> int:
-    for ref in sd.get("/Reference") or []:
-        ref = ref.get_object()
-        if str(ref.get("/TransformMethod")) == "/DocMDP":
-            params = ref.get("/TransformParams")
+    for ref in _plain_value(sd.get("/Reference")) or []:
+        ref = _plain_value(ref.get_object())
+        if str(_plain_value(ref.get("/TransformMethod"))) == "/DocMDP":
+            params = _plain_value(ref.get("/TransformParams"))
             try:
-                return int(params.get_object().get("/P", 2)) if params is not None else 2
+                return int(_plain_value(params.get_object()).get("/P", 2)) if params is not None else 2
             except (TypeError, ValueError):
                 return 2
     return 0
 
 
-def _later(data: bytes, end: int, level: int) -> tuple[bool, str]:
-    cats = _changes(data, end)
+def _later(data: bytes, end: int, level: int, passwords: list[str] | None = None) -> tuple[bool, str]:
+    cats = _changes(data, end, passwords)
     allowed = {1: set(), 2: {"forms", "sign"}, 3: {"forms", "sign", "comments"}}.get(level, {"forms", "sign", "comments", "newsig"})
-    if cats <= allowed and not _only_markup(data, end):
+    if "look" in cats:
+        return False, "Changed after this signature: the look of a comment or field that was already there, so what the pages show differs from what was signed."
+    if cats <= allowed and not _only_markup(data, end, passwords, level == 1):
         return False, "Changed after this signature: something the signed pages draw, such as a picture, a font or a drawing, was replaced, so what they show may differ from what was signed."
     if not cats:
         return True, "The document has not been changed since this signature was applied, apart from saving."
@@ -479,16 +558,20 @@ def signatures(path, *, args: dict | None = None, pages=None, passwords: list[st
     out = []
     for k, s in enumerate(r.embedded_signatures):
         entry = {"index": k, "field": s.field_name, "verdict": "invalid", "says": [], "page": None}
-        sd = s.sig_object
-        br = list(sd.get("/ByteRange") or [])
-        end = int(br[2]) + int(br[3]) if len(br) == 4 else 0
+        end = level = 0
         try:
+            sd = s.sig_object
+            br = list(s.byte_range or [])
+            end = int(br[2]) + int(br[3]) if len(br) == 4 else 0
+            level = _docmdp(sd)
+            entry["reason"] = str(_plain_value(sd.get("/Reason")) or "")
+            entry["location"] = str(_plain_value(sd.get("/Location")) or "")
             ctx = ValidationContext(trust_roots=roots, allow_fetching=False, revocation_mode="soft-fail")
             st = validate_pdf_signature(s, ctx)
             later = None
             if end and end < len(data.rstrip()) - 2:
                 try:
-                    later = _later(data, end, _docmdp(sd))
+                    later = _later(data, end, level, passwords)
                 except Exception:
                     later = None
             entry["verdict"], entry["says"] = _sentences(st, bool(roots), later)
@@ -498,9 +581,9 @@ def signatures(path, *, args: dict | None = None, pages=None, passwords: list[st
             entry["timestamped"] = getattr(st, "timestamp_validity", None) is not None
         except Exception as e:
             entry["says"] = [f"formpdf could not read this signature ({str(e)[:120]})."]
-        entry["reason"] = str(sd.get("/Reason") or "")
-        entry["location"] = str(sd.get("/Location") or "")
-        entry["certified"] = _docmdp(sd)
+        entry.setdefault("reason", "")
+        entry.setdefault("location", "")
+        entry["certified"] = level
         entry["end"] = end
         entry["coversAll"] = entry["end"] >= len(data.rstrip()) - 2
         out.append(entry)
