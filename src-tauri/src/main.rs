@@ -242,6 +242,17 @@ fn watch_close(handle: tauri::AppHandle) {
     });
 }
 
+const QUIT: &str = "app-quit";
+
+fn quit(app: &tauri::AppHandle) {
+    match app.get_webview_window("main") {
+        Some(window) => {
+            let _ = window.close();
+        }
+        None => app.exit(0),
+    }
+}
+
 #[tauri::command]
 async fn print_window(app: tauri::AppHandle, label: String) -> Result<(), String> {
     let window = app
@@ -269,6 +280,11 @@ fn main() {
                 )
             {
                 traffic_lights::place(window);
+            }
+        })
+        .on_menu_event(|app, event| {
+            if event.id().as_ref() == QUIT {
+                quit(app);
             }
         })
         .plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {

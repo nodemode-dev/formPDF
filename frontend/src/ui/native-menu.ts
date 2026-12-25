@@ -78,7 +78,7 @@ export class NativeMenus {
         ...(this.commands.get('pdf-preferences') ? [await make('pdf-preferences')] : []),
         await api.PredefinedMenuItem.new({ item: 'Separator' }),
         await api.PredefinedMenuItem.new({ item: 'Hide' }),
-        await api.MenuItem.new({ id: 'app-quit', text: 'Quit formpdf', accelerator: 'CmdOrCtrl+Q', action: () => void import('@tauri-apps/api/window').then((m) => m.getCurrentWindow().close()) }),
+        await api.MenuItem.new({ id: 'app-quit', text: 'Quit formpdf', accelerator: 'CmdOrCtrl+Q' }),
       ] as never[] }));
       for (const def of this.menus()) {
         const list = typeof def.items === 'function' ? def.items() : def.items;

@@ -43,7 +43,7 @@ The workbench opens over Home when you open or create a PDF. It has a title bar 
 
 Password-protected PDFs ask for their password and open as an unlocked working copy. Changes build up as versions of that working copy: Undo and Redo step through them, and Save writes the PDF (the browser downloads it; the desktop app asks for a path, by default the Exports folder). Opening another PDF or closing offers to save first, and that includes closing the window or the browser tab. In the desktop app, if the window does not answer a close within a few seconds, formpdf asks whether to close it anyway.
 
-A moment after each change, comments, field values, new form fields, page moves and redaction marks that are not applied yet are also kept as a draft in the data folder, never in your PDF. If formpdf goes away without asking (Quit from the Mac's Dock, logging out, a crash), opening that PDF again offers to **Restore** or **Discard** them. The draft goes away once the changes are applied, saved or discarded.
+A moment after each change, comments, field values, new form fields, page moves and redaction marks that are not applied yet are also kept as a draft in the data folder, never in your PDF. If formpdf goes away without asking (Quit from the Mac's Dock, logging out, a crash), opening that PDF again offers to **Restore** or **Discard** them. The draft goes away once the changes are applied, saved or discarded. The draft of a password-protected PDF is stored encrypted; the unlocked working copy itself is kept in the data folder without a password.
 
 | Tab | What it does |
 | --- | --- |
