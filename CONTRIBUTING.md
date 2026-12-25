@@ -87,6 +87,8 @@ Reach them through issues and pull requests.
 
 Only a maintainer pushes to `main`. Everyone else forks the repository and opens a pull request into `main`. A pull request merges when all five checks pass on an up-to-date branch and a maintainer has approved it after its last push.
 
+So that GitHub credits the work to you, read the organization's [contributing page](https://github.com/nodemode-dev/.github/blob/main/CONTRIBUTING.md) before you commit.
+
 ## Releases
 
 A release is a version, and only a maintainer makes one: after the version is bumped on
