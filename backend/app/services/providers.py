@@ -6,6 +6,7 @@ import os
 import re
 import threading
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
@@ -54,6 +55,18 @@ _models: dict[str, list[dict]] = {}
 
 class ProviderError(ValueError):
     pass
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+def moved(e: urllib.error.HTTPError) -> str:
+    if not 300 <= e.code < 400:
+        return ""
+    target = urllib.parse.urljoin(e.url, e.headers.get("Location") or "")
+    return f"the address redirects to {urllib.parse.urlsplit(target).hostname}; set that address if it is right"
 
 
 def preset(pid: str) -> Preset | None:
@@ -447,12 +460,14 @@ def _request(entry: dict, method: str, path: str, body: dict | None = None, time
     data = json.dumps(body).encode("utf-8") if body is not None else None
     url = OPENCODE_URLS.get(path, base + path) if entry["id"] == "opencode-zen" and base.startswith(OPENCODE_INFERENCE) else base + path
     req = urllib.request.Request(url, data=data, method=method, headers=headers)
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({})) if direct else urllib.request.build_opener()
+    opener = urllib.request.build_opener(NoRedirect, urllib.request.ProxyHandler({})) if direct else urllib.request.build_opener(NoRedirect)
     where = host(entry)
     try:
         with opener.open(req, timeout=timeout) as res:
             raw = res.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
+        if moved(e):
+            raise ProviderError(f"{entry['name']}: {moved(e)}") from None
         detail = e.read().decode("utf-8", "replace")[:400]
         try:
             j = json.loads(detail)

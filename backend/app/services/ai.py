@@ -134,7 +134,7 @@ def _post(url: str, body: dict, headers: dict) -> dict:
                                  headers={"Content-Type": "application/json", "User-Agent": f"formpdf/{config.VERSION}", **headers})
     host = url.split("/")[2] if "//" in url else ""
     direct = bool(re.match(r"(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$", host))
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({})) if direct else urllib.request.build_opener()
+    opener = urllib.request.build_opener(providers.NoRedirect, urllib.request.ProxyHandler({})) if direct else urllib.request.build_opener(providers.NoRedirect)
     try:
         with opener.open(req, timeout=TIMEOUT) as res:
             raw = res.read().decode("utf-8", "replace")
@@ -143,6 +143,8 @@ def _post(url: str, body: dict, headers: dict) -> dict:
         except ValueError:
             raise ValueError(f"The AI provider at {host} answered with something other than JSON") from None
     except urllib.error.HTTPError as e:
+        if providers.moved(e):
+            raise ValueError(f"The AI provider: {providers.moved(e)}") from None
         detail = e.read().decode("utf-8", "replace")[:400]
         try:
             j = json.loads(detail)
