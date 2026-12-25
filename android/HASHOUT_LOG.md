@@ -63,3 +63,9 @@ FormMCP, FormPortal and form.ext on the same device need the engine's address, w
 kind: fix · logged: v0.73.0 · 2026-12-15 · closes nodemode-dev/formPDF#30
 
 The adapter said `PAGE_COUNT_UNKNOWN`, which leaves the print dialog to guess the count from the spooled file and shows an uncertain page range until it has. The print PDF is already laid out by the engine at the sheet size, so the adapter now opens it once with `PdfRenderer` and reports its real page count; if the file cannot be read it falls back to unknown as before. The file itself is still written whole and reported as all pages, which Android accepts and selects from.
+
+## 12. One intake per open, reported save failures, names in any script · _v0.74.2, logged 2026-12-25 (MainActivity saver, onCreate, start, onSaveInstanceState, onStart; Engine.whenReady; Files.fit, bringIn)
+
+kind: fix · logged: v0.74.2 · 2026-12-25
+
+An opened file could be imported twice, a failed save said nothing and a failed start was not retried. A failed save now deletes the chosen document and shows a message; the staged copy is deleted only after a good save. File names keep letters, marks and digits of every script, with a byte limit and a guard for reserved names.

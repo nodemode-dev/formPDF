@@ -1308,4 +1308,16 @@ The menu stays only where text is typed, form fields on a PDF page among them. `
 
 A page an extension draws is a sandboxed frame of another origin, which the page cannot reach. In the desktop app the shell does it: `src-tauri/src/browser_menu.rs` (the family's file, unchanged) runs the same rule in every frame of the window through `initialization_script_for_all_frames`. The sandbox stays as it is. In a browser tab an extension's page keeps the browser's menu.
 
+## 171. Closing asks to save, and slow actions keep your changes · _v0.74.2, logged 2026-12-25 (pdf/workbench.ts holdClose, commit; pdf/panels.ts; pdf/fill.ts; ui/native-menu.ts; ../../src-tauri capabilities/default.json)
+
+kind: fix · logged: v0.74.2 · 2026-12-25
+
+The window closed with unsaved work. onCloseRequested now asks Save, Close without saving or Cancel; the app menu's Quit is our own item that closes the window (PredefinedMenuItem Quit removed). If the page's code fails during the check, a document that reads as unchanged still closes. There is no time limit for a hung page, Quit from the macOS Dock and logout do not ask, and Android back is not covered. A slow result made from an older version is refused and only the comments and values that were sent are cleared; flush still clears form-editor changes made during the request. Dropdowns show the file's option names and store the codes.
+
+## 172. Dock 2.4.1, menus in a zoomed tab, reload and shutdown · _v0.74.2, logged 2026-12-25 (dock/; ui/menu.ts, dropdown.ts, ui-scale.ts; ../../src-tauri window_store.rs, win_job.rs, desktop_entry.rs, main.rs)
+
+kind: fix · logged: v0.74.2 · 2026-12-25
+
+The dock folder is at 2.4.1 and recovers from dropped connections and failed installs; its MANIFEST.json was edited by hand, the repo has no writer for it. Menu positions divide client coordinates by the root zoom. The window settings script keeps changes through a reload. The Windows job allows breakaway. The Linux menu entry quotes odd folder names. On unix the shell sends the engine SIGTERM and waits three seconds before the kill; it uses ps to tell that the pid is still our child, since CommandChild has no try_wait.
+
 
