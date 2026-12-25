@@ -8,7 +8,7 @@ from pypdf.constants import UserAccessPermissions as P
 from pypdf.generic import ArrayObject, DictionaryObject, NameObject, NumberObject, RectangleObject
 from reportlab.pdfgen import canvas as rlcanvas
 
-from . import annot, core
+from . import annot, appearance, core, sanitize
 from .content import own_content
 
 INHERITED = ("/Resources", "/MediaBox", "/CropBox", "/Rotate")
@@ -293,11 +293,13 @@ def read_fields(path, passwords: list[str] | None = None) -> list[dict]:
                 states = [_plain(k) for k in normal.keys() if str(k) != "/Off"] if isinstance(normal, dict) else []
                 item["on"] = states[0] if states else "Yes"
             if kind == "choice":
-                opts = []
+                opts, labels = [], []
                 for o in _inherit(a, "/Opt") or []:
                     o = o.get_object() if hasattr(o, "get_object") else o
                     opts.append(str(o[0]) if isinstance(o, list) else str(o))
+                    labels.append(str(o[1]) if isinstance(o, list) and len(o) > 1 else opts[-1])
                 item["options"] = opts
+                item["labels"] = labels
             maxlen = _inherit(a, "/MaxLen")
             if maxlen is not None:
                 item["maxLen"] = int(maxlen)
@@ -350,16 +352,10 @@ def fill_fields(src, out, values: dict, *, flatten: bool = False, passwords: lis
             mapped[name] = "/Off" if v in ("", "Off", "false", "False") else "/" + v.lstrip("/")
         else:
             mapped[name] = str(value if value is not None else "")
-    current: dict[str, str] = {}
-    for name, f in known.items():
-        if f["type"] in ("checkbox", "radio"):
-            current[name] = "/" + f["value"] if f["value"] and f["value"] != "Off" else "/Off"
-        elif f["type"] not in ("button", "signature"):
-            current[name] = f["value"]
-    target = {**current, **mapped} if flatten else mapped
     w = PdfWriter(clone_from=r) if flatten else core.writer(src, passwords)
-    if target:
-        w.update_page_form_field_values(None, target, auto_regenerate=True, flatten=flatten)
+    if mapped:
+        w.update_page_form_field_values(None, mapped, auto_regenerate=True)
+    stale = flatten and bool(r.trailer["/Root"]["/AcroForm"].get_object().get("/NeedAppearances"))
     for page in w.pages:
         for ref in page.get("/Annots") or []:
             a = ref.get_object()
@@ -368,10 +364,14 @@ def fill_fields(src, out, values: dict, *, flatten: bool = False, passwords: lis
             v = node.get("/V") if node is not None else None
             if node is not None and _inherit(node, "/FT") == "/Btn" and isinstance(v, str) and str(v).startswith("/"):
                 node[NameObject("/V")] = NameObject(str(v))
+            if a.get("/Subtype") != "/Widget" or _inherit(a, "/FT") not in ("/Tx", "/Ch"):
+                continue
+            unseen = flatten and _inherit(a, "/V") is not None and (stale or "/AP" not in a)
+            if unseen or (_name(a) in mapped and appearance.needs(a)):
+                appearance.draw(w, a)
     if flatten:
-        w.remove_annotations(subtypes="/Widget")
-        if "/AcroForm" in w._root_object:
-            del w._root_object["/AcroForm"]
+        own_content(w, list(w.pages))
+        sanitize.flatten_widgets(w)
     else:
         core.keep_pages(w, set())
     return _write(w, out)
@@ -443,9 +443,11 @@ def redact(src, out, areas: list[dict], *, passwords: list[str] | None = None, d
         except Exception:
             pass
         scale = dpi / 72
-        from .redact import _rgb
+        from .redact import _rgb, after_raster, before_raster
 
         ink = tuple(round(c * 255) for c in _rgb(color))
+        before = before_raster(w, by_page)
+        own_content(w, [w.pages[p - 1] for p in by_page])
         for p, boxes in by_page.items():
             page = w.pages[p - 1]
             x0, y0, x1, y1 = core.view_box(page)
@@ -492,11 +494,12 @@ def redact(src, out, areas: list[dict], *, passwords: list[str] | None = None, d
     finally:
         doc.close()
     _scrub_fields(w, removed_widgets)
+    extra = [{**e, "page": min(by_page)} for e in after_raster(w, by_page, before)]
     core.drop_unreachable(w)
     n = _write(w, out)
     return {"pages": n, "areas": sum(len(b) for b in by_page.values()), "logMore": 0,
             "log": [{"page": p, "kind": "page", "text": "Page turned into a picture: all text, links, comments and fields on it are gone, and the marked areas are painted over",
-                     "box": None} for p in sorted(by_page)]}
+                     "box": None} for p in sorted(by_page)] + extra}
 
 
 def metadata(src, out, *, title=None, author=None, subject=None, keywords=None, strip: bool = False, passwords: list[str] | None = None) -> int:

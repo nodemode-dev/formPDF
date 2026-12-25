@@ -5,7 +5,7 @@ from pypdf.generic import (ArrayObject, BooleanObject, DecodedStreamObject, Dict
                            TextStringObject)
 from reportlab.pdfbase.pdfmetrics import stringWidth
 
-from . import core, edit
+from . import appearance, core, edit
 
 TYPES = ("text", "multiline", "checkbox", "radio", "dropdown", "listbox", "date", "signature")
 DATE_FORMATS = ("dd/mm/yyyy", "mm/dd/yyyy", "yyyy-mm-dd", "d mmmm yyyy", "mmm d, yyyy")
@@ -367,6 +367,8 @@ def prepare(src, out, *, create: list[dict] | None = None, rename: dict | None =
             _field_keys(d, f)
             added = w.add_annotation(f["page"] - 1, d)
             fields.append(added.indirect_reference)
+            if f["type"] not in ("checkbox", "signature") and appearance.needs(added):
+                appearance.draw(w, added)
             made += 1
         for gname, kids in groups.items():
             used: set[str] = set()
