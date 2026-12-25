@@ -539,12 +539,29 @@ def _sentences(st, trusted_known: bool, later: tuple[bool, str] | None = None) -
     return verdict, says
 
 
+def _skip_button_streams() -> None:
+    # Backport from later pyHanko: 0.25.1, the newest the Android app can take, fails on any signed form with a tick box.
+    from pyhanko.sign.diff_analysis.rules import form_field_rules as rules
+
+    check = rules._allow_in_place_appearance_update
+    if getattr(check, "formpdf", False):
+        return
+
+    def in_place(old_field, *a, **kw):
+        if "/AS" not in old_field:
+            yield from check(old_field, *a, **kw)
+
+    in_place.formpdf = True
+    rules._allow_in_place_appearance_update = in_place
+
+
 def signatures(path, *, args: dict | None = None, pages=None, passwords: list[str] | None = None):
     from cryptography import x509
     from pyhanko.pdf_utils.reader import PdfFileReader
     from pyhanko.sign.validation import validate_pdf_signature
     from pyhanko_certvalidator import ValidationContext
 
+    _skip_button_streams()
     data = Path(path).read_bytes()
     r = PdfFileReader(io.BytesIO(data), strict=False)
     if r.encrypted:
