@@ -200,6 +200,7 @@ DATA = (
      ("backend/app/fonts/Liberation-OFL.txt",)),
     ("en_US-dictionary", "2020.12.07", "SCOWL, Ispell BSD-style and WordNet 1.6 notices", "http://wordlist.aspell.net/",
      ("backend/app/dict/en_US/README_en_US.txt",)),
+    ("harfbuzz", "15.0.0", "MIT (Old MIT)", "https://github.com/harfbuzz/harfbuzz", ("setup/licence_texts/harfbuzz/COPYING",)),
 )
 
 
