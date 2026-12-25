@@ -67,6 +67,19 @@ export class FormBuilder {
     this.renderAll();
   }
 
+  keep(): { drafts: NewField[]; renames: Array<[string, string]>; deletes: string[] } {
+    return { drafts: this.drafts, renames: [...this.renames], deletes: [...this.deletes] };
+  }
+
+  restore(kept: { drafts: NewField[]; renames: Array<[string, string]>; deletes: string[] }): void {
+    this.reset();
+    this.drafts = kept.drafts.map((d) => ({ ...d, id: uid('f') }));
+    this.renames = new Map(kept.renames);
+    this.deletes = new Set(kept.deletes);
+    this.hooks.changed();
+    this.hooks.select();
+  }
+
   discard(): void {
     this.drafts = [];
     this.renames.clear();

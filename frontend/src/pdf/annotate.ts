@@ -727,6 +727,14 @@ export class Annotator {
   }
 
   get isEditing(): boolean { return this.editing !== null; }
+
+  get typed(): Annot[] {
+    const ed = this.editing;
+    if (!ed) return this.items;
+    const text = ed.input.value.replace(/\s+$/, '');
+    return this.items.map((a) => (a.id === ed.id ? { ...a, text } : a))
+      .filter((a) => (a.kind !== 'freetext' && a.kind !== 'callout') || !!a.text?.trim());
+  }
 }
 
 function orient(p: { x: number; y: number }, dw: number, dh: number, rot: number, W: number, H: number): Rect {

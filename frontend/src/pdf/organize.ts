@@ -53,6 +53,15 @@ export class Organizer {
     this.render();
   }
 
+  restore(docId: string, items: Array<Omit<OrgItem, 'key'>>): void {
+    this.docId = docId;
+    this.items = items.map((it) => ({ ...it, key: nextKey() }));
+    this.selected.clear();
+    this.anchorKey = null;
+    this.drawn.clear();
+    this.touch();
+  }
+
   payload(items = this.items): OrganizePage[] {
     return items.map((it) => (it.blank ? { blank: true as const, w: it.w, h: it.h } : { src: it.src, page: it.page, rotate: it.rotate }));
   }

@@ -9,7 +9,7 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, Response
 
 from app.core import config
-from app.services import agent_paths, guard
+from app.services import agent_paths, drafts, guard
 from app.services import pdf as pdfsvc
 from app.services.pdf import actions, docs
 
@@ -147,6 +147,25 @@ async def kept(doc_id: str) -> dict:
 @router.post("/pdf/recent/forget")
 def forget(body: dict) -> dict:
     docs.forget(str(body.get("key") or ""))
+    return {"ok": True}
+
+
+@router.post("/pdf/{doc_id}/draft")
+async def keep_draft(doc_id: str, body: dict) -> dict:
+    work = body.get("work")
+    if not isinstance(work, dict):
+        raise HTTPException(400, "work must be an object")
+    return {"name": await _run(drafts.keep, doc_id, str(body.get("slot") or ""), work)}
+
+
+@router.post("/pdf/{doc_id}/draft/find")
+async def find_draft(doc_id: str, body: dict) -> dict:
+    return {"draft": await _run(drafts.find, doc_id, str(body.get("slot") or ""))}
+
+
+@router.post("/pdf/draft/drop")
+def drop_draft(body: dict) -> dict:
+    drafts.drop(str(body.get("name") or ""))
     return {"ok": True}
 
 

@@ -76,6 +76,12 @@ export type Preset = 'email' | 'phone' | 'card' | 'date';
 export interface FindBody { query?: string; regex?: boolean; preset?: Preset; caseSensitive?: boolean; wholeWord?: boolean; pages?: string }
 export interface Match { page: number; text: string; before: string; after: string; context: string; rects: Rect[] }
 export type OrganizePage = { src: string; page: number; rotate: number } | { blank: true; w?: number; h?: number };
+export interface DraftWork {
+  annots: Annot[]; areas: Area[]; fields: Record<string, string>;
+  forms: { drafts: NewField[]; renames: Array<[string, string]>; deletes: string[] } | null;
+  pages: Array<{ src: string; page: number; rotate: number; blank?: boolean; w: number; h: number; base: number; from?: string }> | null;
+}
+export interface Draft { id: string; name: string; at: number; work: DraftWork }
 
 const base = (id: string): string => `/api/pdf/${encodeURIComponent(id)}`;
 const q = (pages?: string): string => (pages && pages.trim() ? `?pages=${encodeURIComponent(pages.trim())}` : '');
@@ -100,6 +106,9 @@ export const pdfApi = {
   info: (id: string) => api.get<PdfInfo>(`${base(id)}/info`),
   recent: () => api.get<{ items: RecentItem[] }>('/api/pdf/recent'),
   forget: (key: string) => api.post<{ ok: boolean }>('/api/pdf/recent/forget', { key }),
+  keepDraft: (id: string, slot: string, work: DraftWork) => api.post<{ name: string }>(`${base(id)}/draft`, { slot, work }),
+  findDraft: (id: string, slot: string) => api.post<{ draft: Draft | null }>(`${base(id)}/draft/find`, { slot }),
+  dropDraft: (name: string) => api.post<{ ok: boolean }>('/api/pdf/draft/drop', { name }),
   fileUrl: (id: string, download = false) => signedUrl(`${base(id)}/file${download ? '?download=1' : ''}`),
   async act<T>(id: string, name: string, body: Record<string, unknown> = {}): Promise<T> {
     const res = await fetch(`${base(id)}/act/${encodeURIComponent(name)}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...keyHeaders() }, body: JSON.stringify(body) });
