@@ -161,6 +161,8 @@ cd formpdf
 ./formpdf           # web UI at http://localhost:5198
 ```
 
+On an Intel Mac, `./formpdf install` downloads the two packages that have no public Intel build and checks them; text recognition needs macOS 14 or newer and Python 3.12 or 3.14.
+
 `./formpdf desktop dev` opens the desktop window instead. On Windows use `formpdf.bat install` then `formpdf.bat`. The engine listens on http://127.0.0.1:8198 (`FORMPDF_PORT` moves it).
 
 | Variable | Purpose |
