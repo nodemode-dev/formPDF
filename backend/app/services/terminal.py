@@ -1,5 +1,6 @@
 import asyncio
 import os
+import queue
 import re
 import shutil
 import sys
@@ -38,6 +39,7 @@ class Session:
         self.cols = 100
         self.rows = 30
         self.on_close: list = []
+        self.inbox: queue.SimpleQueue | None = None
 
     def describe(self) -> dict:
         return {"id": self.id, "title": self.title, "cwd": self.cwd, "alive": self.alive, "kind": self.kind}
@@ -86,12 +88,19 @@ def base_env() -> dict:
     env["FORMPDF_MCP_URL"] = config.engine_url() + "/mcp"
     if os.name != "nt" and not getattr(sys, "frozen", False):
         env["PATH"] = str(config.REPO_DIR) + os.pathsep + env.get("PATH", "")
+    if getattr(sys, "frozen", False):
+        for key in ("LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH"):
+            original = env.get(key + "_ORIG")
+            if original is None:
+                env.pop(key, None)
+            else:
+                env[key] = original
     return env
 
 
 def _deliver(session: Session, text: str | None) -> None:
     for q in list(session.subscribers):
-        if q.qsize() < 4000:
+        if text is None or q.qsize() < 4000:
             q.put_nowait(text)
 
 
@@ -145,6 +154,7 @@ def restart(sid: str) -> Session:
     session = get(sid)
     old = session.proc
     session.gen += 1
+    _stop_feeding(session)
     try:
         old.terminate(force=True)
     except Exception:
@@ -158,10 +168,30 @@ def restart(sid: str) -> Session:
     return session
 
 
+def _feed(proc, inbox: queue.SimpleQueue) -> None:
+    while (data := inbox.get()) is not None:
+        try:
+            proc.write(data)
+        except Exception:
+            pass
+
+
+def _stop_feeding(session: Session) -> None:
+    with session.lock:
+        inbox, session.inbox = session.inbox, None
+    if inbox is not None:
+        inbox.put(None)
+
+
 def write(sid: str, data: str) -> None:
     session = get(sid)
-    if session.proc is not None and session.alive:
-        session.proc.write(data)
+    if session.proc is None or not session.alive:
+        return
+    with session.lock:
+        if session.inbox is None:
+            session.inbox = queue.SimpleQueue()
+            threading.Thread(target=_feed, args=(session.proc, session.inbox), name=f"pty-in-{sid}", daemon=True).start()
+        session.inbox.put(data)
 
 
 def resize(sid: str, cols: int, rows: int) -> None:
@@ -176,6 +206,7 @@ def close(sid: str) -> None:
     if session is None:
         return
     session.gen += 1
+    _stop_feeding(session)
     try:
         session.proc.terminate(force=True)
     except Exception:
