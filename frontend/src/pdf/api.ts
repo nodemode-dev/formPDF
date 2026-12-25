@@ -14,7 +14,8 @@ export interface PdfInfo {
   version?: string; id?: string; name?: string; key?: string; path?: string | null; protected?: boolean; savePath?: string; signed?: boolean;
 }
 export interface Opened { id: string; name: string; pages: number; info: PdfInfo; key: string; path?: string | null }
-export interface Derived { id: string; pages: number; bytes: number; images?: number; before?: number; after?: number }
+export class Conflict extends Error {}
+export interface Derived { from?: string; id: string; pages: number;bytes: number; images?: number; before?: number; after?: number }
 export interface Identity { id?: string; label?: string; name: string; email: string; org: string; issuer: string; selfSigned: boolean; from: string; to: string; fingerprint: string; der?: string }
 export interface SigEntry {
   index: number; field: string; verdict: 'valid' | 'unknown' | 'invalid'; says: string[]; signer?: Identity; time?: string; timestamped?: boolean;
@@ -160,7 +161,13 @@ export const pdfApi = {
   scanCaps: (body: { device?: string; address?: string }) => api.post<ScanCaps>('/api/scan/capabilities', body),
   scan: <T = Opened | Derived>(body: ScanRequest) => api.post<T & { scanned: number }>('/api/scan/run', body),
   pptxUrl: (id: string, pages?: string, text = true) => `${base(id)}/pptx?text=${text ? 1 : 0}${pages && pages.trim() ? `&pages=${encodeURIComponent(pages.trim())}` : ''}`,
-  save: (id: string, path: string) => api.post<{ path: string; bytes: number }>(`${base(id)}/save`, { path }),
+  async save(id: string, path: string, replace = false): Promise<{ path: string; bytes: number }> {
+    const res = await fetch(`${base(id)}/save`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...keyHeaders() }, body: JSON.stringify({ path, replace }) });
+    if (!res.ok) { let d = res.statusText; try { d = ((await res.json()) as { detail?: string }).detail ?? d; } catch { d = `${res.status} ${res.statusText}`; } throw res.status === 409 ? new Conflict(d) : new Error(d); }
+    return res.json() as Promise<{ path: string; bytes: number }>;
+  },
+  kept: (id: string) => api.post<{ ok: boolean }>(`${base(id)}/kept`, {}),
+  newerOnDisk: (id: string) => api.post<{ path: string | null }>('/api/pdf/recent/newer', { id }),
   reflow: (id: string, pages: string) => api.get<{ pages: ReflowPage[]; total: number; body: number }>(`${base(id)}/reflow${q(pages)}`),
   docxUrl: (id: string, pages?: string) => `${base(id)}/docx${q(pages)}`,
   hidden: (id: string) => api.get<{ items: HiddenItem[] }>(`${base(id)}/hidden`),

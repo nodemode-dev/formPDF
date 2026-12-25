@@ -254,7 +254,7 @@ engine.json              the running engine's port and process, removed when it 
 - **"The formpdf engine is not answering yet"**: the engine is not running or is starting. Run `./formpdf` (or `./formpdf backend`) and reload. `./formpdf doctor` shows what is missing and whether the ports are taken.
 - **Port in use**: another formpdf or app is on 8198 or 5198. Stop it, or set `FORMPDF_PORT`.
 - **A PDF will not open**: if it is password protected, enter the password when asked; otherwise it may be damaged.
-- **Text search or extraction finds nothing**: the page is probably a scan; formpdf has no OCR yet.
+- **Text search or extraction finds nothing**: the page is probably a scan; use Convert, Make searchable (OCR).
 - **An agent cannot connect**: check that formpdf is running, that the address in the Agents dialog matches your agent's config, and that Agent access (Preferences > Plugins > Outside Agents) is not Blocked. Claude Desktop needs the stdio entry (`./formpdf mcp`), not the URL.
 - **An agent's change went wrong**: Edit > Undo agent turn, or Undo turn in the status bar. Your file on disk is not touched until you save.
 - **Fonts look different in PowerPoint**: the export uses the PDF's font names; PowerPoint substitutes fonts it does not have.

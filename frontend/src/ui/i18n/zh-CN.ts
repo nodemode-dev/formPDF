@@ -1573,6 +1573,7 @@ export const zhCN: Record<string, string> = {
 "Table {0} · page {1} · {2} rows": "表格 {0} · 第 {1} 页 · {2} 行",
 "Tag as {0}": "标记为{0}",
 "Tagging {0} page{1}": "正在为 {0} 页添加标签",
+"The PDF changed while this was running, so the result was not applied. Run it again.": "运行期间 PDF 发生了变化，因此未应用结果。请重新运行。",
 "The PDF in the window changed while you worked (it is now {0} at a newer version). Call get_context and retry.": "窗口中的 PDF 在你操作期间发生了变化（现在是 {0} 的较新版本）。请调用 get_context 后重试。",
 "The last change in the window ({0}) was made by the person, so there is no agent turn to undo.": "窗口中的上一次更改（{0}）是由用户做出的，因此没有可撤销的智能体操作。",
 "The line you drew is {0} pt on the page. Its real length:": "你绘制的线在页面上为 {0} pt。它的实际长度：",

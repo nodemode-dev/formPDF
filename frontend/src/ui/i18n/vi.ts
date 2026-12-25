@@ -1573,6 +1573,7 @@ export const vi: Record<string, string> = {
 "Table {0} · page {1} · {2} rows": "Bảng {0} · trang {1} · {2} hàng",
 "Tag as {0}": "Gắn thẻ là {0}",
 "Tagging {0} page{1}": "Đang gắn thẻ {0} trang",
+"The PDF changed while this was running, so the result was not applied. Run it again.": "PDF đã thay đổi trong lúc đang chạy nên kết quả không được áp dụng. Hãy chạy lại.",
 "The PDF in the window changed while you worked (it is now {0} at a newer version). Call get_context and retry.": "PDF trong cửa sổ đã thay đổi trong lúc bạn làm việc (hiện là {0} ở phiên bản mới hơn). Hãy gọi get_context rồi thử lại.",
 "The last change in the window ({0}) was made by the person, so there is no agent turn to undo.": "Thay đổi gần nhất trong cửa sổ ({0}) do người dùng thực hiện, nên không có lượt của tác nhân nào để hoàn tác.",
 "The line you drew is {0} pt on the page. Its real length:": "Đường bạn vẽ dài {0} pt trên trang. Độ dài thực tế:",

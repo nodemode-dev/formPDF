@@ -1573,6 +1573,7 @@ export const ptBR: Record<string, string> = {
 "Table {0} · page {1} · {2} rows": "Tabela {0} · página {1} · {2} linhas",
 "Tag as {0}": "Marcar como {0}",
 "Tagging {0} page{1}": "Marcando {0} {0|one:página|other:páginas}",
+"The PDF changed while this was running, so the result was not applied. Run it again.": "O PDF mudou durante a operação, por isso o resultado não foi aplicado. Execute-a novamente.",
 "The PDF in the window changed while you worked (it is now {0} at a newer version). Call get_context and retry.": "O PDF na janela mudou enquanto você trabalhava (agora é {0}, em uma versão mais recente). Chame get_context e tente novamente.",
 "The last change in the window ({0}) was made by the person, so there is no agent turn to undo.": "A última alteração na janela ({0}) foi feita pela pessoa, então não há turno do agente a desfazer.",
 "The line you drew is {0} pt on the page. Its real length:": "A linha que você desenhou mede {0} pt na página. Seu comprimento real:",

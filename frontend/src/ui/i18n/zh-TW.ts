@@ -1573,6 +1573,7 @@ export const zhTW: Record<string, string> = {
 "Table {0} · page {1} · {2} rows": "表格 {0} · 第 {1} 頁 · {2} 列",
 "Tag as {0}": "標記為{0}",
 "Tagging {0} page{1}": "正在為 {0} 頁加上標籤",
+"The PDF changed while this was running, so the result was not applied. Run it again.": "執行期間 PDF 已變更，因此未套用結果。請重新執行。",
 "The PDF in the window changed while you worked (it is now {0} at a newer version). Call get_context and retry.": "視窗中的 PDF 在您操作期間已變更（現在是 {0} 的較新版本）。請呼叫 get_context 後重試。",
 "The last change in the window ({0}) was made by the person, so there is no agent turn to undo.": "視窗中的上一次變更（{0}）是由使用者所做，因此沒有可復原的代理程式操作。",
 "The line you drew is {0} pt on the page. Its real length:": "您繪製的線條在頁面上為 {0} pt。它的實際長度：",

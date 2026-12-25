@@ -1573,6 +1573,7 @@ export const nl: Record<string, string> = {
 "Table {0} · page {1} · {2} rows": "Tabel {0} · pagina {1} · {2} rijen",
 "Tag as {0}": "Taggen als {0}",
 "Tagging {0} page{1}": "{0} {0|one:pagina|other:pagina's} taggen",
+"The PDF changed while this was running, so the result was not applied. Run it again.": "De PDF is tijdens de bewerking gewijzigd, dus het resultaat is niet toegepast. Voer het opnieuw uit.",
 "The PDF in the window changed while you worked (it is now {0} at a newer version). Call get_context and retry.": "De PDF in het venster is gewijzigd terwijl u werkte (het is nu {0} in een nieuwere versie). Roep get_context aan en probeer het opnieuw.",
 "The last change in the window ({0}) was made by the person, so there is no agent turn to undo.": "De laatste wijziging in het venster ({0}) is door de persoon gemaakt, dus er is geen beurt van de agent om ongedaan te maken.",
 "The line you drew is {0} pt on the page. Its real length:": "De lijn die u hebt getekend is {0} pt op de pagina. De werkelijke lengte:",

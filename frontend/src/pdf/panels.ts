@@ -20,7 +20,7 @@ export interface Ctx {
   run<T>(label: string, fn: () => Promise<T>): Promise<T | undefined>;
   commit(res: Derived, label: string, moves?: boolean): Promise<void>;
   flush(): Promise<string | null>;
-  deliver(data: Blob | string | (() => Promise<Blob | string>), name: string): Promise<void>;
+  deliver(data: Blob | string | (() => Promise<Blob | string>), name: string): Promise<boolean>;
   tool(t: Tool): void;
   pickPdfs(multiple: boolean): Promise<File[]>;
   remember(id: string, password: string): void;
@@ -880,8 +880,9 @@ ${sec('Export pages as images', `${row('Scale', '<select data-a="png-scale" aria
     switch (a) {
       case 'apply-fields': void c.run('Filling the form', async () => {
         const flat = this.$<HTMLInputElement>('[data-a="flatten-fields"]').checked;
-        const res = await pdfApi.fill(d.id, c.fields.pending(), flat);
-        c.fields.discard();
+        const sent = c.fields.pending();
+        const res = await pdfApi.fill(d.id, sent, flat);
+        if (res.from === c.doc()?.id) c.fields.discard(sent);
         await c.commit(res, flat ? 'Fill and flatten form' : 'Fill form');
       }); return;
       case 'discard-fields': c.fields.discard(); return;
@@ -904,8 +905,9 @@ ${sec('Export pages as images', `${row('Scale', '<select data-a="png-scale" aria
         if (!ranges.length) { toast('Type page ranges such as 1-3, 4-6'); return; }
         const id = await c.flush() ?? d.id;
         const res = await pdfApi.split(id, ranges);
-        for (const p of res.parts) await c.deliver(pdfApi.fileUrl(p.id, true), p.name);
-        toast(`Split into ${res.parts.length} file${res.parts.length === 1 ? '' : 's'}`);
+        let n = 0;
+        for (const p of res.parts) { if (!(await c.deliver(pdfApi.fileUrl(p.id, true), p.name))) break; n += 1; }
+        if (n) toast(`Split into ${n} file${n === 1 ? '' : 's'}`);
       }); return;
       case 'merge': void c.pickPdfs(true).then((files) => {
         if (!files.length) return;
@@ -938,7 +940,7 @@ ${sec('Export pages as images', `${row('Scale', '<select data-a="png-scale" aria
       }); return;
       case 'img-pick': { const id = t.dataset.id as string; if (this.picked.has(id)) this.picked.delete(id); else this.picked.add(id); this.syncImages(); return; }
       case 'img-all': this.picked = this.picked.size === this.images.length ? new Set() : new Set(this.images.map((i) => i.id)); this.syncImages(); return;
-      case 'img-download': void c.run('Saving images', async () => { for (const img of this.images.filter((i) => this.picked.has(i.id))) await c.deliver(img.url, img.name); }); return;
+      case 'img-download': void c.run('Saving images', async () => { for (const img of this.images.filter((i) => this.picked.has(i.id))) if (!(await c.deliver(img.url, img.name))) break; }); return;
       case 'ex-tables': void c.run('Finding tables', async () => {
         this.tables = (await pdfApi.tables(d.id, this.pagesSpec())).tables;
         this.syncTables();

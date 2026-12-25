@@ -1623,6 +1623,7 @@ export const pl: Record<string, string> = {
 "Table {0} · page {1} · {2} rows": "Tabela {0} · strona {1} · wiersze: {2}",
 "Tag as {0}": "Otaguj jako {0}",
 "Tagging {0} page{1}": "Tagowanie stron: {0}",
+"The PDF changed while this was running, so the result was not applied. Run it again.": "Plik PDF zmienił się w trakcie operacji, więc wynik nie został zastosowany. Uruchom ją ponownie.",
 "The PDF in the window changed while you worked (it is now {0} at a newer version). Call get_context and retry.": "Plik PDF w oknie zmienił się w trakcie pracy (teraz to {0} w nowszej wersji). Wywołaj get_context i spróbuj ponownie.",
 "The last change in the window ({0}) was made by the person, so there is no agent turn to undo.": "Ostatnią zmianę w oknie ({0}) wprowadziła osoba, więc nie ma tury agenta do cofnięcia.",
 "The line you drew is {0} pt on the page. Its real length:": "Narysowana linia ma na stronie {0} pt. Jej rzeczywista długość:",

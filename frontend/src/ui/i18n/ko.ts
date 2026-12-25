@@ -1573,6 +1573,7 @@ export const ko: Record<string, string> = {
 "Table {0} · page {1} · {2} rows": "표 {0} · {1}페이지 · {2}행",
 "Tag as {0}": "{0}(으)로 태그 지정",
 "Tagging {0} page{1}": "{0}페이지 태그 지정 중",
+"The PDF changed while this was running, so the result was not applied. Run it again.": "작업이 실행되는 동안 PDF가 변경되어 결과가 적용되지 않았습니다. 다시 실행하세요.",
 "The PDF in the window changed while you worked (it is now {0} at a newer version). Call get_context and retry.": "작업하는 동안 창의 PDF가 변경되었습니다(현재 {0}의 더 새로운 버전입니다). get_context를 호출한 다음 다시 시도하세요.",
 "The last change in the window ({0}) was made by the person, so there is no agent turn to undo.": "창의 마지막 변경({0})은 사용자가 한 것이므로 실행 취소할 에이전트 턴이 없습니다.",
 "The line you drew is {0} pt on the page. Its real length:": "그린 선은 페이지에서 {0} pt입니다. 실제 길이:",

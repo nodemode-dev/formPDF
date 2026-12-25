@@ -1573,6 +1573,7 @@ export const th: Record<string, string> = {
 "Table {0} · page {1} · {2} rows": "ตาราง {0} · หน้า {1} · {2} แถว",
 "Tag as {0}": "แท็กเป็น{0}",
 "Tagging {0} page{1}": "กำลังแท็ก {0} หน้า",
+"The PDF changed while this was running, so the result was not applied. Run it again.": "PDF มีการเปลี่ยนแปลงระหว่างที่กำลังทำงาน จึงไม่ได้ใช้ผลลัพธ์ โปรดเรียกใช้อีกครั้ง",
 "The PDF in the window changed while you worked (it is now {0} at a newer version). Call get_context and retry.": "PDF ในหน้าต่างมีการเปลี่ยนแปลงระหว่างที่คุณทำงาน (ตอนนี้คือ {0} ในเวอร์ชันที่ใหม่กว่า) เรียก get_context แล้วลองอีกครั้ง",
 "The last change in the window ({0}) was made by the person, so there is no agent turn to undo.": "การเปลี่ยนแปลงล่าสุดในหน้าต่าง ({0}) ทำโดยผู้ใช้ จึงไม่มีรอบของเอเจนต์ให้เลิกทำ",
 "The line you drew is {0} pt on the page. Its real length:": "เส้นที่คุณวาดยาว {0} pt บนหน้า ความยาวจริง:",

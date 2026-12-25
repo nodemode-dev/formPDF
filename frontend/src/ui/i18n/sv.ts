@@ -1623,6 +1623,7 @@ export const sv: Record<string, string> = {
 "Table {0} · page {1} · {2} rows": "Tabell {0} · sida {1} · {2} rader",
 "Tag as {0}": "Tagga som {0}",
 "Tagging {0} page{1}": "Taggar {0} {0|one:sida|other:sidor}",
+"The PDF changed while this was running, so the result was not applied. Run it again.": "PDF:en ändrades medan detta kördes, så resultatet användes inte. Kör det igen.",
 "The PDF in the window changed while you worked (it is now {0} at a newer version). Call get_context and retry.": "PDF:en i fönstret ändrades medan du arbetade (den är nu {0} i en nyare version). Anropa get_context och försök igen.",
 "The last change in the window ({0}) was made by the person, so there is no agent turn to undo.": "Den senaste ändringen i fönstret ({0}) gjordes av personen, så det finns ingen agenttur att ångra.",
 "The line you drew is {0} pt on the page. Its real length:": "Linjen du ritade är {0} pt på sidan. Dess verkliga längd:",

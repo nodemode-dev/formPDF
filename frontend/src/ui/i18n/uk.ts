@@ -1623,6 +1623,7 @@ export const uk: Record<string, string> = {
 "Table {0} · page {1} · {2} rows": "Таблиця {0} · сторінка {1} · рядків: {2}",
 "Tag as {0}": "Позначити як {0}",
 "Tagging {0} page{1}": "Тегування сторінок: {0}",
+"The PDF changed while this was running, so the result was not applied. Run it again.": "PDF змінився під час виконання, тому результат не застосовано. Запустіть операцію знову.",
 "The PDF in the window changed while you worked (it is now {0} at a newer version). Call get_context and retry.": "PDF у вікні змінився під час вашої роботи (тепер це {0}, новіша версія). Викличте get_context і повторіть спробу.",
 "The last change in the window ({0}) was made by the person, so there is no agent turn to undo.": "Останню зміну у вікні ({0}) зробив користувач, тому ходу агента для скасування немає.",
 "The line you drew is {0} pt on the page. Its real length:": "Намальована вами лінія на сторінці дорівнює {0} pt. Її реальна довжина:",

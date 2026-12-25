@@ -1573,6 +1573,7 @@ export const da: Record<string, string> = {
 "Table {0} · page {1} · {2} rows": "Tabel {0} · side {1} · {2} rækker",
 "Tag as {0}": "Tag som {0}",
 "Tagging {0} page{1}": "Tagger {0} {0|one:side|other:sider}",
+"The PDF changed while this was running, so the result was not applied. Run it again.": "PDF'en blev ændret, mens dette kørte, så resultatet blev ikke anvendt. Kør det igen.",
 "The PDF in the window changed while you worked (it is now {0} at a newer version). Call get_context and retry.": "PDF'en i vinduet er ændret, mens du arbejdede (den er nu {0} i en nyere version). Kald get_context, og prøv igen.",
 "The last change in the window ({0}) was made by the person, so there is no agent turn to undo.": "Den seneste ændring i vinduet ({0}) blev foretaget af personen, så der er ingen agenttur at fortryde.",
 "The line you drew is {0} pt on the page. Its real length:": "Linjen, du tegnede, er {0} pt på siden. Dens egentlige længde:",

@@ -1623,6 +1623,7 @@ export const cs: Record<string, string> = {
 "Table {0} · page {1} · {2} rows": "Tabulka {0} · stránka {1} · řádky: {2}",
 "Tag as {0}": "Označit jako {0}",
 "Tagging {0} page{1}": "Označování stránek: {0}",
+"The PDF changed while this was running, so the result was not applied. Run it again.": "PDF se během operace změnilo, takže výsledek nebyl použit. Spusťte ji znovu.",
 "The PDF in the window changed while you worked (it is now {0} at a newer version). Call get_context and retry.": "PDF v okně se během práce změnilo (nyní je to {0} v novější verzi). Zavolejte get_context a zkuste to znovu.",
 "The last change in the window ({0}) was made by the person, so there is no agent turn to undo.": "Poslední změnu v okně ({0}) provedl uživatel, takže není žádný tah agenta, který by šel vrátit.",
 "The line you drew is {0} pt on the page. Its real length:": "Nakreslená čára má na stránce {0} pt. Její skutečná délka:",

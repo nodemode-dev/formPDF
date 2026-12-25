@@ -46,7 +46,12 @@ export class Fields {
 
   pending(): Record<string, string> { return { ...this.carry, ...Object.fromEntries(this.values) }; }
 
-  discard(): void { this.values.clear(); this.carry = {}; this.renderAll(); this.onChange(); }
+  discard(sent?: Record<string, string>): void {
+    if (sent) for (const [k, v] of Object.entries(sent)) { if (this.values.get(k) === v) this.values.delete(k); if (this.carry[k] === v) delete this.carry[k]; }
+    else { this.values.clear(); this.carry = {}; }
+    this.renderAll();
+    this.onChange();
+  }
 
   current(name: string): string | undefined { return this.values.get(name) ?? this.fields.find((f) => f.name === name)?.value; }
 

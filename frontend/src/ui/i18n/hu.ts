@@ -1573,6 +1573,7 @@ export const hu: Record<string, string> = {
 "Table {0} · page {1} · {2} rows": "{0}. táblázat · {1}. oldal · sorok: {2}",
 "Tag as {0}": "Címkézés mint {0}",
 "Tagging {0} page{1}": "Oldalak címkézése: {0}",
+"The PDF changed while this was running, so the result was not applied. Run it again.": "A PDF megváltozott a művelet közben, ezért az eredmény nem lett alkalmazva. Futtassa újra.",
 "The PDF in the window changed while you worked (it is now {0} at a newer version). Call get_context and retry.": "Az ablakban lévő PDF megváltozott munka közben (most ez: {0}, újabb verzióban). Hívja meg a get_context függvényt, és próbálja újra.",
 "The last change in the window ({0}) was made by the person, so there is no agent turn to undo.": "Az ablak utolsó módosítását ({0}) a felhasználó végezte, ezért nincs visszavonható ügynökkör.",
 "The line you drew is {0} pt on the page. Its real length:": "A húzott vonal hossza az oldalon {0} pt. Valódi hossza:",

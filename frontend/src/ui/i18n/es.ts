@@ -1573,6 +1573,7 @@ export const es: Record<string, string> = {
 "Table {0} · page {1} · {2} rows": "Tabla {0} · página {1} · {2} filas",
 "Tag as {0}": "Etiquetar como {0}",
 "Tagging {0} page{1}": "Etiquetando {0} {0|one:página|other:páginas}",
+"The PDF changed while this was running, so the result was not applied. Run it again.": "El PDF cambió durante la operación, así que no se aplicó el resultado. Vuelva a ejecutarla.",
 "The PDF in the window changed while you worked (it is now {0} at a newer version). Call get_context and retry.": "El PDF de la ventana cambió mientras trabajaba (ahora es {0}, en una versión más reciente). Llame a get_context y vuelva a intentarlo.",
 "The last change in the window ({0}) was made by the person, so there is no agent turn to undo.": "El último cambio en la ventana ({0}) lo hizo la persona, así que no hay ningún turno del agente que deshacer.",
 "The line you drew is {0} pt on the page. Its real length:": "La línea que dibujó mide {0} pt en la página. Su longitud real:",

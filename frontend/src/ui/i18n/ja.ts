@@ -1573,6 +1573,7 @@ export const ja: Record<string, string> = {
 "Table {0} · page {1} · {2} rows": "表 {0} · {1} ページ · {2} 行",
 "Tag as {0}": "{0}としてタグ付け",
 "Tagging {0} page{1}": "{0} ページをタグ付け中",
+"The PDF changed while this was running, so the result was not applied. Run it again.": "処理中に PDF が変更されたため、結果は適用されませんでした。もう一度実行してください。",
 "The PDF in the window changed while you worked (it is now {0} at a newer version). Call get_context and retry.": "作業中にウィンドウ内の PDF が変更されました（現在は {0} の新しいバージョンです）。get_context を呼び出して再試行してください。",
 "The last change in the window ({0}) was made by the person, so there is no agent turn to undo.": "ウィンドウでの直近の変更（{0}）はユーザーによるものなので、元に戻せるエージェントのターンはありません。",
 "The line you drew is {0} pt on the page. Its real length:": "描いた線はページ上で {0} pt です。実際の長さ：",

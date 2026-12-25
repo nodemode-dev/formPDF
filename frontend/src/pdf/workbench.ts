@@ -10,7 +10,7 @@ import { CaptionButtons, desktopTitlebar, onLinux, setDesktopTitlebar, wantsCust
 import { onLanguage, tf } from '../ui/i18n';
 import { NativeMenus, wantsNativeMenus } from '../ui/native-menu';
 import { Annotator, DRAW_TOOLS, MARKUP_TOOLS, type Tool } from './annotate';
-import { chooseSave, deliver, isTauri, pdfApi, Quiet, writeTo, type SaveTarget, type Annot, type Derived, type NewFieldType, type Opened, type PdfInfo, type RecentItem } from './api';
+import { chooseSave, Conflict, deliver, isTauri, pdfApi, Quiet, writeTo, type SaveTarget, type Annot, type Derived, type NewFieldType, type Opened, type PdfInfo, type RecentItem } from './api';
 import { onAndroid } from '../io/android';
 import { Comparer, ComparePanel } from './compare';
 import { askCreate } from './create';
@@ -191,6 +191,7 @@ class Workbench {
   constructor() {
     this.root = el(SHELL);
     (document.getElementById('overlay-root') ?? document.body).appendChild(this.root);
+    this.holdClose();
     this.status = new StatusInfo(this.root, {
       pageSize: () => this.viewer?.sizes[this.page() - 1] ?? null,
       edit: () => (this.doc ? { label: this.history[this.hi]?.label ?? '', count: Math.max(0, this.hi) } : null),
@@ -970,6 +971,12 @@ class Workbench {
 
   private async openRecent(id: string): Promise<void> {
     await this.run('Opening', async () => {
+      const { path } = await pdfApi.newerOnDisk(id);
+      if (path) {
+        await this.adopt(await pdfApi.openPath(path));
+        await pdfApi.forget(id);
+        return;
+      }
       const info = await pdfApi.info(id);
       await this.adopt({ id, name: info.name ?? 'document.pdf', pages: info.pages, info, key: info.key ?? id, path: info.path });
       const back = this.opts.restore;
@@ -1142,12 +1149,13 @@ class Workbench {
     this.syncChrome();
   }
 
-  private async commit(res: Pick<Derived, 'id'>, label: string, turn?: string, agent?: string, pages?: Map<number, number[]> | 'moved'): Promise<void> {
+  private async commit(res: Pick<Derived, 'id' | 'from'>,label: string, turn?: string, agent?: string, pages?: Map<number, number[]> | 'moved'): Promise<void> {
     const d = this.doc;
     if (!d) return;
     const pw = this.passwords.get(d.id);
     if (pw && !this.passwords.has(res.id) && label !== 'Remove password') this.passwords.set(res.id, pw);
     const info = await pdfApi.info(res.id);
+    if (res.from && this.doc?.id !== res.from) throw new Error('The PDF changed while this was running, so the result was not applied. Run it again.');
     const keep = this.annot.items.filter((a) => a.page <= info.pages);
     const shape = (s: PdfInfo): string => s.sizes.map((z) => `${Math.round(z.w)}x${Math.round(z.h)}r${z.rotate}`).join(',');
     const same = !pages && !turn && shape(info) === shape(d.info);
@@ -1292,14 +1300,16 @@ class Workbench {
     if (!d) return null;
     this.annot.commitEdit();
     if (this.annot.items.length) {
+      const sent = new Set(this.annot.items.map((a) => JSON.stringify(a)));
       const res = await pdfApi.annotate(d.id, this.annot.items, false);
       this.annot.select(null);
-      this.annot.setItems([]);
+      if (res.from === this.doc?.id) this.annot.setItems(this.annot.items.filter((a) => !sent.has(JSON.stringify(a))));
       await this.commit(res, 'Apply comments');
     }
     if (this.fields.dirty && this.doc) {
-      const res = await pdfApi.fill(this.doc.id, this.fields.pending(), false);
-      this.fields.discard();
+      const sent = this.fields.pending();
+      const res = await pdfApi.fill(this.doc.id, sent, false);
+      if (res.from === this.doc?.id) this.fields.discard(sent);
       await this.commit(res, 'Fill form');
     }
     if (this.forms.dirty && this.doc) {
@@ -1369,24 +1379,25 @@ class Workbench {
     }
   }
 
-  private async deliver(data: Blob | string | (() => Promise<Blob | string>), name: string): Promise<void> {
+  private async deliver(data: Blob | string | (() => Promise<Blob | string>), name: string): Promise<boolean> {
     let path: string | null = null;
     try {
       path = await deliver(data, name);
     } catch (err) {
       if (!(err instanceof Quiet)) toast(err instanceof Error ? err.message : String(err), 'error');
-      return;
+      return false;
     }
     if (path) toast(path === name ? `Saved ${name}` : `Saved to ${path}`);
+    return !!path;
   }
 
-  private async save(as = false): Promise<boolean> {
+  private async save(as = false, over?: SaveTarget): Promise<boolean> {
     if (!this.doc) return false;
     if (this.annot.areas.length) { toast('Apply or clear the redaction marks first.', 'error'); return false; }
     const d = this.doc;
     const orig = d.info.path ?? '';
     const dir = orig.replace(/[\\/][^\\/]*$/, '');
-    let target: SaveTarget | null = !as && this.saveTo?.key === d.key ? this.saveTo.target : null;
+    let target: SaveTarget | null = over ?? (!as && this.saveTo?.key === d.key ? this.saveTo.target : null);
     if (!target && !as && isTauri() && orig) target = { kind: 'path', path: orig };
     if (!target) target = await chooseSave(d.name.toLowerCase().endsWith('.pdf') ? d.name : `${d.name}.pdf`, dir);
     if (!target) return false;
@@ -1395,8 +1406,23 @@ class Workbench {
     if (this.organizer.dirty) return false;
     const id = await this.run('Saving', () => this.flush());
     if (!id || !this.doc) return false;
-    const where = await this.run('Saving', async () => (chosen.kind === 'path' ? (await pdfApi.save(id, chosen.path)).path : writeTo(chosen, pdfApi.fileUrl(id, true), d.name)));
+    const where = await this.run('Saving', async () => {
+      if (chosen.kind !== 'path') return writeTo(chosen, pdfApi.fileUrl(id, true), d.name);
+      try { return (await pdfApi.save(id, chosen.path, !!over)).path; } catch (err) {
+        if (!(err instanceof Conflict)) throw err;
+        this.bar({
+          text: err.message,
+          actions: [
+            { label: 'Replace', kind: 'danger', run: () => { this.hideBar(); void this.save(false, chosen); } },
+            { label: 'Save as', kind: 'primary', run: () => { this.hideBar(); void this.save(true); } },
+            { label: 'Cancel', kind: 'ghost', run: () => this.hideBar() },
+          ],
+        });
+        return undefined;
+      }
+    });
     if (where === undefined) return false;
+    if (chosen.kind !== 'path') void pdfApi.kept(id).catch(() => undefined);
     if (chosen.kind !== 'download') this.saveTo = { key: d.key, target: chosen };
     this.savedId = id;
     this.syncChrome();
@@ -1413,6 +1439,7 @@ class Workbench {
     const id = await this.run('Saving', () => this.flush());
     if (!id || !this.doc) return false;
     if (!(await this.run('Saving', () => send(id, name)))) return false;
+    void pdfApi.kept(id).catch(() => undefined);
     this.savedId = id;
     this.syncChrome();
     return true;
@@ -1463,14 +1490,29 @@ class Workbench {
     q<HTMLButtonElement>(this.panes.root, '[data-section="print-layout"] [data-p="print"]').focus();
   }
 
-  private close(): void {
+  private holdClose(): void {
+    window.addEventListener('beforeunload', (e) => { if (!isTauri() && this.dirty()) e.preventDefault(); });
+    if (!isTauri()) return;
+    void import('@tauri-apps/api/window').then(({ getCurrentWindow }) => {
+      const win = getCurrentWindow();
+      return win.onCloseRequested((e) => {
+        this.annot.commitEdit();
+        if (!this.dirty()) return;
+        e.preventDefault();
+        if (this.root.hidden) { setHidden(this.root, false); this.opts.app.shown(); }
+        this.close(() => void win.destroy());
+      });
+    }).catch(() => undefined);
+  }
+
+  private close(then: () => void = () => this.finishClose()): void {
     this.annot.commitEdit();
-    if (!this.dirty()) { this.finishClose(); return; }
+    if (!this.dirty()) { then(); return; }
     this.bar({
       text: `Save the changes to ${this.doc?.name ?? 'this PDF'} before closing?`,
       actions: [
-        { label: 'Save', kind: 'primary', run: () => { this.hideBar(); void this.save().then((ok) => { if (ok && !this.dirty()) this.finishClose(); }); } },
-        { label: 'Close without saving', kind: 'danger', run: () => { this.hideBar(); this.finishClose(); } },
+        { label: 'Save', kind: 'primary', run: () => { this.hideBar(); void this.save().then((ok) => { if (ok && !this.dirty()) then(); }); } },
+        { label: 'Close without saving', kind: 'danger', run: () => { this.hideBar(); then(); } },
         { label: 'Cancel', kind: 'ghost', run: () => this.hideBar() },
       ],
     });

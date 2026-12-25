@@ -1573,6 +1573,7 @@ export const de: Record<string, string> = {
 "Table {0} · page {1} · {2} rows": "Tabelle {0} · Seite {1} · {2} Zeilen",
 "Tag as {0}": "Als {0} auszeichnen",
 "Tagging {0} page{1}": "{0} {0|one:Seite wird|other:Seiten werden} ausgezeichnet",
+"The PDF changed while this was running, so the result was not applied. Run it again.": "Das PDF hat sich währenddessen geändert, daher wurde das Ergebnis nicht übernommen. Führen Sie den Vorgang erneut aus.",
 "The PDF in the window changed while you worked (it is now {0} at a newer version). Call get_context and retry.": "Das PDF im Fenster hat sich während Ihrer Arbeit geändert (jetzt {0} in einer neueren Version). Rufen Sie get_context auf und versuchen Sie es erneut.",
 "The last change in the window ({0}) was made by the person, so there is no agent turn to undo.": "Die letzte Änderung im Fenster ({0}) stammt von der Person, daher gibt es keinen Agenten-Durchgang zum Rückgängigmachen.",
 "The line you drew is {0} pt on the page. Its real length:": "Die gezeichnete Linie ist {0} pt lang. Ihre tatsächliche Länge:",
