@@ -18,6 +18,7 @@ from reportlab.pdfgen import canvas as rlcanvas
 from app.core import config
 
 from . import core
+from .content import own_content
 
 KINDS = ("highlight", "underline", "strikeout", "squiggly", "note", "freetext", "callout", "ink", "rect", "ellipse", "line", "arrow", "polygon", "polyline",
          "cloud", "image", "stamp")
@@ -841,6 +842,7 @@ def annotate(src, out, annotations: list[dict], *, flatten: bool = False, passwo
             c.showPage()
         c.save()
         ov = PdfReader(io.BytesIO(buf.getvalue()))
+        own_content(w, [w.pages[p - 1] for p in order])
         for k, p in enumerate(order):
             llx, lly = geo[p - 1][:2]
             w.pages[p - 1].merge_transformed_page(ov.pages[k], Transformation().translate(llx, lly))

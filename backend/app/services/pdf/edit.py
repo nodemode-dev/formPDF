@@ -9,6 +9,7 @@ from pypdf.generic import ArrayObject, DictionaryObject, NameObject, NumberObjec
 from reportlab.pdfgen import canvas as rlcanvas
 
 from . import annot, core
+from .content import own_content
 
 INHERITED = ("/Resources", "/MediaBox", "/CropBox", "/Rotate")
 PERMS = {"print": P.PRINT | P.PRINT_TO_REPRESENTATION, "copy": P.EXTRACT, "modify": P.MODIFY, "annotate": P.ADD_OR_MODIFY,
@@ -556,6 +557,7 @@ def compress(src, out, *, quality: int = 70, passwords: list[str] | None = None)
                 replaced += 1
             except Exception:
                 continue
+    own_content(w, list(w.pages))
     for page in w.pages:
         try:
             page.compress_content_streams(level=9)
@@ -601,6 +603,7 @@ def _stamp_pages(src, out, paint, pages=None, passwords: list[str] | None = None
         geo.append((x0, y0))
     c.save()
     ov = PdfReader(io.BytesIO(buf.getvalue()))
+    own_content(w, [w.pages[i - 1] for i in idx])
     for k, i in enumerate(idx):
         w.pages[i - 1].merge_transformed_page(ov.pages[k], Transformation().translate(*geo[k]))
     return _write(w, out)
