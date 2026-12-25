@@ -65,8 +65,40 @@ fn desktop_entry_set(on: bool) -> serde_json::Value {
 
 type EngineStep = Result<CommandEvent, Option<engine_start::Wait>>;
 
+#[cfg(unix)]
+fn stop_gently(pid: u32) -> bool {
+    let id = pid.to_string();
+    let ours = || {
+        std::process::Command::new("ps")
+            .args(["-o", "ppid=", "-p", &id])
+            .output()
+            .is_ok_and(|out| String::from_utf8_lossy(&out.stdout).trim() == std::process::id().to_string())
+    };
+    if !ours() {
+        return false;
+    }
+    let asked = std::process::Command::new("kill")
+        .args(["-TERM", &id])
+        .status()
+        .is_ok_and(|status| status.success());
+    if !asked {
+        return false;
+    }
+    for _ in 0..60 {
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        if !ours() {
+            return true;
+        }
+    }
+    false
+}
+
 fn kill_backend(handle: &tauri::AppHandle) {
     if let Some(child) = handle.state::<Backend>().0.lock().unwrap().take() {
+        #[cfg(unix)]
+        if stop_gently(child.pid()) {
+            return;
+        }
         #[cfg(windows)]
         win_job::end();
         let _ = child.kill();

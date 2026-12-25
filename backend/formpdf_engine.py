@@ -86,7 +86,7 @@ def run(data, starting) -> int:
 
     signal.signal(signal.SIGTERM, leave)
     starting.set()
-    uvicorn.run(fastapi_app, host="127.0.0.1", port=port, log_level="info")
+    uvicorn.run(fastapi_app, host="127.0.0.1", port=port, log_level="info", timeout_graceful_shutdown=1)
     return 0
 
 
