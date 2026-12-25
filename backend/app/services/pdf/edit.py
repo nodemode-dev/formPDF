@@ -8,7 +8,7 @@ from pypdf.constants import UserAccessPermissions as P
 from pypdf.generic import ArrayObject, DictionaryObject, NameObject, NumberObject, RectangleObject
 from reportlab.pdfgen import canvas as rlcanvas
 
-from . import annot, appearance, core, sanitize
+from . import annot, appearance, colour, core, sanitize
 from .content import own_content
 
 INHERITED = ("/Resources", "/MediaBox", "/CropBox", "/Rotate")
@@ -548,6 +548,7 @@ def compress(src, out, *, quality: int = 70, passwords: list[str] | None = None)
                 if pil is None or pil.mode in ("1", "P", "RGBA", "LA") or pil.width * pil.height < 40000:
                     continue
                 before = len(obj._data) if hasattr(obj, "_data") else 0
+                pil = colour.true_picture(obj, pil)
                 pil = pil.convert("L" if pil.mode in ("L", "I", "I;16") else "RGB")
                 if max(pil.size) > limit:
                     k = limit / max(pil.size)
