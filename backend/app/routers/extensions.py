@@ -9,6 +9,7 @@ from app.core import config, window_key
 from app.routers import mcp
 from app.routers.live import local_origin
 from app.services import formext_host as fx
+from app.services import outside
 from app.services import pdf as pdfsvc
 from app.services.pdf import docs
 
@@ -77,7 +78,7 @@ def extension_manage(request: Request) -> dict:
         if sys.platform == "darwin":
             subprocess.Popen(["open", url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         elif os.name == "nt":
-            os.startfile(url)
+            outside.open_url(url)
         else:
             subprocess.Popen(["xdg-open", url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except OSError:
