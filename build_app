@@ -61,11 +61,7 @@ fi
 fp_say "python $("$py" -c 'import platform; print(platform.python_version())'), node $(node -v), $(rustc -V), $(cargo -V | awk '{print $1, $2}') from $(dirname "$(command -v rustc)")"
 
 step "installing the engine and the window"
-if [ -f backend/venv/bin/activate ] && [ -d frontend/node_modules ]; then
-  fp_say "already installed; ./formpdf install refreshes it"
-else
-  setup/install_all
-fi
+setup/install_all
 step "installing the desktop packages (PyInstaller, the Tauri command line)"
 setup/install_desktop
 
