@@ -1,7 +1,7 @@
 import re
 
 from pypdf import PdfWriter
-from pypdf.generic import ArrayObject, DecodedStreamObject, DictionaryObject, FloatObject, NameObject
+from pypdf.generic import ArrayObject, DecodedStreamObject, DictionaryObject, FloatObject, IndirectObject, NameObject
 
 from . import scripttext
 
@@ -206,7 +206,26 @@ def _draw(w: PdfWriter, widget) -> None:
     if fonts:
         resources[NameObject("/Font")] = DictionaryObject(fonts)
     stream[NameObject("/Resources")] = resources
-    widget[NameObject("/AP")] = DictionaryObject({NameObject("/N"): w._add_object(stream)})
+    kept = _own_stream(w, widget)
+    if kept is not None:
+        w._replace_object(kept, stream)
+    widget[NameObject("/AP")] = DictionaryObject({NameObject("/N"): kept if kept is not None else w._add_object(stream)})
+
+
+def _own_stream(w: PdfWriter, widget):
+    """In a signed file the field's drawing is written over, not left behind changed, or the signature check reads it as tampering."""
+    if not getattr(w, "incremental", False):
+        return None
+    normal = lambda a: (_obj(a.get("/AP")) or {}).raw_get("/N") if "/N" in (_obj(a.get("/AP")) or {}) else None
+    ref = normal(widget)
+    if not isinstance(ref, IndirectObject) or not hasattr(ref.get_object(), "get_data"):
+        return None
+    users = 0
+    for page in w.pages:
+        for annot in _obj(page.get("/Annots")) or []:
+            other = normal(annot.get_object())
+            users += isinstance(other, IndirectObject) and other.idnum == ref.idnum
+    return ref if users == 1 else None
 
 
 def _name(widget) -> str:

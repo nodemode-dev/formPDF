@@ -556,7 +556,12 @@ def signatures(path, *, args: dict | None = None, pages=None, passwords: list[st
                 continue
     roots = _trust_roots()
     out = []
-    for k, s in enumerate(r.embedded_signatures):
+    try:
+        found = list(r.embedded_signatures)
+    except Exception:
+        raise ValueError("The signatures of this PDF cannot be read. A change to a protected PDF rewrites the file, "
+                         "which breaks the signatures that were in it.") from None
+    for k, s in enumerate(found):
         entry = {"index": k, "field": s.field_name, "verdict": "invalid", "says": [], "page": None}
         end = level = 0
         try:
