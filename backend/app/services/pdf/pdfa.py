@@ -12,7 +12,7 @@ from pypdf.generic import (ArrayObject, BooleanObject, ByteStringObject, Decoded
 from app.core import config
 from app.services import agent_paths
 
-from . import actions, colour, core
+from . import actions, appearance, colour, core
 from .content.fonts import FontInfo
 
 LEVELS = {"2b": (2, "B"), "2u": (2, "U"), "3b": (3, "B")}
@@ -1014,6 +1014,7 @@ def convert(src, out, *, args: dict | None = None, pages=None, passwords: list[s
         raise ValueError("Converting to PDF/A rewrites the file, which would break its signatures. Convert before signing.")
     w = PdfWriter(clone_from=r)
     done: dict = {}
+    appearance.settle(w)
     used, _where = _uses_device_colour(w)
     if "cmyk" in used:
         got = colour.convert(w, "rgb")

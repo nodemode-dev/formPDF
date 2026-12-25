@@ -5,7 +5,7 @@ from pypdf.generic import (ArrayObject, BooleanObject, DecodedStreamObject, Dict
                            TextStringObject)
 from reportlab.pdfbase.pdfmetrics import stringWidth
 
-from . import appearance, core, edit
+from . import appearance, core, edit, scripttext
 
 TYPES = ("text", "multiline", "checkbox", "radio", "dropdown", "listbox", "date", "signature")
 DATE_FORMATS = ("dd/mm/yyyy", "mm/dd/yyyy", "yyyy-mm-dd", "d mmmm yyyy", "mmm d, yyyy")
@@ -399,6 +399,7 @@ def prepare(src, out, *, create: list[dict] | None = None, rename: dict | None =
             fields.append(pref)
     elif rename and "/AcroForm" in w._root_object:
         w._root_object["/AcroForm"].get_object()[NameObject("/NeedAppearances")] = BooleanObject(True)
+    scripttext.finish(w)
     with open(out, "wb") as fh:
         w.write(fh)
     return {"pages": len(w.pages), "created": made, "renamed": len(rename), "deleted": len(gone)}

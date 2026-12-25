@@ -8,7 +8,7 @@ from pypdf.constants import UserAccessPermissions as P
 from pypdf.generic import ArrayObject, DictionaryObject, NameObject, NumberObject, RectangleObject, TextStringObject
 from reportlab.pdfgen import canvas as rlcanvas
 
-from . import annot, appearance, colour, core, sanitize
+from . import annot, appearance, colour, core, sanitize, scripttext
 from .content import own_content
 
 INHERITED = ("/Resources", "/MediaBox", "/CropBox", "/Rotate")
@@ -471,8 +471,12 @@ def fill_fields(src, out, values: dict, *, flatten: bool = False, passwords: lis
             if a.get("/Subtype") != "/Widget" or _inherit(a, "/FT") not in ("/Tx", "/Ch"):
                 continue
             unseen = flatten and _inherit(a, "/V") is not None and (stale or "/AP" not in a)
-            if unseen or (_name(a) in mapped and appearance.needs(a)):
-                appearance.draw(w, a)
+            if _name(a) in mapped:
+                if unseen or appearance.needs(a):
+                    appearance.draw(w, a)
+            elif unseen:
+                appearance.redraw(w, a)
+    scripttext.finish(w)
     if flatten:
         own_content(w, list(w.pages))
         sanitize.flatten_widgets(w)

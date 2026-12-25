@@ -1,14 +1,9 @@
-import io
 import re
-import unicodedata
 
-from pypdf import PdfReader, PdfWriter
+from pypdf import PdfWriter
 from pypdf.generic import ArrayObject, DecodedStreamObject, DictionaryObject, FloatObject, NameObject
-from reportlab.pdfbase import pdfmetrics
-from reportlab.pdfbase.cidfonts import UnicodeCIDFont
-from reportlab.pdfgen import canvas as rlcanvas
 
-from . import annot, core, fontkit
+from . import scripttext
 
 MULTILINE, PASSWORD, COMBO, COMB = 1 << 12, 1 << 13, 1 << 17, 1 << 24
 
@@ -71,28 +66,6 @@ def needs(widget) -> bool:
     return not all(_western(v.replace("\n", " ").replace("\r", " ")) for v in values)
 
 
-def _font(text: str, family: str) -> str:
-    fam, name = fontkit.pick(text, family)
-    if fontkit.covers(text, fam):
-        return name
-    for other in fontkit.system_families():
-        try:
-            if fontkit.covers(text, fontkit.SYS + other):
-                return fontkit.font_name(fontkit.SYS + other, text=text)
-        except Exception:
-            continue
-    if any("\uac00" <= ch <= "\ud7a3" for ch in text):
-        cid = "HYGothic-Medium"
-    elif any("\u3040" <= ch <= "\u30ff" for ch in text):
-        cid = "HeiseiKakuGo-W5"
-    elif any("\u4e00" <= ch <= "\u9fff" for ch in text):
-        cid = "STSong-Light"
-    else:
-        return name
-    pdfmetrics.registerFont(UnicodeCIDFont(cid))
-    return cid
-
-
 def _style(da: str) -> tuple[str, float, tuple[float, ...]]:
     font = re.search(r"/(\S+)\s+([\d.]+)\s+Tf", da)
     face, size = (font.group(1), float(font.group(2))) if font else ("Helv", 0.0)
@@ -104,22 +77,46 @@ def _style(da: str) -> tuple[str, float, tuple[float, ...]]:
     return family, size, color
 
 
-def _ink(c, color, stroke: bool = False) -> None:
-    if len(color) == 1:
-        (c.setStrokeGray if stroke else c.setFillGray)(color[0])
-    elif len(color) == 3:
-        (c.setStrokeColorRGB if stroke else c.setFillColorRGB)(*color)
-    elif len(color) == 4:
-        (c.setStrokeColorCMYK if stroke else c.setFillColorCMYK)(*color)
+def _ink(color, stroke: bool = False) -> bytes:
+    op = {1: "g", 3: "rg", 4: "k"}.get(len(color))
+    if op is None:
+        return b""
+    return (" ".join(f"{v:.4f}" for v in color) + " " + (op.upper() if stroke else op)).encode()
 
 
-def _visual(line: str) -> str:
-    if any(unicodedata.bidirectional(ch) in ("R", "AL") for ch in line):
-        return core._rtl_lines(line)
-    return line
+def settle(w: PdfWriter) -> bool:
+    """Draw the fields a print or a conversion would otherwise show empty or out of date."""
+    form = _obj(w._root_object.get("/AcroForm"))
+    if form is None:
+        return False
+    stale = bool(form.get("/NeedAppearances"))
+    drawn = False
+    for page in w.pages:
+        for ref in _obj(page.get("/Annots")) or []:
+            a = ref.get_object()
+            if a.get("/Subtype") == "/Widget" and _inherit(a, "/FT") in ("/Tx", "/Ch") and _inherit(a, "/V") is not None and (stale or "/AP" not in a):
+                redraw(w, a)
+                drawn = True
+    scripttext.finish(w)
+    return drawn
+
+
+def redraw(w: PdfWriter, widget) -> None:
+    """draw, but a field that already shows some text keeps it when this computer cannot draw the value."""
+    try:
+        draw(w, widget)
+    except scripttext.CannotDraw:
+        normal = _obj((_obj(widget.get("/AP")) or {}).get("/N"))
+        if not hasattr(normal, "get_data") or not re.search(rb"T[jJ]\b", normal.get_data()):
+            raise
 
 
 def draw(w: PdfWriter, widget) -> None:
+    with scripttext.LOCK:
+        _draw(w, widget)
+
+
+def _draw(w: PdfWriter, widget) -> None:
     from .forms import _matrix
 
     rx0, ry0, rx1, ry1 = (float(v) for v in widget["/Rect"])
@@ -143,73 +140,80 @@ def draw(w: PdfWriter, widget) -> None:
         paras = [n for _, n in choices]
     else:
         paras = (names.get(values[0], values[0]) if values else "").replace("\r\n", "\n").replace("\r", "\n").split("\n")
-    text = "\n".join(paras)
-    if flags & PASSWORD and kind == "/Tx":
-        text = "*" * len(text)
-        paras = [text]
     multiline = kind == "/Tx" and bool(flags & MULTILINE)
+    if flags & PASSWORD and kind == "/Tx":
+        paras = ["*" * len("\n".join(paras))]
     if not multiline and not listbox:
         paras = [" ".join(paras)]
-    font = _font(text, family)
     room = max(4.0, bw - 4)
 
-    buf = io.BytesIO()
-    c = rlcanvas.Canvas(buf, pagesize=(bw, bh))
     bg = [float(x) for x in _obj(mk.get("/BG")) or []]
     bc = [float(x) for x in _obj(mk.get("/BC")) or []]
+    ops = [b"/Tx BMC", b"q"]
     if bg:
-        _ink(c, bg)
-        c.rect(0, 0, bw, bh, stroke=0, fill=1)
+        ops += [_ink(bg), f"0 0 {bw:.3f} {bh:.3f} re f".encode()]
     if bc:
-        _ink(c, bc, True)
-        c.setLineWidth(1)
-        c.rect(0.5, 0.5, bw - 1, bh - 1, stroke=1, fill=0)
-    clip = c.beginPath()
-    clip.rect(1, 1, max(0.0, bw - 2), max(0.0, bh - 2))
-    c.clipPath(clip, stroke=0, fill=0)
+        ops += [_ink(bc, True), f"1 w 0.5 0.5 {bw - 1:.3f} {bh - 1:.3f} re S".encode()]
+    ops.append(f"1 1 {max(0.0, bw - 2):.3f} {max(0.0, bh - 2):.3f} re W n".encode())
 
-    if multiline:
-        fs = size or 10.0
-        lines = annot.wrap(text, font, fs, room)
-        while not size and fs > 4 and len(lines) * fs * 1.15 > bh - 2:
-            fs -= 0.5
-            lines = annot.wrap(text, font, fs, room)
-    else:
-        fs = size or max(4.0, min(12.0, (bh - 3) * 0.72))
-        lines = paras
-        widest = max((pdfmetrics.stringWidth(line, font, fs) for line in lines), default=0)
-        if not size and widest > room:
-            fs = max(4.0, fs * room / widest)
-    lead = fs * 1.15
-    y = bh - 2 - fs * 0.9 if multiline or listbox else (bh - fs * 0.72) / 2
-    maxlen = int(_inherit(widget, "/MaxLen") or 0)
-    comb = kind == "/Tx" and flags & COMB and maxlen and not multiline
-    c.setFont(font, fs)
-    for k, line in enumerate(lines):
-        if y < -fs:
-            break
-        if listbox and choices[k][0] in values:
-            c.setFillColorRGB(0.6, 0.75, 0.85)
-            c.rect(1, y - fs * 0.28, bw - 2, lead, stroke=0, fill=1)
-        _ink(c, color)
-        line = _visual(line)
-        if comb:
-            for i, ch in enumerate(line[:maxlen]):
-                c.drawCentredString((i + 0.5) * bw / maxlen, y, ch)
+    try:
+        shaped = [scripttext.Paragraph(p, family) for p in paras]
+        if multiline:
+            fs = size or 10.0
+            lines = [(p, a, b) for p in shaped for a, b in p.wrap(room / fs)]
+            while not size and fs > 4 and len(lines) * fs * 1.15 > bh - 2:
+                fs -= 0.5
+                lines = [(p, a, b) for p in shaped for a, b in p.wrap(room / fs)]
         else:
-            tw = pdfmetrics.stringWidth(line, font, fs)
-            c.drawString(2.0 if align == 0 else (bw - tw) / 2 if align == 1 else bw - 2 - tw, y, line)
-        y -= lead
-    c.showPage()
-    c.save()
+            fs = size or max(4.0, min(12.0, (bh - 3) * 0.72))
+            lines = [(p, 0, len(p.text)) for p in shaped]
+            widest = max((p.width() for p in shaped), default=0) * fs
+            if not size and widest > room:
+                fs = max(4.0, fs * room / widest)
+        lead = fs * 1.15
+        y = bh - 2 - fs * 0.9 if multiline or listbox else (bh - fs * 0.72) / 2
+        maxlen = int(_inherit(widget, "/MaxLen") or 0)
+        comb = kind == "/Tx" and flags & COMB and maxlen and not multiline
+        fonts: dict = {}
+        for k, (p, a, b) in enumerate(lines):
+            if y < -fs:
+                break
+            if listbox and choices[k][0] in values:
+                ops.append(f"0.6 0.75 0.85 rg 1 {y - fs * 0.28:.3f} {bw - 2:.3f} {lead:.3f} re f".encode())
+            ops.append(_ink(color))
+            if comb:
+                for i, (s, e) in enumerate(p.cells()[:maxlen]):
+                    x = (i + 0.5) * bw / maxlen - p.width(s, e) * fs / 2
+                    ops.append(scripttext.show(w, p.glyphs(s, e), x, y, fs, fonts, p.text[s:e]))
+            else:
+                tw = p.width(a, b) * fs
+                x = 2.0 if align == 0 else (bw - tw) / 2 if align == 1 else bw - 2 - tw
+                ops.append(scripttext.show(w, p.glyphs(a, b), x, y, fs, fonts, p.text[a:b]))
+            y -= lead
+    except scripttext.CannotDraw as exc:
+        name = _name(widget)
+        raise scripttext.CannotDraw(f'The field "{name}" cannot be drawn: {exc}. Install a font for that language, or change the text.'
+                                    if "no font" in str(exc) else f'The field "{name}" cannot be drawn: {exc}.') from None
+    ops += [b"Q", b"EMC", b""]
 
-    fresh = PdfReader(io.BytesIO(buf.getvalue())).pages[0]
-    w.__dict__.setdefault("_fs_sources", []).append(fresh.pdf)
     stream = DecodedStreamObject()
-    stream.set_data(b"/Tx BMC\nq\n" + fresh.get_contents().get_data() + b"\nQ\nEMC\n")
+    stream.set_data(b"\n".join(ops))
     stream[NameObject("/Type")] = NameObject("/XObject")
     stream[NameObject("/Subtype")] = NameObject("/Form")
     stream[NameObject("/BBox")] = ArrayObject([FloatObject(0), FloatObject(0), FloatObject(round(bw, 4)), FloatObject(round(bh, 4))])
     stream[NameObject("/Matrix")] = ArrayObject(FloatObject(v) for v in matrix)
-    stream[NameObject("/Resources")] = fresh["/Resources"].get_object().clone(w)
+    resources = DictionaryObject()
+    if fonts:
+        resources[NameObject("/Font")] = DictionaryObject(fonts)
+    stream[NameObject("/Resources")] = resources
     widget[NameObject("/AP")] = DictionaryObject({NameObject("/N"): w._add_object(stream)})
+
+
+def _name(widget) -> str:
+    parts, node = [], widget
+    while node is not None:
+        node = node.get_object()
+        if "/T" in node:
+            parts.append(str(node["/T"]))
+        node = node.get("/Parent")
+    return ".".join(reversed(parts))

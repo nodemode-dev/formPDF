@@ -20436,6 +20436,12 @@ SOFTWARE.
 [[ end file tzlocal-5.4.5.dist-info/licenses/LICENSE.txt ]]
 
 ==============================================================================
+python: uharfbuzz 0.57.0
+Licence: Apache License 2.0
+Source: https://github.com/trufont/uharfbuzz
+[[ file uharfbuzz-0.57.0.dist-info/licenses/LICENSE: shared text T12 ]]
+
+==============================================================================
 python: uritools 7.0.1
 Licence: MIT
 Source: https://github.com/tkem/uritools/

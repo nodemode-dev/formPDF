@@ -44,6 +44,7 @@ The formpdf mark, the stamps and the agent skills are original work of this repo
 | pypdfium2 with PDFium | Apache-2.0 or BSD-3-Clause; PDFium BSD-3-Clause | engine, rendering, redaction and image extraction |
 | pdfplumber, pdfminer.six | MIT | engine, text, layout and tables |
 | reportlab | BSD | engine, PDF composition |
+| uharfbuzz 0.57.0 with HarfBuzz | Apache-2.0 (uharfbuzz); HarfBuzz under the Old MIT licence, https://github.com/harfbuzz/harfbuzz/blob/main/COPYING | engine, joins and places the letters of form field text (desktop; no Android build, where Arabic is joined without it) |
 | rapidocr 3.10.0 with the PP-OCRv6 small detection and recognition models and the PaddleOCR mobile direction classifier | Apache-2.0 (code by the RapidOCR Authors; model weights by Baidu and the PaddleOCR rights holders, see its MODEL_LICENSES.md) | engine, text recognition (optional; installed by default) |
 | onnxruntime | MIT | engine, runs the OCR models on this computer |
 | opencv-python-headless 5.0.0.93 | Apache-2.0; its wheel bundles FFmpeg libraries (LGPL-2.1) and libgfortran (GPL-3.0 with the GCC Runtime Library Exception) as separate, unmodified shared libraries, which sit inside the engine's one-file archive and are extracted when it starts (see "LGPL libraries and their source" below); OpenBLAS BSD-3-Clause; on macOS the wheel also carries the further LGPL libraries listed below | engine, image handling for OCR |
