@@ -1,4 +1,7 @@
 export const ja: Record<string, string> = {
+"The signatures of this PDF cannot be read. A change to a protected PDF rewrites the file, which breaks the signatures that were in it.": "この PDF の署名を読み取れません。保護された PDF を変更するとファイルが書き直され、含まれていた署名が壊れます。",
+"The unapplied changes are too large to keep a draft of": "未適用の変更が大きすぎるため、下書きを保存できません",
+"The window is not connected to the engine.": "ウィンドウはエンジンに接続されていません。",
 "The Claude Code folder and first message are now protected from changes made outside formpdf. Yours were saved before that, so Agent access is back to Ask this once. Check them in Preferences > Plugins > Outside Agents, then set Agent access again.": "Claude Code フォルダと最初のメッセージは、formpdf の外での変更から保護されるようになりました。お使いの設定はそれより前に保存されていたため、エージェントのアクセスは今回だけ「質問」に戻りました。環境設定 > プラグイン > 外部エージェント で確認してから、エージェントのアクセスをもう一度設定してください。",
 "The saved agent permission was changed outside formpdf, so it is back to Ask.": "保存されていたエージェントの権限が formpdf の外で変更されたため、「質問」に戻りました。",
 "Apply or clear the redaction marks first.": "先に墨消しマークを適用するか、クリアしてください。",

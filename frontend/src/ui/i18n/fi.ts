@@ -1,4 +1,7 @@
 export const fi: Record<string, string> = {
+"The signatures of this PDF cannot be read. A change to a protected PDF rewrites the file, which breaks the signatures that were in it.": "Tämän PDF:n allekirjoituksia ei voi lukea. Suojatun PDF:n muuttaminen kirjoittaa tiedoston uudelleen, mikä rikkoo siinä olleet allekirjoitukset.",
+"The unapplied changes are too large to keep a draft of": "Käyttämättömät muutokset ovat liian suuria luonnoksen säilyttämiseen",
+"The window is not connected to the engine.": "Ikkuna ei ole yhteydessä moottoriin.",
 "The Claude Code folder and first message are now protected from changes made outside formpdf. Yours were saved before that, so Agent access is back to Ask this once. Check them in Preferences > Plugins > Outside Agents, then set Agent access again.": "Claude Code -kansio ja ensimmäinen viesti on nyt suojattu formpdf:n ulkopuolella tehdyiltä muutoksilta. Omasi tallennettiin ennen sitä, joten agenttien käyttöoikeus on tämän kerran takaisin tilassa Kysy. Tarkista ne kohdassa Asetukset > Laajennukset > Ulkoiset agentit ja valitse agenttien käyttöoikeus uudelleen.",
 "The saved agent permission was changed outside formpdf, so it is back to Ask.": "Tallennettu agenttien lupa muutettiin formpdf:n ulkopuolella, joten se on takaisin tilassa Kysy.",
 "Apply or clear the redaction marks first.": "Ota sensurointimerkit ensin käyttöön tai tyhjennä ne.",

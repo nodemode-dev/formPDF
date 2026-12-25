@@ -1,4 +1,7 @@
 export const ko: Record<string, string> = {
+"The signatures of this PDF cannot be read. A change to a protected PDF rewrites the file, which breaks the signatures that were in it.": "이 PDF의 서명을 읽을 수 없습니다. 보호된 PDF를 변경하면 파일이 다시 작성되어 안에 있던 서명이 깨집니다.",
+"The unapplied changes are too large to keep a draft of": "적용하지 않은 변경 내용이 너무 커서 초안을 보관할 수 없습니다",
+"The window is not connected to the engine.": "창이 엔진에 연결되어 있지 않습니다.",
 "The Claude Code folder and first message are now protected from changes made outside formpdf. Yours were saved before that, so Agent access is back to Ask this once. Check them in Preferences > Plugins > Outside Agents, then set Agent access again.": "Claude Code 폴더와 첫 메시지는 이제 formpdf 밖에서 이루어진 변경으로부터 보호됩니다. 기존 설정이 그 전에 저장되었으므로 에이전트 접근이 이번 한 번 '질문'으로 되돌아갔습니다. 환경설정 > 플러그인 > 외부 에이전트에서 확인한 뒤 에이전트 접근을 다시 설정하세요.",
 "The saved agent permission was changed outside formpdf, so it is back to Ask.": "저장된 에이전트 권한이 formpdf 밖에서 변경되어 '질문'으로 되돌아갔습니다.",
 "Apply or clear the redaction marks first.": "먼저 가림 처리 표시를 적용하거나 지우세요.",

@@ -1,4 +1,7 @@
 export const cs: Record<string, string> = {
+"The signatures of this PDF cannot be read. A change to a protected PDF rewrites the file, which breaks the signatures that were in it.": "Podpisy v tomto PDF nelze přečíst. Změna chráněného PDF soubor přepíše, čímž se poruší podpisy, které v něm byly.",
+"The unapplied changes are too large to keep a draft of": "Nepoužité změny jsou příliš velké na uložení konceptu",
+"The window is not connected to the engine.": "Okno není připojeno k jádru.",
 "The Claude Code folder and first message are now protected from changes made outside formpdf. Yours were saved before that, so Agent access is back to Ask this once. Check them in Preferences > Plugins > Outside Agents, then set Agent access again.": "Složka Claude Code a první zpráva jsou nyní chráněny před změnami provedenými mimo formpdf. Vaše byly uloženy dříve, proto je přístup agentů tentokrát zpět na Zeptat se. Zkontrolujte je v Předvolby > Zásuvné moduly > Externí agenti a znovu nastavte přístup agentů.",
 "The saved agent permission was changed outside formpdf, so it is back to Ask.": "Uložené oprávnění agentů bylo změněno mimo formpdf, proto je zpět na Zeptat se.",
 "Apply or clear the redaction marks first.": "Nejprve použijte nebo vymažte značky začernění.",

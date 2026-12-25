@@ -1,4 +1,7 @@
 export const hu: Record<string, string> = {
+"The signatures of this PDF cannot be read. A change to a protected PDF rewrites the file, which breaks the signatures that were in it.": "A PDF aláírásai nem olvashatók. A védett PDF módosítása újraírja a fájlt, ami érvényteleníti a benne lévő aláírásokat.",
+"The unapplied changes are too large to keep a draft of": "A nem alkalmazott módosítások túl nagyok ahhoz, hogy piszkozat készüljön róluk",
+"The window is not connected to the engine.": "Az ablak nem kapcsolódik a motorhoz.",
 "The Claude Code folder and first message are now protected from changes made outside formpdf. Yours were saved before that, so Agent access is back to Ask this once. Check them in Preferences > Plugins > Outside Agents, then set Agent access again.": "A Claude Code mappa és az első üzenet mostantól védett a formpdf-en kívül végzett módosításokkal szemben. Az Ön beállításai ezelőtt lettek mentve, ezért az ügynökhozzáférés ezúttal visszaállt a Kérdezés értékre. Ellenőrizze őket itt: Beállítások > Bővítmények > Külső ügynökök, majd állítsa be újra az ügynökhozzáférést.",
 "The saved agent permission was changed outside formpdf, so it is back to Ask.": "A mentett ügynökengedélyt a formpdf-en kívül módosították, ezért visszaállt a Kérdezés értékre.",
 "Apply or clear the redaction marks first.": "Előbb alkalmazza vagy törölje a kitakarási jelöléseket.",

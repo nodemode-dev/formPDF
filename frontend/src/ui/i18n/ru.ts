@@ -1,4 +1,7 @@
 export const ru: Record<string, string> = {
+"The signatures of this PDF cannot be read. A change to a protected PDF rewrites the file, which breaks the signatures that were in it.": "Подписи в этом PDF невозможно прочитать. При изменении защищённого PDF файл перезаписывается, и имевшиеся в нём подписи нарушаются.",
+"The unapplied changes are too large to keep a draft of": "Неприменённые изменения слишком велики, чтобы сохранить черновик",
+"The window is not connected to the engine.": "Окно не подключено к движку.",
 "The Claude Code folder and first message are now protected from changes made outside formpdf. Yours were saved before that, so Agent access is back to Ask this once. Check them in Preferences > Plugins > Outside Agents, then set Agent access again.": "Папка Claude Code и первое сообщение теперь защищены от изменений вне formpdf. Ваши были сохранены раньше, поэтому доступ агентов в этот раз снова «Спросить». Проверьте их в разделе Настройки > Плагины > Внешние агенты и снова выберите доступ агентов.",
 "The saved agent permission was changed outside formpdf, so it is back to Ask.": "Сохранённое разрешение для агентов было изменено вне formpdf, поэтому снова выбрано «Спросить».",
 "Apply or clear the redaction marks first.": "Сначала примените или очистите метки скрытия.",

@@ -1,4 +1,7 @@
 export const it: Record<string, string> = {
+"The signatures of this PDF cannot be read. A change to a protected PDF rewrites the file, which breaks the signatures that were in it.": "Impossibile leggere le firme di questo PDF. Una modifica a un PDF protetto riscrive il file e invalida le firme che conteneva.",
+"The unapplied changes are too large to keep a draft of": "Le modifiche non applicate sono troppo grandi per conservarne una bozza",
+"The window is not connected to the engine.": "La finestra non è collegata al motore.",
 "The Claude Code folder and first message are now protected from changes made outside formpdf. Yours were saved before that, so Agent access is back to Ask this once. Check them in Preferences > Plugins > Outside Agents, then set Agent access again.": "La cartella di Claude Code e il primo messaggio ora sono protetti dalle modifiche fatte fuori da formpdf. I tuoi erano stati salvati prima, quindi l’Accesso degli agenti è tornato su Chiedi per questa volta. Controllali in Preferenze > Plugin > Agenti esterni, poi imposta di nuovo l’Accesso degli agenti.",
 "The saved agent permission was changed outside formpdf, so it is back to Ask.": "Il permesso degli agenti salvato è stato modificato fuori da formpdf, quindi è tornato su Chiedi.",
 "Apply or clear the redaction marks first.": "Prima applica o cancella i segni di oscuramento.",

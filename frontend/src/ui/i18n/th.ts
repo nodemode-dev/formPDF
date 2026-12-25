@@ -1,4 +1,7 @@
 export const th: Record<string, string> = {
+"The signatures of this PDF cannot be read. A change to a protected PDF rewrites the file, which breaks the signatures that were in it.": "ไม่สามารถอ่านลายเซ็นของ PDF นี้ได้ การแก้ไข PDF ที่ป้องกันไว้จะเขียนไฟล์ใหม่ ซึ่งทำให้ลายเซ็นที่มีอยู่ในไฟล์เสียหาย",
+"The unapplied changes are too large to keep a draft of": "การเปลี่ยนแปลงที่ยังไม่ได้นำไปใช้มีขนาดใหญ่เกินกว่าจะเก็บฉบับร่างได้",
+"The window is not connected to the engine.": "หน้าต่างไม่ได้เชื่อมต่อกับเอนจิน",
 "The Claude Code folder and first message are now protected from changes made outside formpdf. Yours were saved before that, so Agent access is back to Ask this once. Check them in Preferences > Plugins > Outside Agents, then set Agent access again.": "โฟลเดอร์ Claude Code และข้อความแรกได้รับการปกป้องจากการเปลี่ยนแปลงนอก formpdf แล้ว ค่าของคุณถูกบันทึกไว้ก่อนหน้านั้น การเข้าถึงของเอเจนต์จึงกลับไปเป็น ถาม ในครั้งนี้ ตรวจสอบได้ที่ การตั้งค่า > ปลั๊กอิน > เอเจนต์ภายนอก แล้วตั้งค่าการเข้าถึงของเอเจนต์อีกครั้ง",
 "The saved agent permission was changed outside formpdf, so it is back to Ask.": "สิทธิ์ของเอเจนต์ที่บันทึกไว้ถูกเปลี่ยนนอก formpdf จึงกลับไปเป็น ถาม",
 "Apply or clear the redaction marks first.": "โปรดใช้หรือล้างเครื่องหมายปกปิดข้อมูลก่อน",

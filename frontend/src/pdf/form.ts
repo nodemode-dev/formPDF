@@ -19,6 +19,7 @@ const calc = (v: number): string => `calc(var(--k) * ${Math.round(v * 100) / 100
 export interface FormHooks { changed(): void; select(): void; toolDone(): void }
 interface Drag { kind: 'draw' | 'move' | 'resize'; pv: PageView; x0: number; y0: number; id?: string; base?: { x: number; y: number; w: number; h: number }; node: HTMLElement; moved: boolean }
 interface Item { key: string; draft?: NewField; field?: Field }
+type Payload = ReturnType<FormBuilder['payload']>;
 
 export class FormBuilder {
   drafts: NewField[] = [];
@@ -67,7 +68,7 @@ export class FormBuilder {
     this.renderAll();
   }
 
-  settle(sent: ReturnType<FormBuilder['payload']>, drafts: Set<string>): void {
+  settle(sent: Payload, drafts: Set<string>): void {
     const renames = new Map(this.renames);
     const deletes = new Set(this.deletes);
     for (const [from, to] of Object.entries(sent.rename)) {

@@ -1,4 +1,7 @@
 export const id: Record<string, string> = {
+"The signatures of this PDF cannot be read. A change to a protected PDF rewrites the file, which breaks the signatures that were in it.": "Tanda tangan pada PDF ini tidak dapat dibaca. Perubahan pada PDF yang dilindungi menulis ulang berkas, sehingga merusak tanda tangan yang ada di dalamnya.",
+"The unapplied changes are too large to keep a draft of": "Perubahan yang belum diterapkan terlalu besar untuk disimpan drafnya",
+"The window is not connected to the engine.": "Jendela tidak terhubung ke mesin.",
 "The Claude Code folder and first message are now protected from changes made outside formpdf. Yours were saved before that, so Agent access is back to Ask this once. Check them in Preferences > Plugins > Outside Agents, then set Agent access again.": "Folder Claude Code dan pesan pertama kini dilindungi dari perubahan yang dibuat di luar formpdf. Milik Anda disimpan sebelum itu, jadi Akses agen kembali ke Tanya untuk kali ini. Periksa keduanya di Preferensi > Plugin > Agen luar, lalu atur Akses agen lagi.",
 "The saved agent permission was changed outside formpdf, so it is back to Ask.": "Izin agen yang tersimpan diubah di luar formpdf, jadi kembali ke Tanya.",
 "Apply or clear the redaction marks first.": "Terapkan atau hapus tanda penyensoran terlebih dahulu.",

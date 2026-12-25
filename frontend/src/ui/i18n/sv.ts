@@ -1,4 +1,7 @@
 export const sv: Record<string, string> = {
+"The signatures of this PDF cannot be read. A change to a protected PDF rewrites the file, which breaks the signatures that were in it.": "Signaturerna i den här PDF-filen kan inte läsas. En ändring i en skyddad PDF skriver om filen, vilket bryter signaturerna som fanns i den.",
+"The unapplied changes are too large to keep a draft of": "De ändringar som inte har verkställts är för stora för att spara ett utkast av",
+"The window is not connected to the engine.": "Fönstret är inte anslutet till motorn.",
 "The Claude Code folder and first message are now protected from changes made outside formpdf. Yours were saved before that, so Agent access is back to Ask this once. Check them in Preferences > Plugins > Outside Agents, then set Agent access again.": "Claude Code-mappen och det första meddelandet skyddas nu mot ändringar som görs utanför formpdf. Dina sparades innan dess, så Agentåtkomst är tillbaka på Fråga den här gången. Kontrollera dem under Inställningar > Tillägg > Externa agenter och välj Agentåtkomst igen.",
 "The saved agent permission was changed outside formpdf, so it is back to Ask.": "Den sparade agentbehörigheten ändrades utanför formpdf, så den är tillbaka på Fråga.",
 "Apply or clear the redaction marks first.": "Verkställ eller rensa maskeringsmarkeringarna först.",

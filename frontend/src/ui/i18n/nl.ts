@@ -1,4 +1,7 @@
 export const nl: Record<string, string> = {
+"The signatures of this PDF cannot be read. A change to a protected PDF rewrites the file, which breaks the signatures that were in it.": "De handtekeningen van deze PDF kunnen niet worden gelezen. Een wijziging in een beveiligde PDF herschrijft het bestand, waardoor de aanwezige handtekeningen ongeldig worden.",
+"The unapplied changes are too large to keep a draft of": "De niet-toegepaste wijzigingen zijn te groot om er een concept van te bewaren",
+"The window is not connected to the engine.": "Het venster is niet verbonden met de engine.",
 "The Claude Code folder and first message are now protected from changes made outside formpdf. Yours were saved before that, so Agent access is back to Ask this once. Check them in Preferences > Plugins > Outside Agents, then set Agent access again.": "De Claude Code-map en het eerste bericht zijn nu beschermd tegen wijzigingen buiten formpdf. De jouwe zijn eerder opgeslagen, dus Toegang voor agents staat deze ene keer weer op Vragen. Controleer ze in Voorkeuren > Plug-ins > Externe agents en stel Toegang voor agents opnieuw in.",
 "The saved agent permission was changed outside formpdf, so it is back to Ask.": "De opgeslagen toestemming voor agents is buiten formpdf gewijzigd en staat daarom weer op Vragen.",
 "Apply or clear the redaction marks first.": "Pas de redactiemarkeringen eerst toe of wis ze.",

@@ -1,4 +1,7 @@
 export const vi: Record<string, string> = {
+"The signatures of this PDF cannot be read. A change to a protected PDF rewrites the file, which breaks the signatures that were in it.": "Không đọc được chữ ký của PDF này. Thay đổi một PDF được bảo vệ sẽ ghi lại toàn bộ tệp, làm hỏng các chữ ký có trong đó.",
+"The unapplied changes are too large to keep a draft of": "Các thay đổi chưa áp dụng quá lớn để giữ bản nháp",
+"The window is not connected to the engine.": "Cửa sổ chưa được kết nối với công cụ xử lý.",
 "The Claude Code folder and first message are now protected from changes made outside formpdf. Yours were saved before that, so Agent access is back to Ask this once. Check them in Preferences > Plugins > Outside Agents, then set Agent access again.": "Thư mục Claude Code và tin nhắn đầu tiên giờ được bảo vệ khỏi các thay đổi bên ngoài formpdf. Thiết lập của bạn được lưu trước đó, nên Quyền truy cập của tác tử trở lại Hỏi lần này. Hãy kiểm tra chúng trong Tùy chọn > Plugin > Tác tử bên ngoài, rồi đặt lại Quyền truy cập của tác tử.",
 "The saved agent permission was changed outside formpdf, so it is back to Ask.": "Quyền đã lưu cho tác tử bị thay đổi bên ngoài formpdf nên đã trở lại Hỏi.",
 "Apply or clear the redaction marks first.": "Hãy áp dụng hoặc xóa các dấu che nội dung trước.",

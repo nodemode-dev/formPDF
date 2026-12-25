@@ -1,4 +1,7 @@
 export const tr: Record<string, string> = {
+"The signatures of this PDF cannot be read. A change to a protected PDF rewrites the file, which breaks the signatures that were in it.": "Bu PDF'deki imzalar okunamıyor. Korumalı bir PDF'de yapılan değişiklik dosyayı yeniden yazar ve içindeki imzaları bozar.",
+"The unapplied changes are too large to keep a draft of": "Uygulanmamış değişiklikler, taslağı saklanamayacak kadar büyük",
+"The window is not connected to the engine.": "Pencere motora bağlı değil.",
 "The Claude Code folder and first message are now protected from changes made outside formpdf. Yours were saved before that, so Agent access is back to Ask this once. Check them in Preferences > Plugins > Outside Agents, then set Agent access again.": "Claude Code klasörü ve ilk mesaj artık formpdf dışında yapılan değişikliklere karşı korunuyor. Sizinkiler bundan önce kaydedildiği için aracı erişimi bu seferlik yeniden Sor olarak ayarlandı. Bunları Tercihler > Eklentiler > Dış aracılar bölümünde kontrol edin ve aracı erişimini yeniden seçin.",
 "The saved agent permission was changed outside formpdf, so it is back to Ask.": "Kaydedilen aracı izni formpdf dışında değiştirildi, bu yüzden yeniden Sor olarak ayarlandı.",
 "Apply or clear the redaction marks first.": "Önce karartma işaretlerini uygulayın veya temizleyin.",

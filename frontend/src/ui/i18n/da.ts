@@ -1,4 +1,7 @@
 export const da: Record<string, string> = {
+"The signatures of this PDF cannot be read. A change to a protected PDF rewrites the file, which breaks the signatures that were in it.": "Underskrifterne i denne PDF kan ikke læses. En ændring i en beskyttet PDF omskriver filen, hvilket bryder de underskrifter, der var i den.",
+"The unapplied changes are too large to keep a draft of": "De ikke-anvendte ændringer er for store til at gemme en kladde af",
+"The window is not connected to the engine.": "Vinduet har ikke forbindelse til motoren.",
 "The Claude Code folder and first message are now protected from changes made outside formpdf. Yours were saved before that, so Agent access is back to Ask this once. Check them in Preferences > Plugins > Outside Agents, then set Agent access again.": "Claude Code-mappen og den første besked er nu beskyttet mod ændringer uden for formpdf. Dine blev gemt før det, så Agentadgang er tilbage på Spørg denne ene gang. Tjek dem under Indstillinger > Plugins > Eksterne agenter, og vælg Agentadgang igen.",
 "The saved agent permission was changed outside formpdf, so it is back to Ask.": "Den gemte agenttilladelse blev ændret uden for formpdf, så den er tilbage på Spørg.",
 "Apply or clear the redaction marks first.": "Anvend eller ryd censureringsmarkeringerne først.",

@@ -1,4 +1,7 @@
 export const de: Record<string, string> = {
+"The signatures of this PDF cannot be read. A change to a protected PDF rewrites the file, which breaks the signatures that were in it.": "Die Signaturen dieses PDFs können nicht gelesen werden. Eine Änderung an einem geschützten PDF schreibt die Datei neu, wodurch die darin enthaltenen Signaturen ungültig werden.",
+"The unapplied changes are too large to keep a draft of": "Die nicht angewendeten Änderungen sind zu groß, um einen Entwurf davon zu speichern",
+"The window is not connected to the engine.": "Das Fenster ist nicht mit der Engine verbunden.",
 "The Claude Code folder and first message are now protected from changes made outside formpdf. Yours were saved before that, so Agent access is back to Ask this once. Check them in Preferences > Plugins > Outside Agents, then set Agent access again.": "Der Claude-Code-Ordner und die erste Nachricht sind jetzt vor Änderungen außerhalb von formpdf geschützt. Ihre wurden vorher gespeichert, daher steht der Agentenzugriff dieses eine Mal wieder auf Fragen. Prüfen Sie sie unter Einstellungen > Plug-ins > Externe Agenten und legen Sie den Agentenzugriff erneut fest.",
 "The saved agent permission was changed outside formpdf, so it is back to Ask.": "Die gespeicherte Agentenberechtigung wurde außerhalb von formpdf geändert und steht deshalb wieder auf Fragen.",
 "Apply or clear the redaction marks first.": "Wenden Sie die Schwärzungsmarkierungen zuerst an oder entfernen Sie sie.",
