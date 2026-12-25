@@ -16,7 +16,7 @@ from app.core import config, ids
 from app.routers import commands as cmdcat
 from app.routers import pdf as routes
 from app.routers.live import local_origin
-from app.services import agent_paths, bridge, claude_code, office
+from app.services import agent_paths, bridge, claude_code, guard, office
 from app.services import pdf as pdfsvc
 from app.services.pdf import actions, docs
 from app.services.pdf.sanitize import leftover as text_left
@@ -792,7 +792,7 @@ async def _change(a: Agent, src: Source, action: str, args: dict, pages, land: b
         if action == "redact" and extra.get("matches"):
             extra["left"] = await _after_redact(docs.path_of(res["id"]), args, pages, pw)
         if action == "protect":
-            docs.update_meta(res["id"], protect={"password": kw["password"], "owner": kw.get("owner") or "", "permissions": kw.get("permissions")})
+            guard.keep_protection(res["id"], {"password": kw["password"], "owner": kw.get("owner") or "", "permissions": kw.get("permissions")})
         detail = _detail(res, extra)
         if not land:
             return {"id": res["id"], "label": label, "detail": detail}
@@ -1188,6 +1188,7 @@ async def t_save(a: Agent, args: dict) -> dict:
     out = await asyncio.to_thread(_write, docs.path_of(src.id), dest)
     res = {"path": str(out), "bytes": os.path.getsize(docs.path_of(src.id))}
     docs.update_meta(src.id, saved=str(out))
+    await asyncio.to_thread(guard.saw, src.id, Path(out))
     if src.window:
         await bridge.window_call("saved", {"id": src.id}, 20)
     return _ok(f"Saved {src.name} to {res['path']} ({res['bytes'] // 1024} KB).", res)

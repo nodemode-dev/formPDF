@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
 from app.core import window_key
-from app.services import connect, docusign, netdocs
+from app.services import connect, docusign, guard, netdocs
 from app.services.connect import ConnectError
 from app.services.pdf import docs, edit
 
@@ -173,8 +173,7 @@ async def nd_upload(body: NdUpload) -> dict:
 
 
 def _passwords(doc_id: str) -> list[str]:
-    prot = docs.meta(doc_id).get("protect") or {}
-    return [p for p in (prot.get("owner"), prot.get("password")) if p]
+    return guard.passwords(doc_id)
 
 
 @router.get("/docusign/places")

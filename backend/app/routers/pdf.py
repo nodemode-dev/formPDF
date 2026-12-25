@@ -1,4 +1,5 @@
 import asyncio
+import filecmp
 import json
 import shutil
 from pathlib import Path
@@ -8,7 +9,7 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, Response
 
 from app.core import config
-from app.services import agent_paths
+from app.services import agent_paths, guard
 from app.services import pdf as pdfsvc
 from app.services.pdf import actions, docs
 
@@ -25,8 +26,7 @@ def _path(doc_id: str) -> Path:
 
 
 def _pw(doc_id: str) -> list[str]:
-    prot = docs.meta(doc_id).get("protect") or {}
-    return [p for p in (prot.get("owner"), prot.get("password")) if p]
+    return guard.passwords(doc_id)
 
 
 async def _run(fn, *args, **kw):
@@ -51,7 +51,7 @@ async def _run(fn, *args, **kw):
 
 
 def _reprotect(src_id: str, new_id: str) -> None:
-    prot = docs.meta(src_id).get("protect")
+    prot = guard.protection(src_id)
     if not prot:
         return
     out = docs.path_of(new_id)
@@ -60,12 +60,12 @@ def _reprotect(src_id: str, new_id: str) -> None:
     with Path(out).open("rb") as fh:
         locked = PdfReader(fh).is_encrypted
     if locked:
-        docs.update_meta(new_id, protect=prot)
+        guard.keep_protection(new_id, prot)
         return
     tmp = out.with_suffix(".enc.tmp")
     pdfsvc.protect(out, tmp, password=prot.get("password", ""), owner=prot.get("owner"), permissions=prot.get("permissions"))
     tmp.replace(out)
-    docs.update_meta(new_id, protect=prot)
+    guard.keep_protection(new_id, prot)
 
 
 async def _derive(doc_id: str, fn, *args, protect: bool = True, **kw) -> dict:
@@ -78,7 +78,7 @@ async def _derive(doc_id: str, fn, *args, protect: bool = True, **kw) -> dict:
     except BaseException:
         docs.discard(new_id)
         raise
-    resp = {"id": new_id, "pages": result["pages"] if isinstance(result, dict) else result, "bytes": out.stat().st_size}
+    resp = {"id": new_id, "from": doc_id, "pages": result["pages"] if isinstance(result, dict) else result, "bytes": out.stat().st_size}
     if isinstance(result, dict):
         resp.update({k: v for k, v in result.items() if k != "pages"})
     return resp
@@ -119,12 +119,29 @@ async def open_path(body: dict) -> dict:
     if not _is_pdf(head):
         raise HTTPException(415, f"{path.name} is not a PDF")
     doc_id = await asyncio.to_thread(docs.put_path, path, path.name, str(path))
+    await asyncio.to_thread(guard.saw, doc_id, path)
     return await _opened(doc_id)
 
 
 @router.get("/pdf/recent")
 def recent() -> dict:
     return {"items": docs.recent()}
+
+
+@router.post("/pdf/recent/newer")
+def newer_on_disk(body: dict) -> dict:
+    doc_id = str(body.get("id") or "")
+    src = _path(doc_id)
+    m = docs.meta(doc_id)
+    path = Path(m.get("path") or "")
+    stale = not m.get("parent") and path.suffix.lower() == ".pdf" and path.is_file() and not filecmp.cmp(src, path, shallow=False)
+    return {"path": str(path) if stale else None}
+
+
+@router.post("/pdf/{doc_id}/kept")
+async def kept(doc_id: str) -> dict:
+    docs.remember(doc_id, await _run(pdfsvc.page_count, _path(doc_id), _pw(doc_id)))
+    return {"ok": True}
 
 
 @router.post("/pdf/recent/forget")
@@ -210,10 +227,11 @@ async def merge(body: dict) -> dict:
     new_id, out = docs.derive(ids[0])
     try:
         result = await _run(pdfsvc.merge, paths, out, [p for i in ids for p in _pw(i)])
+        await _run(_reprotect, ids[0], new_id)
     except BaseException:
         docs.discard(new_id)
         raise
-    return {"id": new_id, "pages": result["pages"], "bytes": out.stat().st_size}
+    return {"id": new_id, "from": ids[0], "pages": result["pages"], "bytes": out.stat().st_size}
 
 
 @router.post("/pdf/write")
@@ -340,7 +358,7 @@ async def protect(doc_id: str, body: dict) -> dict:
     password, owner = str(body.get("password") or ""), str(body.get("owner") or "")
     perms = body.get("permissions") if isinstance(body.get("permissions"), dict) else None
     resp = await _derive(doc_id, pdfsvc.protect, protect=False, password=password, owner=owner or None, permissions=perms, passwords=_pw(doc_id))
-    docs.update_meta(resp["id"], protect={"password": password, "owner": owner, "permissions": perms})
+    guard.keep_protection(resp["id"], {"password": password, "owner": owner, "permissions": perms})
     return resp
 
 
@@ -348,6 +366,15 @@ async def protect(doc_id: str, body: dict) -> dict:
 async def unlock(doc_id: str, body: dict) -> dict:
     password = str(body.get("password") or "")
     known = _pw(doc_id)
+    if password:
+        from pypdf import PdfReader
+
+        def right() -> bool:
+            r = PdfReader(str(_path(doc_id)))
+            return not r.is_encrypted or bool(r.decrypt(password))
+
+        if not await _run(right):
+            raise HTTPException(400, "That password is not right for this PDF")
     return await _derive(doc_id, pdfsvc.unlock, protect=False, password=password or (known[0] if known else ""))
 
 
@@ -560,14 +587,26 @@ async def save(doc_id: str, body: dict) -> dict:
         raise HTTPException(400, "Give a full path, for example ~/Documents/report.pdf")
     if not raw:
         dest = agent_paths.free_name(dest.parent, dest.name)
+    elif not body.get("replace"):
+        question = await _run(guard.save_question, doc_id, src, dest)
+        if question:
+            raise HTTPException(409, question)
 
     def copy() -> int:
         dest.parent.mkdir(parents=True, exist_ok=True)
-        tmp = dest.with_name(f".{dest.name}.tmp")
-        shutil.copyfile(src, tmp)
-        tmp.replace(dest)
-        return dest.stat().st_size
+        real = dest.resolve()
+        tmp = real.with_name(f".{real.name}.tmp")
+        try:
+            shutil.copyfile(src, tmp)
+            if real.is_file():
+                shutil.copymode(real, tmp)
+            tmp.replace(real)
+        finally:
+            tmp.unlink(missing_ok=True)
+        return real.stat().st_size
 
     size = await _run(copy)
-    docs.update_meta(doc_id, saved=str(dest))
+    await asyncio.to_thread(guard.saw, doc_id, dest)
+    docs.update_meta(doc_id, saved=str(dest), **({"path": str(dest)} if raw else {}))
+    docs.remember(doc_id, await _run(pdfsvc.page_count, src, _pw(doc_id)))
     return {"path": str(dest), "bytes": size}
