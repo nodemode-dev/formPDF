@@ -11,7 +11,7 @@ import { pairName, Translation, type Filter, type What } from '../translate/stor
 import { comboOf, formatKeys, type Command } from '../ui/commands';
 import { confirmAction } from '../ui/dialogs';
 import { el, patchList, q, setClass, setDisabled, setHidden, setStyleVar, setText, setValue } from '../ui/dom';
-import { onLanguage, t } from '../ui/i18n';
+import { onLanguage, t, tf } from '../ui/i18n';
 import { icon } from '../ui/icons';
 import { toast } from '../ui/toast';
 
@@ -244,8 +244,8 @@ function paintBuilt(): void {
   setClass(q(root, '[data-t="copy"]'), 'is-off', !b);
   setText(q(root, '[data-t="copyname"]'), b ? b.name : '');
   setText(q(root, '[data-t="fit"]'), !b ? '' : b.misses ? `Places where the text did not fit: ${b.misses}` : 'All the text fits.');
-  const paint = (n: HTMLElement, u: Unfit): void => { setText(q(n, '.fs-row-title'), `Page ${u.page}`); setText(q(n, '.fs-row-sub'), u.text); n.dataset.id = u.id; };
-  patchList(q(root, '[data-t="unfit"]'), (b?.unfit ?? []).slice(0, 500), { key: (u) => `${u.page}|${u.id}`, create: (u) => { const n = sideRow(); n.tabIndex = 0; paint(n, u); return n; }, update: paint });
+  const paint = (n: HTMLElement, u: Unfit): void => { setText(q(n, '.fs-row-title'), u.page ? `Page ${u.page}` : u.text); setText(q(n, '.fs-row-sub'), u.page ? u.text : ''); n.title = u.said ? u.text : ''; n.dataset.id = u.id; };
+  patchList(q(root, '[data-t="unfit"]'), (b?.unfit ?? []).slice(0, 500), { key: (u) => `${u.page}|${u.id}${u.said ? `|${u.text}` : ''}`, create: (u) => { const n = sideRow(); n.tabIndex = 0; paint(n, u); return n; }, update: paint });
 }
 
 function paintTerms(): void {
@@ -423,7 +423,7 @@ function commands(): Command[] {
     },
     {
       id: 'translate-pretranslate', label: 'Pretranslate', enabled: () => on() && !busy, why: () => busy || why(), mutates: true, params: { memory: { type: 'boolean' }, machine: { type: 'boolean' } },
-      run: async (p) => { const got = await work('Pretranslate', () => tr.pretranslate(p?.memory !== false, p?.machine !== false && tr.hasMachine())); return got; },
+      run: async (p) => { const got = await work('Pretranslate', () => tr.pretranslate(p?.memory !== false, p?.machine !== false)); return got; },
     },
     {
       id: 'translate-check', label: 'Check translation', enabled: () => on() && !busy, why: () => busy || why(),      run: async () => { const got = await work('Check translation', () => tr.check()); if (got) { checked = need().id; show('translate-checks'); paintIssues(); } return { problems: got }; },
@@ -436,7 +436,7 @@ function commands(): Command[] {
     { id: 'translate-open-copy', label: 'Open the translated copy', enabled: () => !!tr?.built, why: () => 'Build the translated copy first', risky: true, run: () => { if (tr.built) host.open(tr.built.id); } },
     { id: 'translate-save-copy', label: 'Save the translated copy…', enabled: () => !!tr?.built, why: () => 'Build the translated copy first', risky: true, run: () => { const b = tr.built; return b ? host.ctx.deliver(() => fetchBlob(pdfApi.fileUrl(b.id)),b.name || `${stem()}-${need().tgt}.pdf`) : null; } },
     { id: 'translate-export-xliff', label: 'Export XLIFF…', enabled: on, why, words: ['bilingual file'], run: async () => { const p = need(); await tr.flush(); await host.ctx.deliver(() => api.exportXliff(p.id), `${stem()}-${p.src}-${p.tgt}.xlf`); } },
-    { id: 'translate-import-xliff', label: 'Import XLIFF…', enabled: on, why, words: ['bilingual file'], mutates: true, run: async () => { const p = need(), f = await pickFile('.xlf,.xliff,.xml'); if (f) await work('Import', async () => { await tr.flush(); await api.importXliff(p.id, f); await tr.load(); toast(`Imported ${f.name}`); }); } },
+    { id: 'translate-import-xliff', label: 'Import XLIFF…', enabled: on, why, words: ['bilingual file'], mutates: true, run: async () => { const p = need(), f = await pickFile('.xlf,.xliff,.xml'); if (f) await work('Import', async () => { await tr.fresh(); const left = await api.importXliff(p.id, f); await tr.load(); if (left) toast(tf('Imported {0}. Segments left out: {1}', f.name, String(left)), 'info', 9000); else toast(`Imported ${f.name}`); }); } },
     { id: 'translate-export-tmx', label: 'Export memory (TMX)…', enabled: on, why, words: ['translation memory'], run: async () => { const p = need(); await tr.flush(); await host.ctx.deliver(() => api.exportTmx(p.src, p.tgt), `memory-${p.src}-${p.tgt}.tmx`); } },
     { id: 'translate-import-tmx', label: 'Import memory (TMX)…', enabled: on, why, words: ['translation memory'], mutates: true, run: async () => { const p = need(), f = await pickFile('.tmx,.xml'); if (f) await work('Import', async () => { await api.importTmx(f, p.src, p.tgt); await tr.suggest(); toast(`Imported ${f.name}`); }); } },
     { id: 'translate-terms', label: 'Terms', enabled: on, why, words: ['glossary', 'term base'], run: () => { q<HTMLElement>(show('translate-terms'), 'input').focus(); return { terms: tr.terms }; } },

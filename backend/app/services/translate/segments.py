@@ -207,9 +207,10 @@ def extract(path, language: str, passwords: list[str] | None = None, progress=No
         text = "".join(x["t"] for x in runs)
         if not _translatable(text):
             return
-        if all((x.get("cite") or {}).get("kind") == "bib" for x in runs if x["t"].strip()):
+        kinds = {(x.get("cite") or {}).get("kind") for x in runs if x["t"].strip()}
+        if None not in kinds:
             segs.append({"id": f"{pid}.1", "source": text, "target": text, "state": "approved", "origin": None, "score": None,
-                         "note": "A bibliography entry; its language follows the citation style.", "locked": True, "page": page, "para": pid, "codes": {}})
+                         "note": f"A {'bibliography entry' if 'bib' in kinds else 'citation'}; its language follows the citation style.", "locked": True, "page": page, "para": pid, "codes": {}})
             return
         number = NUMBER.match(text) if not more.get("list") else None
         if number:

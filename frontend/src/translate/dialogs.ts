@@ -87,7 +87,7 @@ export class NewTranslation extends Dialog {
   }
 
   private async create(): Promise<void> {
-    const m = this.model.value === 'none' ? '' : this.model.value;
+    const m = this.model.value;
     setDisabled(this.start, true);
     try { await this.tr.create(this.src.value, this.tgt.value, m); this.close(); } catch (err) { this.say(failed(err)); } finally { setDisabled(this.start, false); }
   }

@@ -10,7 +10,7 @@ SHOWN = 400
 
 def _wants(args: dict) -> tuple[str, str]:
     if not args.get("target"):
-        raise ValueError("Say which language to translate to with target, for example de.")
+        raise ValueError("Say which language to translate to, for example de.")
     return str(args.get("source") or "auto"), str(args["target"])
 
 

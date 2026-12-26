@@ -228,7 +228,7 @@ export class Translation {
 
   hasMachine(): boolean {
     const p = this.project;
-    return !!p && this.ready && this.models.some((m) => m.installed && fits(m, p.src, p.tgt));
+    return !!p && p.model !== 'none' && this.ready && this.models.some((m) => m.installed && fits(m, p.src, p.tgt));
   }
 
   private set(i: number, body: SegmentPatch): void {
@@ -330,12 +330,21 @@ export class Translation {
 
   private mustHave(): Project { if (!this.project) throw new Error('Start a translation first'); return this.project; }
 
-  async pretranslate(memory: boolean, machine: boolean): Promise<Record<string, unknown>> {
+  /** Saves what was typed and, when the PDF was edited since, reads it again; what is translated is kept. */
+  async fresh(): Promise<void> {
     const p = this.mustHave();
     await this.flush();
-    let why = '';
-    try { ({ why } = await api.pretranslate(p.id, { memory, machine })); } finally { this.progress = null; this.changed('progress'); }
+    const id = await this.host.ctx.flush() ?? this.host.doc()?.id ?? '';
+    if (!id || id === p.doc) return;
+    Object.assign(p, await api.create({ doc: id, src: p.src, tgt: p.tgt, model: '' }), { built: p.built });
     if (this.project?.id === p.id) await this.load();
+  }
+
+  async pretranslate(memory: boolean, machine: boolean): Promise<Record<string, unknown>> {
+    const p = this.mustHave();
+    await this.fresh();
+    let why = '';
+    try { ({ why } = await api.pretranslate(p.id, { memory, machine })); } finally { this.progress = null; this.changed('progress'); if (this.project?.id === p.id) await this.load(); }
     if (why && machine) toast(why, 'error');
     return { ...this.counts(), ...(why ? { why } : {}) };
   }
@@ -351,7 +360,7 @@ export class Translation {
 
   async check(): Promise<Issue[]> {
     const p = this.mustHave();
-    await this.flush();
+    await this.fresh();
     const got = await api.check(p.id);
     if (this.project?.id !== p.id) return got;
     this.issues = got;
@@ -365,7 +374,7 @@ export class Translation {
 
   async build(): Promise<Built> {
     const p = this.mustHave();
-    await this.flush();
+    await this.fresh();
     let got: Built;
     try { got = await api.build(p.id); } finally { this.progress = null; this.changed('progress'); }
     if (!got.id) return got;

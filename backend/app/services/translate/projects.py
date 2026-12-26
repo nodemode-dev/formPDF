@@ -271,7 +271,7 @@ def pretranslate(p: dict, job, *, memory: bool = True, machine: bool = True, flo
         else:
             rest.append(i)
         job.progress(n + 1 - len(rest), len(todo))
-    if rest and machine and not job.cancelled():
+    if rest and machine and p.get("model") != "none" and not job.cancelled():
         ready = lib.machine()
         if not ready["ready"]:
             done["why"] = ready["why"]
@@ -318,7 +318,7 @@ def suggest(p: dict, sid: str, limit: int = 5) -> dict:
            for h in lib.memory().lookup(source, p["src"], p["tgt"], limit=limit, **neighbours(p, at))]
     ready = lib.machine()
     why = ready["why"]
-    if ready["ready"]:
+    if ready["ready"] and p.get("model") != "none":
         engine = lib.part("engine")
         try:
             got = engine.translate([source], p["src"], p["tgt"], lib.home(), alternatives=3, terms=lib.terms(), prefer=p.get("model") or "")[0]

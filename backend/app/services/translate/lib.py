@@ -101,7 +101,7 @@ def tag(value, field: str) -> str:
     text = str(value or "").strip().replace("_", "-")
     known = {str(r["id"]).lower() for r in languages()}
     if text.lower() not in known and base(text) not in known:
-        raise ValueError(f"{text!r} is not a language formpdf can translate." if text else f"Say which language to translate {'from' if field == 'src' else 'to'}.")
+        raise ValueError(f"{text!r} is not a language formpdf can translate." if text else "Say which language to translate to, for example de.")
     return part("exchange").tag_form(text)
 
 
