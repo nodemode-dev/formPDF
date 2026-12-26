@@ -12,7 +12,7 @@ import { SectionChips } from './sections';
 import { dynamicLine, paletteHtml, STAMPS, stampSize } from './stamps';
 import type { Viewer } from './viewer';
 
-export type Tab = 'view' | 'comment' | 'fill' | 'form' | 'edit' | 'organize' | 'extract' | 'protect' | 'convert' | 'access' | 'print' | 'assistant' | 'extensions';
+export type Tab = 'view' | 'comment' | 'fill' | 'form' | 'edit' | 'organize' | 'extract' | 'protect' | 'convert' | 'access' | 'print' | 'translate' | 'assistant' | 'extensions';
 export interface Doc { id: string; name: string; info: PdfInfo; key: string }
 export interface Ctx {
   viewer: Viewer; annot: Annotator; fields: Fields; organizer: Organizer;
@@ -184,6 +184,7 @@ ${sec('Export pages as images', `${row('Scale', '<select data-a="png-scale" aria
 </div>
 <div class="fs-pdfwb-pane" data-for="access" hidden></div>
 <div class="fs-pdfwb-pane" data-for="print" hidden></div>
+<div class="fs-pdfwb-pane" data-for="translate" hidden></div>
 <div class="fs-pdfwb-pane" data-for="assistant" hidden></div>
 <div class="fs-pdfwb-pane" data-for="extensions" hidden></div>
 </div>`);

@@ -230,7 +230,7 @@ function translateText(node: Text): void {
     return;
   }
   const trimmed = raw.trim();
-  if (!trimmed || trimmed.length > 400 || !known(trimmed) || skipped(node)) { if (rec) textEn.delete(node); return; }
+  if (!trimmed || trimmed.length > 400 || skipped(node) || !known(trimmed)) { if (rec) textEn.delete(node); return; }
   const next = raw.replace(trimmed, t(trimmed));
   textEn.set(node, { en: raw, shown: next });
   node.data = next;

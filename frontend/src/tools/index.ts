@@ -13,4 +13,5 @@ import './boxes';
 import './output';
 import './lists';
 import './xfdf';
+import './translate';
 import './assistant';

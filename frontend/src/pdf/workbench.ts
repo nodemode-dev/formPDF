@@ -27,7 +27,7 @@ import { LAYOUTS, Panes, type Ctx, type Doc, type Tab } from './panels';
 import { recall, REFLOW_SIZES, Reflow, remember, Speaker } from './reading';
 import { loadPlugins } from './plugins';
 import { extensionMenu } from '../ext/extensions';
-import { enterTab, lateTools, mountTools, pageTools, renderedTools, syncTools, TAB_WORDS, type ToolHost } from './tools';
+import { enterTab, lateTools, mountTools, pageTools, renderedTools, syncTools, TAB_WORDS, textTools, type ToolHost } from './tools';
 import { Thumbs, Viewer, type Layout } from './viewer';
 import { Workspaces } from './workspace';
 
@@ -49,7 +49,7 @@ const LOCAL = {
   polyline: '<path d="M3.5 18.5l5-9 5 6 7-11"/><circle cx="3.5" cy="18.5" r="1"/><circle cx="20.5" cy="4.5" r="1"/>',
   cloud: '<path d="M5 8.5a2.2 2.2 0 0 1 3.5-2.4a2.2 2.2 0 0 1 3.5 0a2.2 2.2 0 0 1 3.5 0a2.2 2.2 0 0 1 3.5 2.4a2.2 2.2 0 0 1 0 3.5a2.2 2.2 0 0 1 0 3.5a2.2 2.2 0 0 1-3.5 2.4a2.2 2.2 0 0 1-3.5 0a2.2 2.2 0 0 1-3.5 0a2.2 2.2 0 0 1-3.5-2.4a2.2 2.2 0 0 1 0-3.5a2.2 2.2 0 0 1 0-3.5z"/>',
 };
-const TABS: Array<[Tab, string]> = [['view', 'View'], ['comment', 'Comment'], ['fill', 'Fill Forms and Sign'], ['form', 'Prepare form'], ['edit', 'Edit'], ['organize', 'Organize'], ['extract', 'Extract'], ['protect', 'Protect'], ['convert', 'Convert'], ['access', 'Accessibility'], ['print', 'Print'], ['assistant', 'Assistant'], ['extensions', 'Extensions']];
+const TABS: Array<[Tab, string]> = [['view', 'View'], ['comment', 'Comment'], ['fill', 'Fill Forms and Sign'], ['form', 'Prepare form'], ['edit', 'Edit'], ['organize', 'Organize'], ['extract', 'Extract'], ['protect', 'Protect'], ['convert', 'Convert'], ['access', 'Accessibility'], ['print', 'Print'], ['translate', 'Translate'], ['assistant', 'Assistant'], ['extensions', 'Extensions']];
 const LAYOUT_KEY = 'fs-pdf-layout';
 const VIEWER_KEY = 'fs-pdf-viewer';
 const SAY_KEY = 'fs-pdf-say';
@@ -105,6 +105,7 @@ const SHELL = `<div class="fs-pdfwb" tabindex="-1" role="region" aria-label="PDF
 <div class="fs-tb fs-pdfwb-set" data-for="convert" hidden><span class="fs-pdfwb-settext">PowerPoint, Word, Excel, web pages, smaller files and pictures.</span></div>
 <div class="fs-tb fs-pdfwb-set" data-for="access" hidden><span class="fs-pdfwb-settext">Check, tag, set the reading order and describe pictures for screen readers.</span></div>
 <div class="fs-tb fs-pdfwb-set" data-for="print" hidden><span class="fs-pdfwb-settext">Pages per sheet, booklets, posters, grayscale, PDF/A, PDF/X and preflight.</span></div>
+<div class="fs-tb fs-pdfwb-set" data-for="translate" hidden>${([['translate-new', 'New translation', 'plus'], ['translate-pretranslate', 'Pretranslate', 'sparkle'], ['translate-check', 'Check translation', 'find'], ['translate-build', 'Build translated copy', 'pdf']] as const).map(([c, l, i]) => `<button class="fs-tb-btn has-label" type="button" data-cmd="${c}">${icon(i, 16)}<span>${l}</span></button>`).join('')}</div>
 <div class="fs-tb fs-pdfwb-set" data-for="extensions" hidden><span class="fs-pdfwb-settext">Extensions from FormPortal and form.ext, each in its own sandbox.</span></div>
 </div>
 <div class="fs-pdfwb-bar" hidden role="alert"><span class="fs-pdfwb-bar-icon">${icon('warning', 16)}</span><span class="fs-pdfwb-bar-text"></span><input class="fs-input fs-pdfwb-bar-input" hidden spellcheck="false"><div class="fs-pdfwb-bar-actions"></div></div>
@@ -201,7 +202,7 @@ class Workbench {
       page: (n) => this.onPage(n),
       zoom: (pct) => { if (document.activeElement !== this.zoomIn) setValue(this.zoomIn, `${pct}%`); },
       mounted: (pv) => { this.annot.mount(pv); this.fields.mount(pv); this.forms.mount(pv); this.comparer.mount(pv); this.speaker.mount(pv); pageTools(pv, this.host); },
-      textReady: (pv) => { this.finder.paint(pv); this.speaker.paint(pv); },
+      textReady: (pv) => { this.finder.paint(pv); this.speaker.paint(pv); textTools(pv, this.host); },
       rendered: (pv) => renderedTools(pv, this.host),
       link: (url) => this.openLink(url),
     });
@@ -764,6 +765,8 @@ class Workbench {
       case 'Mod+-': return run(() => (this.reading ? this.textSize(-1) : v.zoomStep(-1)));
       case 'Mod+0': return run(() => v.applyFit('width'));
     }
+    const mine = this.tab === 'translate' ? this.cmds.forCombo(combo) : undefined;
+    if (mine?.id.startsWith('translate-')) return run(() => { this.cmds.run(mine.id); });
     if (typing) return;
     if (this.annot.tool === 'custom' && this.annot.custom?.key?.(e)) { e.preventDefault(); return; }
     if ((combo === 'Escape' || combo === 'Enter' || combo === 'Backspace') && this.annot.polyKey(combo)) { e.preventDefault(); return; }
@@ -1266,6 +1269,7 @@ class Workbench {
       activeTool: () => (this.annot.tool === 'custom' ? this.annot.custom : null),
       bar: (text, choices) => this.bar({ text, tone: 'info', actions: choices.map((c) => ({ label: c.label, kind: c.kind, run: () => c.run() })) }),
       hideBar: () => this.hideBar(),
+      open: (id) => void this.guard(() => this.openRecent(id)),
     });
   }
 
