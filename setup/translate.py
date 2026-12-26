@@ -13,6 +13,7 @@
   terms import F | export F [--from --to]      the terms from TBX or CSV, or to TBX
 """
 import argparse
+import asyncio
 import os
 import sys
 from pathlib import Path
@@ -21,6 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
 os.environ.setdefault("FORMPDF_DATA_DIR", str(Path.home() / "Formpdf"))
 CALLER = Path(os.environ.get("FORMPDF_CALLER_DIR") or os.getcwd())
+OUTSIDE = "{} is outside the folders agents may use. Use formpdf's Agent folder ({}), its Exports folder or a folder in agentFolders."
 
 
 def here(p: str) -> Path:
@@ -31,14 +33,6 @@ def here(p: str) -> Path:
 def fail(text: str) -> int:
     print(f"[formpdf] {text}", file=sys.stderr)
     return 1
-
-
-def free(path: Path) -> Path:
-    n, base = 2, path
-    while path.exists():
-        path = base.with_name(f"{base.stem} ({n}){base.suffix}")
-        n += 1
-    return path
 
 
 def tell(job) -> None:
@@ -60,8 +54,9 @@ def parse() -> argparse.Namespace:
 
 
 def run(a: argparse.Namespace) -> int:
-    from app.routers.mcp import access
-    from app.services.translate import agent, lib, termbase
+    from app.routers import mcp
+    from app.services import agent_paths
+    from app.services.translate import lib, termbase
     from app.services.translate.jobs import Quiet
 
     engine = lib.part("engine")
@@ -79,8 +74,9 @@ def run(a: argparse.Namespace) -> int:
         return 0
     if not a.names:
         return fail(f"{a.command} needs {'a model' if a.command in ('install', 'remove') else 'import or export and a file' if a.command in ('memory', 'terms') else 'a PDF'}")
-    mode = access()
-    if mode == "blocked" or (mode != "allowed" and a.command != "sentences"):
+    if a.command in ("copy", "sentences", "xliff"):
+        return on_pdf(mcp, a)
+    if mcp.access() != "allowed":
         return fail("the command line counts as an outside agent. To let it write, set Agent access to Allowed in formpdf's window: Preferences, Plugins, Outside Agents.")
     if a.command in ("install", "remove"):
         if a.command == "remove":
@@ -97,30 +93,44 @@ def run(a: argparse.Namespace) -> int:
         path, src, tgt = here(a.names[1]), a.source or None, a.to or None
         if a.names[0] == "export":
             store = lib.memory() if a.command == "memory" else lib.terms()
-            path = free(path)
-            n = store.export_tmx(str(path), src, tgt) if a.command == "memory" else store.export_tbx(str(path), [t for t in (src, tgt) if t] or None)
-            print(f"Wrote {path} ({n})")
+            to = agent_paths.target(path, False)
+            if not agent_paths.inside(to.final):
+                return fail(OUTSIDE.format(to.final, agent_paths.agent_dir()))
+            work = agent_paths.new_work_dir()
+            try:
+                made = work / to.final.name
+                n = store.export_tmx(str(made), src, tgt) if a.command == "memory" else store.export_tbx(str(made), [t for t in (src, tgt) if t] or None)
+                print(f"Wrote {agent_paths.place(made, to)} ({n})")
+            finally:
+                agent_paths.drop_work_dir(work)
             return 0
-        with open(path, "rb") as fh:
+        if not agent_paths.inside(path):
+            return fail(OUTSIDE.format(path, agent_paths.agent_dir()))
+        with os.fdopen(agent_paths.open_checked(path, agent_paths.granted()), "rb") as fh:
             got = lib.memory().import_tmx(fh, src, tgt) if a.command == "memory" else termbase.load(fh, path.name, a.source, a.to)
         print(", ".join(f"{k} {v}" for k, v in got.items() if isinstance(v, int)))
         return 0
+    return 2
+
+
+def on_pdf(mcp, a: argparse.Namespace) -> int:
+    """These go through the pdf tool agents use, so access and the folders agents may use are the same rule, not a copy of it."""
     file = here(a.names[0])
-    if not file.is_file():
-        return fail(f"{file} does not exist")
     if not a.to:
         return fail("say which language to translate to, for example --to de")
-    args = {"target": a.to, "source": a.source or "auto", "machine": not a.no_machine, "shrink": a.shrink, "xliff": str(here(a.filled)) if a.filled else None, "__say": tell}
+    args = {"path": str(file), "target": a.to, "source": a.source or "auto"}
     if a.command == "sentences":
-        print(agent.read(file, args={**args, "length": 100000})[0])
-        return 0
-    if a.command == "xliff":
-        out = free(here(a.out) if a.out else file.with_name(f"{file.stem}.{a.to}.xlf"))
-        print(f"Wrote {out} ({agent.xliff(file, out, args=args)['sentences']} sentences)")
-        return 0
-    out = free(here(a.out) if a.out else file.with_name(f"{file.stem}.{a.to}.pdf"))
-    got = agent.copy(file, out, args=args)
-    print(f"Wrote {out}. {got['say']}")
+        args.update(action="translation", length=100000)
+    else:
+        args.update(action="translate" if a.command == "copy" else "to_xliff",
+                    out=str(here(a.out) if a.out else file.with_name(f"{file.stem}.{a.to}.{'pdf' if a.command == 'copy' else 'xlf'}")))
+    if a.command == "copy":
+        args.update({"machine": not a.no_machine}, **({"shrink": a.shrink} if a.shrink else {}), **({"xliff": str(here(a.filled))} if a.filled else {}))
+    res = asyncio.run(mcp.call_tool(mcp.Agent("cli", "formpdf translate"), "pdf", args))
+    text = "\n".join(part["text"] for part in res.get("content", []) if part.get("type") == "text")
+    if res.get("isError"):
+        return fail(text)
+    print(text)
     return 0
 
 
