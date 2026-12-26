@@ -155,6 +155,17 @@ def own_codes(target: str, source: str) -> str:
     return re.sub(r"\s*\0(?=\s|[.,;:!?)]|$)|\0", "", out).strip()
 
 
+def with_content(target: str, codes: dict) -> tuple[str, list[str]]:
+    """The translation with every citation, note mark or other code that stands for words put back at the end of its sentence, and what was put back."""
+    lost = [n for n, c in codes.items() if c["kind"] == "empty" and f"{{{n}}}" not in target]
+    if not lost or not target.strip():
+        return target, []
+    body = target.rstrip()
+    stop = re.search(r"[.!?…。！？؟।]*$", body).start()
+    back = "".join(("" if codes[n].get("subtype") in (TYPES["sup"], TYPES["sub"]) else " ") + f"{{{n}}}" for n in lost)
+    return body[:stop] + back + body[stop:], [codes[n].get("equiv") or "" for n in lost]
+
+
 def _translatable(text: str) -> bool:
     t = text.strip()
     return any(c.isalpha() for c in t) and not ONLY_ADDRESS.match(t) and not (len(t) == 1 and t.isascii())

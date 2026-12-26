@@ -1332,6 +1332,10 @@ A bibliography over several pages is one story in linked boxes, kept in the firs
 
 A near match from the memory comes from another sentence, so its codes may not exist here, and `uncoded` would print an unknown code as text, since a `{1}` can also be the PDF's own words. `own_codes` drops them when the memory answers.
 
+A code that stands for words (a citation, a short raised or lowered mark) is content, so `with_content` puts one the translation lost at the end of its sentence, before the stop, and `kept` lists it with its page in the window, the API, the agent's answer and the command line. The other way, leaving the sentence as it was, would drop a finished translation and put a foreign sentence in the copy; a reader is better served by the translation with its source one place too late. The project itself is not changed, and the check goes on reporting the code. Paired codes hold only formatting: their words are in the translation.
+
+`./formpdf translate copy`, `sentences` and `xliff` call the `pdf` tool agents call, so access, folders, links and snapshots are the same code. The memory and terms files, which no tool takes, are held to the same folders with `agent_paths`.
+
 A centred line widens until text level with it, not until text near it: the heading under a title kept the title narrow and it wrapped into the heading. The number of a bold or italic paragraph is written as part of the text, because a list marker has no weight of its own.
 
 `bidi.py` was checked against Unicode's BidiCharacterTest and BidiTest 18.0.0. Without embedding controls 91,589 of 91,596 character cases and all class cases but those with a tab agree. Not covered, on purpose: embedding, override and isolate controls, tabs, the deprecated angle brackets U+2329 and U+232A, and more than 63 nested brackets.

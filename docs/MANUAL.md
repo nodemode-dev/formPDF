@@ -74,7 +74,7 @@ The Translate tab makes a translated copy of a PDF. The original never changes, 
 - **Models** run on this computer and are downloaded once, from the Models section: M2M100 translates between any two of 41 languages (973 MB), and the OPUS-MT models are smaller, one direction each. Without a model everything but machine translation works. There is no machine translation on Android.
 - **Terms** are your glossary: they are underlined in the source, given to the machine and checked. A term can be one that must not be used. Import and export TBX, or import CSV.
 - **Files**: XLIFF takes all segments to another translation program and back; an import leaves out locked segments and those whose source changed, and says how many. TMX does the same for the memory.
-- **Citations** stay citations in the copy. A bibliography is locked in the translation; when FormCite is running, the copy's citations and bibliography are written in the language of the copy, and otherwise a note says they were not.
+- **Citations** stay citations in the copy. If a translation lost the `{1}` of a citation or a note mark, the copy has it at the end of that sentence and lists it with its page. A bibliography is locked in the translation; when FormCite is running, the copy's citations and bibliography are written in the language of the copy, and otherwise a note says they were not.
 - If you edit the PDF after starting, the next pretranslate, check or copy reads it again and keeps what is translated. Work is saved as you go, so a restart loses nothing but the job that was running.
 - A scan needs Convert > Make searchable (OCR) first, and its translation covers the words in the picture. Words inside a nested drawing, or in a font that does not say which characters it draws, stay as they are; the notes name the page.
 
@@ -237,7 +237,7 @@ Edit > Undo agent turn (Alt+Mod+Z), or **Undo turn** next to the agent's last ch
 | `--quality`, `--rotate`, `--flatten`, `--auto`, `--other`, `--highlight` | compress, organize, fill, crop, compare, annotate |
 | `--set KEY=VALUE`, `--json '{...}'` | any other argument, as the MCP pdf tool takes it |
 
-`./formpdf translate` translates without the window, with the same memory, terms and models. It follows Agent access too: until that is Allowed it lists (status, languages, models, sentences) and writes nothing.
+`./formpdf translate` translates without the window, with the same memory, terms and models. It follows Agent access and the folders agents may use, as `./formpdf run` does: it writes only while access is Allowed, and the PDF, the output, an XLIFF, a memory and a terms file must be in `~/Formpdf/Agent`, `~/Formpdf/Exports` or a folder in `agentFolders`.
 
 ```
 ./formpdf translate status

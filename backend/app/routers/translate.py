@@ -229,7 +229,7 @@ async def make_copy(pid: str, body: dict | None = None) -> dict:
         name = docs.meta(new_id)["name"]
         docs.remember(new_id, got["pages"])
         p["built"] = {"doc": new_id, "name": name, "misfits": len(got["misfits"]),
-                      **{k: got[k] for k in ("untranslated", "signaturesLeftOut", "missing", "notes")}}
+                      **{k: got[k] for k in ("untranslated", "kept", "signaturesLeftOut", "missing", "notes")}}
         projects.save(p)
         return {"id": new_id, "doc": new_id, "name": name, **got}
 

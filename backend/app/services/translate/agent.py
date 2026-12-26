@@ -71,6 +71,8 @@ def copy(src, out, *, args: dict | None = None, pages=None, passwords=None) -> d
     say = [f"{got['pages']} page{'s' if got['pages'] != 1 else ''}, {len(p['segments'])} sentences: {done['memory'] + done['fuzzy']} from the memory and {done['machine']} from the machine this time."]
     if left:
         say.append(f"{len(left)} sentences have no translation and keep their own words ({', '.join(left[:12])}{' and more' if len(left) > 12 else ''})." + (f" {done['why']}" if done["why"] else ""))
+    if got["kept"]:
+        say.append("The translation left out what these codes stand for, so the copy has it at the end of the sentence: " + "; ".join(f"p{k['page']} {k['segments'][0]} {k['text']}" for k in got["kept"]) + ".")
     if unknown:
         say.append(f"No such sentence: {', '.join(unknown[:12])}.")
     for page in got["misfitPages"]:
@@ -82,7 +84,7 @@ def copy(src, out, *, args: dict | None = None, pages=None, passwords=None) -> d
     say += [f"p{n['page']}: {n['text']}" for n in got["notes"][:12]]
     if issues:
         say.append(f"{len(issues)} things to check: " + "; ".join(f"{i['id']} {i['message']}" for i in issues[:12]))
-    return {"pages": got["pages"], "say": " ".join(say), "misfits": got["misfits"], "untranslated": left, "issues": issues, "project": p["id"]}
+    return {"pages": got["pages"], "say": " ".join(say), "misfits": got["misfits"], "untranslated": left, "kept": got["kept"], "issues": issues, "project": p["id"]}
 
 
 def xliff(src, out, *, args: dict | None = None, pages=None, passwords=None) -> dict:

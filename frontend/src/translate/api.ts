@@ -38,6 +38,7 @@ const said = (r: Raw): Unfit[] => {
   const left = strings(r.untranslated), row = (text: string, page = 0, id = ''): Unfit => ({ id, page, text, said: true });
   return [
     ...(left.length ? [row(tf('Not translated: {0}', String(left.length)), 0, left[0])] : []),
+    ...list(r, 'kept').map((k) => row(tf('Put at the end of its sentence: {0}', str(k.text)), num(k.page), strings(k.segments)[0] ?? '')),
     ...(num(r.signaturesLeftOut) ? [row(tf('Signatures left out: {0}', String(r.signaturesLeftOut)))] : []),
     ...(str(r.missing) ? [row(tf('No font here draws: {0}', str(r.missing)))] : []),
     ...list(r, 'notes').map((n) => row(t(str(n.text)), num(n.page))),

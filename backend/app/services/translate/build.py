@@ -399,7 +399,11 @@ def build(p: dict, path: Path, out: Path, *, passwords: list[str] | None = None,
     if why:
         raise ValueError(why)
     limit = max(LOWEST, min(1.0, float(shrink)))
-    by = {s["id"]: s for s in p["segments"]}
+    by, kept = {}, []
+    for s in p["segments"]:
+        target, back = segments.with_content(s["target"], s.get("codes") or {})
+        by[s["id"]] = {**s, "target": target}
+        kept += [{"page": s["page"], "segments": [s["id"]], "text": text} for text in back]
     rtl, was_rtl = lib.is_rtl(p["tgt"]), lib.is_rtl(p["src"])
     works: list[Work] = []
     boxes: dict[int, list[tuple[dict, list[dict]]]] = defaultdict(list)
@@ -529,5 +533,5 @@ def build(p: dict, path: Path, out: Path, *, passwords: list[str] | None = None,
     used = sorted({v[len(fontkit.SYS):] if v.startswith(fontkit.SYS) else fontkit.FAMILIES[v][1] for v in family.values()})
     return {"pages": core.page_count(out), "paragraphs": len(said), "shrink": limit, "misfits": misfits, "misfitPages": sorted({m["page"] for m in misfits}),
             "smaller": [{k: v for k, v in s.items() if k != "fits"} for s in said if s["fits"] and s["used"] < s["size"] - 0.01],
-            "untranslated": [s["id"] for s in p["segments"] if not s["target"].strip()], "bookmarks": titles, "signaturesLeftOut": signatures,
+            "untranslated": [s["id"] for s in p["segments"] if not s["target"].strip()], "kept": kept, "bookmarks": titles, "signaturesLeftOut": signatures,
             "fonts": used, "missing": fonts.lacking(everything, next(iter(family.values()), "sans"))[:80], "notes": [*(p.get("notes") or []), *turned, *cited]}
