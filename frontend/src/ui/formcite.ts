@@ -38,7 +38,7 @@ export class FormCiteAccount {
 <p class="fs-note fs-conn-why" aria-live="polite"></p>
 <div class="fs-conn-row" data-w="out"><label class="fs-check fs-conn-grow"><input type="checkbox" checked><span>Allow formpdf to add items to the library</span></label><button class="fs-btn fs-btn-primary" type="button" data-cx="pair">Connect</button></div>
 <div class="fs-conn-row" data-w="wait" hidden><span class="fs-note fs-conn-grow">Approve FormPDF in FormCite, under Connections.</span><button class="fs-btn fs-btn-ghost" type="button" data-cx="cancel">Cancel</button></div>
-<div class="fs-conn-row" data-w="on" hidden><span class="fs-conn-grow" data-w="library"></span><button class="fs-btn fs-btn-ghost" type="button" data-cx="off">Disconnect</button></div>
+<div class="fs-conn-row" data-w="on" hidden><span class="fs-conn-grow"></span><button class="fs-btn fs-btn-ghost" type="button" data-cx="off">Disconnect</button></div>
 </div>`);
     this.say = q(this.root, '.fs-conn-why');
     this.out = q(this.root, '[data-w="out"]');
@@ -67,18 +67,19 @@ export class FormCiteAccount {
     this.status = s;
     if (s.waiting && !this.waiting) { this.waiting = true; this.poll(); }
     const ready = s.state === 'ready', paired = s.scope !== null && s.state !== 'revoked';
-    const say = ready ? '' : s.state === 'unpaired' ? INTRO : CITE_SAYS[s.state] ?? s.say;
+    const say = ready ? tf('Connected to the library {0}', s.library ?? '') : s.state === 'unpaired' ? INTRO : CITE_SAYS[s.state] ?? s.say;
     setText(this.say, say);
+    const held = this.root.contains(document.activeElement);
     setHidden(this.out, paired || this.waiting);
     setDisabled(this.go, s.state === 'missing');
     setHidden(this.wait, !this.waiting);
     setHidden(this.on, !paired || this.waiting);
-    setText(q(this.on, '[data-w="library"]'), ready ? tf('Connected to the library {0}', s.library ?? '') : 'Connected');
+    if (held) this.root.querySelector<HTMLElement>('[data-w]:not([hidden]) button:not(:disabled)')?.focus();
     document.dispatchEvent(new CustomEvent<CiteStatus>(CITE_EVENT, { detail: s }));
   }
 
   private async pair(): Promise<void> {
-    setDisabled(this.go, true);
+    if (this.waiting) return;
     try {
       await api.post('/api/cite/pair', { write: this.write.checked });
       this.waiting = true;
@@ -87,7 +88,7 @@ export class FormCiteAccount {
     } catch (err) {
       toast(err instanceof Error ? err.message : String(err), 'error');
       await this.refresh();
-    } finally { setDisabled(this.go, false); }
+    }
   }
 
   private poll(): void {
