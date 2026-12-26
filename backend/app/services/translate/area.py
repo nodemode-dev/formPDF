@@ -87,6 +87,7 @@ class Area:
         if lines > 1 and not (by_lo == by_hi == "wall"):
             return x, w
         if align == "center":
+            lo, hi, _, _ = self.sides(p, 0.3)
             half = min(x + w / 2 - lo, hi - x - w / 2)
             return x + w / 2 - half, 2 * half
         return (lo, x + w - lo) if align == "right" else (x, hi - x)

@@ -7,7 +7,7 @@ from pathlib import Path
 from pypdf import PdfWriter
 from pypdf.generic import ArrayObject, DictionaryObject, NameObject, TextStringObject
 
-from app.services.pdf import bidi, core, fontkit, items, outline, textedit
+from app.services.pdf import actions, bidi, core, fontkit, items, outline, textedit
 from app.services.pdf.content import interp
 from app.services.pdf.content.fonts import FontInfo
 
@@ -100,7 +100,10 @@ def _para(para: dict, was: dict, runs: list[dict], rtl: bool, was_rtl: bool) -> 
         align = "right" if align == "left" else "left"
     out = {"align": align, "list": was.get("list", "none"), "level": was.get("level", 0), "dir": "rtl" if rtl else "ltr",
            "runs": runs, **({"hang": was["hang"]} if was.get("hang") else {}), **({"first": para["first"]} if para.get("first") else {})}
-    if para.get("number") is not None:
+    if para.get("number") is not None and any(para["base"][:2]):
+        lead = {"t": f"{para['number']}. ", **segments._style(tuple(para["base"]))}
+        out["runs"] = [lead, *runs]
+    elif para.get("number") is not None:
         out.update(list="number", start=para["number"], hang=max(para.get("hang") or 1.6, 0.62 * len(str(para["number"])) + 0.75))
     return out
 
@@ -256,8 +259,9 @@ def _place(work: Work) -> dict:
     return {**said, "fits": False, "over": round(max(0.0, over), 1), "box": [first.was[k] for k in ("x", "y", "w", "h")]}
 
 
-def _items(sheet: Sheet, rows: list[tuple[dict, list[dict]]], limit: float, rtl: bool, was_rtl: bool, draw_with) -> list[dict]:
-    """Text formpdf added to the page itself: each text box keeps its place and is written again with its translation."""
+def _items(sheet: Sheet, rows: list[tuple[dict, list[dict]]], limit: float, rtl: bool, was_rtl: bool, draw_with, stories: list[dict]) -> list[dict]:
+    """Text formpdf added to the page itself: each text box keeps its place and is written again with its translation.
+    The text of linked boxes is left in stories, to be divided between them once the copy is written."""
     per: dict[str, dict[int, tuple[dict, list[dict]]]] = defaultdict(dict)
     for para, runs in rows:
         _, iid, k = para["key"].split(":")
@@ -271,6 +275,10 @@ def _items(sheet: Sheet, rows: list[tuple[dict, list[dict]]], limit: float, rtl:
         it = {**held, "font": font, "auto": not held.get("thread")}
         it.pop("fit", None)
         it["paras"] = items._norm_paras([_para(paras[k][0], q, _worn(paras[k][1], font["family"]), rtl, was_rtl) if k in paras else q for k, q in enumerate(was["paras"])], font)
+        if held.get("thread"):
+            stories.append({"id": iid, "page": sheet.n, "paras": it["paras"], "font": font, "thread": held["thread"],
+                            "segments": [s for v in paras.values() for s in v[0]["segments"]], "text": items._plain(it)[:160], "box": [it[k] for k in ("x", "y", "w", "h")]})
+            continue
         q = {"key": f"item:{iid}", "x": it["x"], "y": it["y"], "w": it["w"], "h": it["h"], "rot": it.get("rot", 0.0), "font": font}
         room = max(it["h"], sheet.area.floor(q, it["x"], it["x"] + it["w"]) - it["y"]) if abs(q["rot"]) <= 1 else it["h"]
         work = Work(paras[min(paras)][0], [], [Spot(sheet, q, it, room)])
@@ -282,6 +290,41 @@ def _items(sheet: Sheet, rows: list[tuple[dict, list[dict]]], limit: float, rtl:
                      "used": it["font"]["size"], "fits": work.fits,
                      **({} if work.fits else {"over": round(max(0.0, it["h"] - room), 1), "box": [q[k] for k in ("x", "y", "w", "h")]})})
     return said
+
+
+def _tell(out: Path, stories: list[dict]) -> list[dict]:
+    """Divides each translated story between its linked boxes, which takes or gives back pages where the boxes grow."""
+    made = out.with_name(out.name + ".story")
+    try:
+        actions.get("edit_items").run(out, made, args={"update": [{k: s[k] for k in ("id", "page", "paras", "font")} for s in stories]})
+        made.replace(out)
+    finally:
+        made.unlink(missing_ok=True)
+    over = {v.get("thread") for v in items.read(out, args={"items_only": True})[1]["items"] if v.get("overflow")}
+    return [{"page": s["page"], "segments": s["segments"], "text": s["text"], "size": s["font"]["size"], "used": s["font"]["size"], "fits": s["thread"] not in over,
+                            **({"over": 0.0, "box": s["box"]} if s["thread"] in over else {})} for s in stories]
+
+
+def _recite(out: Path, tgt: str) -> list[dict]:
+    """The citations and the bibliography of the copy in the language it is now in, when FormCite can be asked."""
+    from app.services import formcite
+    from app.services.pdf import cites
+
+    if not cites.spans(out, rects=False):
+        return []
+    made = out.with_name(out.name + ".cited")
+    try:
+        got, base = formcite.styles(), lib.base(tgt)
+        known = {x.lower(): x for x in [*got["locales"], got["locale"]]}
+        near = [x for x in (got["locale"], *got["locales"]) if lib.base(x) == base]
+        locale = known.get(tgt.lower()) or known.get(f"{base}-{base}") or (near[0] if near else tgt)
+        cites.update(out, made, args={"locale": locale})
+        made.replace(out)
+    except ValueError as err:
+        return [{"page": 1, "kind": "citations", "text": f"The citations and the bibliography are still in the language they had. {err}"}]
+    finally:
+        made.unlink(missing_ok=True)
+    return []
 
 
 def _unsign(w: PdfWriter) -> int:
@@ -450,10 +493,11 @@ def build(p: dict, path: Path, out: Path, *, passwords: list[str] | None = None,
         for key in keys[sheet.n] if sheet.scan else ():
             _cover(sheet, path, sheet.found[key], passwords)
     said: list[dict] = []
+    stories: list[dict] = []
     for n in pages:
         said += [_place(x) for x in works if x.para["page"] == n]
         if boxes.get(n):
-            said += _items(sheets[n], boxes[n], limit, rtl, was_rtl, draw_with)
+            said += _items(sheets[n], boxes[n], limit, rtl, was_rtl, draw_with, stories)
         step()
     titles = _titles(w, p, by)
     root = w._root_object
@@ -474,13 +518,16 @@ def build(p: dict, path: Path, out: Path, *, passwords: list[str] | None = None,
         pass
     with open(out, "wb") as fh:
         w.write(fh)
+    if stories:
+        said += _tell(out, stories)
+    cited = _recite(out, p["tgt"])
     if tagged:
         _retag(out)
     columns = sorted(n for n, s in sheets.items() if len({q["_column"] for q in s.found.values() if q.get("_column")}) > 1) if rtl != was_rtl else []
     turned = [{"page": n, "kind": "columns", "text": "The columns stay where they were, so check the order they are read in now that the text runs the other way."} for n in columns]
     misfits = [{k: v for k, v in s.items() if k != "fits"} for s in said if not s["fits"]]
     used = sorted({v[len(fontkit.SYS):] if v.startswith(fontkit.SYS) else fontkit.FAMILIES[v][1] for v in family.values()})
-    return {"pages": len(w.pages), "paragraphs": len(said), "shrink": limit, "misfits": misfits, "misfitPages": sorted({m["page"] for m in misfits}),
+    return {"pages": core.page_count(out), "paragraphs": len(said), "shrink": limit, "misfits": misfits, "misfitPages": sorted({m["page"] for m in misfits}),
             "smaller": [{k: v for k, v in s.items() if k != "fits"} for s in said if s["fits"] and s["used"] < s["size"] - 0.01],
             "untranslated": [s["id"] for s in p["segments"] if not s["target"].strip()], "bookmarks": titles, "signaturesLeftOut": signatures,
-            "fonts": used, "missing": fonts.lacking(everything, next(iter(family.values()), "sans"))[:80], "notes": [*(p.get("notes") or []), *turned]}
+            "fonts": used, "missing": fonts.lacking(everything, next(iter(family.values()), "sans"))[:80], "notes": [*(p.get("notes") or []), *turned, *cited]}
