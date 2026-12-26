@@ -11,7 +11,7 @@ from pypdf import PdfWriter
 from pypdf.generic import ArrayObject, DictionaryObject, NameObject, TextStringObject
 
 from app.services import formcite
-from . import actions, annot, citemark, core, items
+from . import actions, annot, bidi, citemark, core, items
 from .content.fonts import FontInfo
 
 KEY = NameObject("/FormpdfCite")
@@ -262,7 +262,7 @@ def _bib_paras(entries: list[dict], mark: dict, like: dict) -> list[dict]:
     shape = {k: like[k] for k in ("align", "list", "level", "hang", "start") if k in like}
     if not entries:
         return [{**shape, "runs": [{"t": " ", **keep, "cite": {**mark, "ids": []}}]}]
-    return [{**shape, "runs": [{**r, **keep, "cite": {**mark, "ids": [str(e["id"])]}} for r in runs_of(e["text"], e.get("html") or "")]} for e in entries]
+    return [{**shape, "dir": bidi.direction(e["text"]), "runs": [{**r, **keep, "cite": {**mark, "ids": [str(e["id"])]}} for r in runs_of(e["text"], e.get("html") or "")]} for e in entries]
 
 
 def _renewed(it: dict, texts: list[dict], bibs: dict, style: str, locale: str) -> list[dict]:
