@@ -60,6 +60,7 @@ def parse() -> argparse.Namespace:
 
 
 def run(a: argparse.Namespace) -> int:
+    from app.routers.mcp import access
     from app.services.translate import agent, lib, termbase
     from app.services.translate.jobs import Quiet
 
@@ -78,6 +79,9 @@ def run(a: argparse.Namespace) -> int:
         return 0
     if not a.names:
         return fail(f"{a.command} needs {'a model' if a.command in ('install', 'remove') else 'import or export and a file' if a.command in ('memory', 'terms') else 'a PDF'}")
+    mode = access()
+    if mode == "blocked" or (mode != "allowed" and a.command != "sentences"):
+        return fail("the command line counts as an outside agent. To let it write, set Agent access to Allowed in formpdf's window: Preferences, Plugins, Outside Agents.")
     if a.command in ("install", "remove"):
         if a.command == "remove":
             engine.remove(a.names[0], lib.home())
