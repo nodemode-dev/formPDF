@@ -12,7 +12,7 @@ from pypdf.generic import (ArrayObject, ContentStream, DecodedStreamObject, Dict
                            NumberObject, StreamObject, TextStringObject)
 
 from app.services import agent_paths
-from . import actions, anchors, annot, core, fontkit
+from . import actions, anchors, annot, citemark, core, fontkit
 from .content import interp
 from .content.fonts import FontInfo
 
@@ -182,6 +182,8 @@ def _layout_runs(para: dict, font: dict) -> list[list[dict]]:
     for r in para.get("runs") or []:
         style = {k: bool(r.get(k)) for k in ("b", "i", "u", "s", "sup", "sub")}
         style["color"] = _color(r.get("color"), font["color"])
+        if r.get("cite"):
+            style["cite"] = r["cite"]
         for piece in re.findall(r"\S+|\s+", str(r.get("t") or "")):
             if piece.isspace():
                 if cur:
@@ -312,6 +314,8 @@ def _runs_of(words: list[list[dict]]) -> list[dict]:
         for p in word:
             style = {k: True for k in ("b", "i", "u", "s", "sup", "sub") if p.get(k)}
             style["color"] = p["color"]
+            if p.get("cite"):
+                style["cite"] = p["cite"]
             if runs and {k: v for k, v in runs[-1].items() if k != "t"} == style:
                 runs[-1]["t"] += p["t"]
             else:
@@ -554,6 +558,9 @@ def _norm_paras(v, font: dict) -> list[dict]:
                 del run["sub"]
             if r.get("color"):
                 run["color"] = _color(r.get("color"), font["color"])
+            cite = citemark.clean(r.get("cite"))
+            if cite:
+                run["cite"] = cite
             runs.append(run)
         out.append({"align": p.get("align") if p.get("align") in ALIGNS else "left", "list": p.get("list") if p.get("list") in LISTS else "none",
                     "level": int(_f(p.get("level"), 0, 0, 6)), "runs": runs or [{"t": ""}],
