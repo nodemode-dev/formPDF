@@ -2600,7 +2600,7 @@ export const hu: Record<string, string> = {
 "No more segments to translate.": "Nincs több lefordítandó szegmens.",
 "No segments match.": "Nincs megfelelő szegmens.",
 "No suggestions for this segment.": "Ehhez a szegmenshez nincs javaslat.",
-"No terms here. A term is marked in the source and checked in the translation.": "Nincsenek kifejezések. A kifejezést a forrásszöveg megjelöli, a fordításban pedig ellenőrizzük.",
+"No terms here. A term is marked in the source and checked in the translation.": "Nincsenek kifejezések. A kifejezés a forrásszövegben jelölést kap, és a fordításban ellenőrzésre kerül.",
 "No terms in this segment": "Ebben a szegmensben nincs kifejezés",
 "Not installed": "Nincs telepítve",
 "Not translated": "Nincs lefordítva",
