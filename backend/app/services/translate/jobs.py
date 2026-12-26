@@ -53,7 +53,7 @@ def _work(job: Job, fn) -> None:
     except InterruptedError:
         job.state, job.text = "cancelled", "Stopped."
     except Exception as err:
-        job.state = "failed"
+        job.state = "cancelled" if job.cancelled() else "failed"
         job.text = str(err) or type(err).__name__
         if not isinstance(err, (ValueError, OSError, RuntimeError)):
             logging.getLogger("formpdf").exception("translation job %s failed", job.kind)

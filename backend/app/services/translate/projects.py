@@ -107,8 +107,8 @@ def counts(p: dict) -> dict:
 
 
 def public(p: dict) -> dict:
-    return {k: p.get(k) for k in ("id", "name", "doc", "root", "src", "tgt", "pages", "created", "updated", "notes", "built")} | {
-        "counts": counts(p), "rtl": lib.is_rtl(p["tgt"]), "stale": _stale(p)}
+    return {k: p.get(k) for k in ("id", "name", "doc", "root", "src", "tgt", "model", "pages", "created", "updated", "notes", "built")} | {
+        "counts": counts(p), "total": len(p["segments"]), "rtl": lib.is_rtl(p["tgt"]), "stale": _stale(p)}
 
 
 def _stale(p: dict) -> bool:
@@ -150,7 +150,7 @@ def _source_language(path, value, passwords) -> str:
     return lib.tag(code, "src")
 
 
-def make(path: Path, src, tgt, *, name: str, doc: str | None = None, passwords: list[str] | None = None, progress=None, cancelled=lambda: False) -> dict:
+def make(path: Path, src, tgt, *, name: str, doc: str | None = None, passwords: list[str] | None = None, model: str = "", progress=None, cancelled=lambda: False) -> dict:
     """The project for this PDF and language pair: the one already there, brought up to date with the PDF, or a new one."""
     tgt = lib.tag(tgt, "tgt")
     src = _source_language(path, src, passwords)
@@ -160,13 +160,14 @@ def make(path: Path, src, tgt, *, name: str, doc: str | None = None, passwords: 
     root = (docs.meta(doc).get("root") or doc) if doc else None
     old = next((p for p in everything() if p["src"] == src and p["tgt"] == tgt and (p.get("sha256") == sha or (root and p.get("root") == root))), None)
     if old is not None and old.get("sha256") == sha:
-        if doc and old.get("doc") != doc:
-            old.update(doc=doc, root=root, name=name)
+        if (doc and old.get("doc") != doc) or (model and old.get("model") != model):
+            old.update(**({"doc": doc, "root": root, "name": name} if doc else {}), model=model or old.get("model") or "")
             save(old)
         return old
     got = segments.extract(path, src, passwords, progress, cancelled)
     now = time.time()
     p = {"v": 1, "id": old["id"] if old else f"tr_{uuid.uuid4().hex[:12]}", "name": name, "doc": doc, "root": root, "sha256": sha, "src": src, "tgt": tgt,
+         "model": model or (old or {}).get("model") or "",
          "created": old["created"] if old else now, "built": None, **got}
     if old:
         _carry(old, p)
@@ -252,7 +253,7 @@ def pretranslate(p: dict, job, *, memory: bool = True, machine: bool = True, flo
     todo = [i for i, s in enumerate(p["segments"]) if not s["locked"] and (want is None or s["id"] in want)
             and (s["state"] == "new" or (overwrite and s["state"] == "draft" and s["origin"] in ("machine", "memory")))]
     job.progress(0, len(todo), "Looking in the memory")
-    done = {"memory": 0, "fuzzy": 0, "machine": 0, "left": 0, "why": ""}
+    done = {"memory": 0, "fuzzy": 0, "machine": 0, "apart": 0, "left": 0, "why": ""}
     rest: list[int] = []
     last = time.monotonic()
     mem = lib.memory() if memory else None
@@ -285,9 +286,9 @@ def pretranslate(p: dict, job, *, memory: bool = True, machine: bool = True, flo
                     break
                 part = texts[start:start + BATCH]
                 try:
-                    got = engine.translate(part, src, tgt, lib.home(), terms=terms)
-                except Exception as err:
-                    done["why"] = str(err) or type(err).__name__
+                    got = engine.translate(part, src, tgt, lib.home(), terms=terms, cancelled=job.cancelled, prefer=p.get("model") or "")
+                except engine.TranslateError as err:
+                    done["why"] = "" if job.cancelled() else str(err)
                     break
                 with _lock:
                     for text, answer in zip(part, got):
@@ -297,6 +298,7 @@ def pretranslate(p: dict, job, *, memory: bool = True, machine: bool = True, flo
                                 continue
                             s.update(target=answer["target"], origin="machine", score=None, state="draft")
                             done["machine"] += 1
+                            done["apart"] += answer.get("placeholders") == "apart"
                 job.progress(done["memory"] + done["fuzzy"] + done["machine"], len(todo), "Translating")
                 if time.monotonic() - last > SAVE_EVERY:
                     save(p)
@@ -304,6 +306,27 @@ def pretranslate(p: dict, job, *, memory: bool = True, machine: bool = True, flo
     done["left"] = sum(1 for s in p["segments"] if s["state"] == "new")
     save(p)
     return {**done, "project": public(p)}
+
+
+def suggest(p: dict, sid: str, limit: int = 5) -> dict:
+    """What the memory and the machine would say for one segment, without changing it."""
+    at = index(p).get(sid)
+    if at is None:
+        raise NotFound(sid)
+    source = p["segments"][at]["source"]
+    out = [{"target": h["target"], "source": h["source"], "origin": "memory", "score": h["score"]}
+           for h in lib.memory().lookup(source, p["src"], p["tgt"], limit=limit, **neighbours(p, at))]
+    ready = lib.machine()
+    why = ready["why"]
+    if ready["ready"]:
+        engine = lib.part("engine")
+        try:
+            got = engine.translate([source], p["src"], p["tgt"], lib.home(), alternatives=3, terms=lib.terms(), prefer=p.get("model") or "")[0]
+            seen = {o["target"] for o in out}
+            out += [{"target": t, "source": "", "origin": "machine", "score": None} for t in (got["target"], *got["alternatives"]) if t.strip() and t not in seen]
+        except engine.TranslateError as err:
+            why = str(err)
+    return {"suggestions": out, "why": why}
 
 
 def check(p: dict) -> dict:

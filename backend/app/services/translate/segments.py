@@ -1,3 +1,4 @@
+import json
 import re
 from collections import Counter
 
@@ -18,20 +19,23 @@ KEYS = ("b", "i", "sup", "sub")
 
 
 def _look(run: dict) -> tuple:
-    return tuple([bool(run.get(k)) for k in KEYS] + [run.get("color")])
+    cite = run.get("cite")
+    return tuple([bool(run.get(k)) for k in KEYS] + [run.get("color"), json.dumps(cite, sort_keys=True) if cite else None])
 
 
 def _style(look: tuple) -> dict:
     out = {k: True for k, on in zip(KEYS, look) if on}
-    if look[-1]:
-        out["color"] = look[-1]
+    if look[4]:
+        out["color"] = look[4]
+    if look[5]:
+        out["cite"] = json.loads(look[5])
     return out
 
 
 def base_look(runs: list[dict]) -> tuple:
     count: Counter = Counter()
     for r in runs:
-        if not r.get("sup") and not r.get("sub"):
+        if not r.get("sup") and not r.get("sub") and not r.get("cite"):
             count[_look(r)] += len(r["t"].strip())
     return count.most_common(1)[0][0] if count else _look(runs[0] if runs else {})
 
@@ -40,7 +44,7 @@ def cut(runs: list[dict], language: str) -> tuple[list[dict], tuple]:
     """A paragraph's runs as sentences: {"source", "codes", "look", "after"}, where anything set apart from the paragraph's
     main look is a numbered code and a raised or lowered mark is one code of its own."""
     whole = "".join(r["t"] for r in runs)
-    text = "".join(re.sub(r"\S", ")", r["t"]) if r.get("sup") or r.get("sub") else r["t"] for r in runs)
+    text = "".join(re.sub(r"\S", ")", r["t"]) if r.get("sup") or r.get("sub") or r.get("cite") else r["t"] for r in runs)
     looks = [_look(r) for r in runs for _ in r["t"]]
     base = base_look(runs)
     out = []
@@ -70,7 +74,7 @@ def _coded(body: str, looks: list[tuple], base: tuple) -> dict:
         else:
             spans.append([i, i + 1, look])
     whole = {s[2] for s in spans if body[s[0]:s[1]].strip()}
-    if len(whole) == 1 and not next(iter(whole))[2] and not next(iter(whole))[3]:
+    if len(whole) == 1 and not any(next(iter(whole))[k] for k in (2, 3, 5)):
         look = next(iter(whole))
         return {"source": body, "codes": {}, "look": None if look == base else _style(look)}
     taken = {int(n) for n in LITERAL.findall(body)}
@@ -93,7 +97,7 @@ def _coded(body: str, looks: list[tuple], base: tuple) -> dict:
         lead, tail = piece[:len(piece) - len(piece.lstrip())], piece[len(piece.rstrip()):]
         style = _style(look)
         kind = next((TYPES[k] for k in KEYS if style.get(k)), "formpdf:color")
-        if (look[2] or look[3]) and len(core_text) <= 6:
+        if look[5] or ((look[2] or look[3]) and len(core_text) <= 6):
             n = fresh()
             codes[str(n)] = {"kind": "empty", "type": "fmt", "subtype": kind, "equiv": core_text, "data": core_text, "style": style}
             text += f"{lead}{{{n}}}{tail}"
@@ -163,6 +167,10 @@ def extract(path, language: str, passwords: list[str] | None = None, progress=No
     def take(pid: str, page: int, key: str, runs: list[dict], **more) -> None:
         text = "".join(x["t"] for x in runs)
         if not _translatable(text):
+            return
+        if all((x.get("cite") or {}).get("kind") == "bib" for x in runs if x["t"].strip()):
+            segs.append({"id": f"{pid}.1", "source": text, "target": text, "state": "approved", "origin": None, "score": None,
+                         "note": "A bibliography entry; its language follows the citation style.", "locked": True, "page": page, "para": pid, "codes": {}})
             return
         number = NUMBER.match(text) if not more.get("list") else None
         if number:
