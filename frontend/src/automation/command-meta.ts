@@ -62,6 +62,7 @@ export const META: Record<string, Meta> = {
   'translate-pretranslate': { d: 'Fills every segment that has no translation yet, first from the memory and then with the model.' },
   'translate-check': { d: 'Looks for empty segments, missing placeholders, different numbers, terms and punctuation.' },
   'translate-build': { d: 'Makes a new PDF with the translations in place of the text. The original stays as it is.', w: 'Use when the translation is ready; it lists the places where the text did not fit.' },
+  'translate-stop': { d: 'Stops the pretranslation, build or model download that is running; what is done stays.' },
   'translate-delete': { d: 'Deletes this translation with all its segments. The PDF and the memory stay.' },
   'translate-next': { d: 'Goes to the next segment, in the list and on the page.' },
   'translate-previous': { d: 'Goes to the previous segment, in the list and on the page.' },

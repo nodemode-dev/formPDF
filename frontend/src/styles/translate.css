@@ -15,6 +15,9 @@
 .fs-tr-find { grid-template-columns: minmax(0, 1fr) minmax(0, 130px); padding-bottom: var(--space-2); }
 .fs-tr-work .fs-dd-btn { width: 100%; min-width: 0; height: var(--ctl-md); font-size: var(--fs-12); }
 .fs-tr-count { display: flex; justify-content: space-between; gap: var(--space-2); height: 20px; padding: 4px var(--space-3) 0; color: var(--text-muted); font-size: var(--fs-11); line-height: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fs-tr-busy { display: inline-flex; gap: var(--space-2); }
+.fs-tr-stop { padding: 0; border: 0; background: transparent; color: var(--accent-ink); font: inherit; line-height: inherit; cursor: pointer; visibility: hidden; }
+.fs-tr-stop.is-on { visibility: visible; }
 .fs-tr-bar { height: 3px; margin: 2px var(--space-3) 0; overflow: hidden; border-radius: var(--radius-pill); background: var(--line-1); visibility: hidden; }
 .fs-tr-bar.is-on { visibility: visible; }
 .fs-tr-bar > i { display: block; height: 100%; background: var(--accent-color); transform: scaleX(var(--done, 0)); transform-origin: left; }

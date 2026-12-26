@@ -243,7 +243,7 @@ function paintBuilt(): void {
   const root = roots['translate-files'], b = tr.built;
   setClass(q(root, '[data-t="copy"]'), 'is-off', !b);
   setText(q(root, '[data-t="copyname"]'), b ? b.name : '');
-  setText(q(root, '[data-t="fit"]'), !b ? '' : b.unfit.length ? `Places where the text did not fit: ${b.unfit.length}` : 'All the text fits.');
+  setText(q(root, '[data-t="fit"]'), !b ? '' : b.misses ? `Places where the text did not fit: ${b.misses}` : 'All the text fits.');
   const paint = (n: HTMLElement, u: Unfit): void => { setText(q(n, '.fs-row-title'), `Page ${u.page}`); setText(q(n, '.fs-row-sub'), u.text); n.dataset.id = u.id; };
   patchList(q(root, '[data-t="unfit"]'), (b?.unfit ?? []).slice(0, 500), { key: (u) => `${u.page}|${u.id}`, create: (u) => { const n = sideRow(); n.tabIndex = 0; paint(n, u); return n; }, update: paint });
 }
@@ -272,8 +272,7 @@ function paintModels(): void {
     setText(q(n, '.fs-row-sub'), [m.licence, size(m.size)].filter(Boolean).join(' · '));
     n.title = m.summary;
     const b = q<HTMLButtonElement>(n, 'button');
-    setText(b, m.installed ? 'Remove' : p ? 'Installing' : 'Install');
-    setDisabled(b, !!p);
+    setText(b, m.installed ? 'Remove' : p ? 'Stop' : 'Install');
     setClass(q(n, '.fs-tr-bar'), 'is-on', !!p);
     setStyleVar(q(n, '.fs-tr-bar'), '--done', p?.total ? String(p.done / p.total) : '0');
   };
@@ -286,8 +285,9 @@ function paintModels(): void {
 }
 
 function paintProgress(): void {
-  const p = tr.progress, on = !!p && p.kind !== 'install';
+  const p = tr.progress, on = !!p && p.kind !== 'install' && p.kind !== 'read';
   setText(q(main(), '[data-t="busy"]'), on && p.total ? `${p.done} of ${p.total}` : '');
+  setClass(q(main(), '[data-cmd="translate-stop"]'), 'is-on', on);
   paintModels();
 }
 
@@ -426,6 +426,7 @@ function commands(): Command[] {
     {
       id: 'translate-check', label: 'Check translation', enabled: () => on() && !busy, why: () => busy || why(),      run: async () => { const got = await work('Check translation', () => tr.check()); if (got) { checked = need().id; show('translate-checks'); paintIssues(); } return { problems: got }; },
     },
+    { id: 'translate-stop', label: 'Stop', enabled: () => !!tr?.progress, run: () => tr.stop() },
     { id: 'translate-next-problem', label: 'Next problem', keys: ['Alt+Shift+P'], enabled: () => !!tr?.issues.length, why: () => 'No problems found.', run: () => { const at = tr.issues.findIndex((i) => tr.indexOf(i.id) > tr.cur); goId(tr.issues[Math.max(0, at)].id); return here(); } },
     {
       id: 'translate-build', label: 'Build translated copy', enabled: () => on() && !busy, why: () => busy || why(),      run: async () => { show('translate-files'); return work('Build translated copy', () => tr.build()); },
@@ -546,7 +547,7 @@ registerTool({
   section: () => `<div class="fs-tr-start"><strong>Translate</strong><p class="fs-note">Every sentence becomes a segment. You translate beside the page, with help from a memory, your terms and a model on this computer. The original stays as it is.</p>${btn('translate-new', 'New translation', 'plus', ' fs-btn-primary')}</div>
 <div class="fs-tr-work">
 <div class="fs-tr-top"><select data-t="project" aria-label="Translation"></select>${tool('translate-new', 'New translation', 'plus')}${tool('translate-delete', 'Delete translation', 'delete')}</div>
-<div class="fs-tr-count"><span data-t="done"></span><span data-t="busy" role="status"></span></div><div class="fs-tr-bar is-on"><i></i></div>
+<div class="fs-tr-count"><span data-t="done"></span><span class="fs-tr-busy"><span data-t="busy" role="status"></span><button class="fs-tr-stop" type="button" data-cmd="translate-stop">Stop</button></span></div><div class="fs-tr-bar is-on"><i></i></div>
 <div class="fs-tr-find"><label class="fs-search">${icon('search', 14)}<input type="search" data-t="search" placeholder="Search segments" aria-label="Search segments" spellcheck="false"></label><select data-t="filter" aria-label="State">${FILTERS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></div>
 <div class="fs-tr-list" data-t="list" role="listbox" aria-label="Segments" tabindex="0"><div class="fs-tr-tall" role="presentation"></div></div><p class="fs-note fs-tr-nothing" data-t="nothing" hidden>No segments match.</p>
 <div class="fs-tr-edit">
@@ -623,7 +624,7 @@ registerTool({
     q(root, '[data-t="models"]').addEventListener('click', (e) => {
       const t = e.target as HTMLElement, m = tr.models.find((x) => x.id === t.closest<HTMLElement>('[data-key]')?.dataset.key);
       if (!m || !t.closest('[data-t="model"]')) return;
-      attempt(async () => { if (!m.installed) await tr.install(m.id); else if (await confirmAction('Remove a translation model',m.title, 'Remove', true)) await tr.removeModel(m.id); });
+      attempt(async () => { if (tr.progress?.about === m.id) await tr.stop(); else if (!m.installed) await tr.install(m.id); else if (await confirmAction('Remove a translation model',m.title, 'Remove', true)) await tr.removeModel(m.id); });
     });
   },
 });

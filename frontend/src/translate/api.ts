@@ -7,14 +7,14 @@ export type SegState = 'new' | 'draft' | 'translated' | 'reviewed' | 'approved';
 export type Origin = 'machine' | 'memory' | 'person' | 'import';
 export interface Segment { id: string; source: string; target: string; state: SegState; origin: Origin | ''; score: number | null; note: string; locked: boolean; page: number; rects: Rect[] }
 export type SegmentPatch = Partial<Pick<Segment, 'target' | 'state' | 'origin' | 'score' | 'note' | 'locked'>>;
-export interface Project { id: string; name: string; src: string; tgt: string; total: number }
+export interface Project { id: string; name: string; src: string; tgt: string; total: number; built: Built | null }
 export interface Language { code: string; name: string }
 export interface Model { id: string; title: string; summary: string; licence: string; size: number; pairs: Array<[string, string]>; languages: string[]; recommended: boolean; installed: boolean }
 export interface Issue { id: string; rule: string; message: string }
 export interface Suggestion { target: string; source: string; origin: 'machine' | 'memory'; score: number | null }
-export interface Term { id: string; source: string; target: string; note: string; status: 'preferred' | 'allowed' | 'forbidden' }
+export interface Term { id: string; source: string; target: string; note: string; status: 'preferred' | 'allowed' | 'forbidden'; also: string[]; more: Raw }
 export interface Unfit { id: string; page: number; text: string }
-export interface Built { id: string; name: string; pages: number; unfit: Unfit[] }
+export interface Built { id: string; name: string; misses: number; unfit: Unfit[] }
 export interface Progress { job: string; kind: string; about: string; done: number; total: number }
 
 type Raw = Record<string, unknown>;
@@ -31,8 +31,15 @@ const segment = (r: Raw): Segment => ({
   id: str(r.id), source: str(r.source), target: str(r.target), state: (str(r.state) || 'new') as SegState, origin: str(r.origin) as Origin | '',
   score: score(r.score), note: str(r.note), locked: r.locked === true, page: num(r.page) || 1, rects: Array.isArray(r.rects) ? r.rects.map(rect) : [],
 });
-const project = (raw: Raw): Project => { const r = (raw.project ?? raw) as Raw; return { id: str(r.id), name: str(r.name), src: str(r.src), tgt: str(r.tgt), total: num(r.total) || num((r.counts as Raw | undefined)?.total) }; };
-const term = (r: Raw): Term => ({ id: str(r.id ?? r.concept), source: str(r.source), target: str(r.target), note: str(r.note), status: (str(r.status) || 'preferred') as Term['status'] });
+const project = (raw: Raw): Project => {
+  const r = (raw.project ?? raw) as Raw, b = r.built as Raw | null | undefined;
+  return { id: str(r.id), name: str(r.name), src: str(r.src), tgt: str(r.tgt), total: num((r.counts as Raw | undefined)?.total), built: b?.doc ? { id: str(b.doc), name: str(b.name), misses: num(b.misfits), unfit: [] } : null };
+};
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.map(str).filter(Boolean) : []);
+const term = (r: Raw): Term => ({
+  id: str(r.id), source: str(r.source), target: str(r.target), note: str(r.note), status: (str(r.status) || 'preferred') as Term['status'], also: strings(r.source_forms),
+  more: { case: r.case, forms: r.forms, source_forms: r.source_forms, definition: r.definition, subject: r.subject },
+});
 const model = (r: Raw): Model => ({
   id: str(r.id), title: str(r.title ?? r.name) || str(r.id), summary: str(r.summary), licence: str(r.licence ?? r.license), size: num(r.size),
   pairs: (Array.isArray(r.pairs) ? r.pairs : []) as Array<[string, string]>, languages: (Array.isArray(r.languages) ? r.languages : []) as string[], recommended: r.recommended === true, installed: r.installed === true,
@@ -72,6 +79,8 @@ function heard(e: EngineEvent): void {
   if (e.state === 'failed') w.fail(new Error(str(e.text))); else w.done((e.result ?? {}) as Raw);
 }
 events.on('translate.job', heard);
+/** After a lost connection an end may have gone by unheard, so the jobs still waited for are asked about. */
+events.on('resync', () => { for (const [id, w] of waiting) void api.get<Raw>(`${ROOT}/jobs/${enc(id)}`).then((j) => heard({ ...j, type: 'translate.job' }), (err: Error) => { waiting.delete(id); w.fail(err); }); });
 
 /** Long work answers at once with a job, and its end comes as an event, which can be here before the answer. */
 async function long(p: Promise<Raw>): Promise<Raw> {
@@ -91,6 +100,7 @@ export const translateApi = {
   languages: async (): Promise<Language[]> => list(await api.get(`${ROOT}/languages`), 'languages').map((r) => ({ code: str(r.id ?? r.code), name: str(r.name) })),
   models: async (): Promise<Model[]> => list(await api.get(`${ROOT}/models`), 'models').map(model),
   install: (id: string) => long(send<Raw>('POST', `${ROOT}/models/${enc(id)}/install`, {})),
+  stop: (job: string) => send<Raw>('DELETE', `${ROOT}/jobs/${enc(job)}`),
   removeModel: (id: string) => send<Raw>('DELETE', `${ROOT}/models/${enc(id)}`),
   projects: async (doc: string): Promise<Project[]> => list(await api.get(`${ROOT}/projects?${query({ doc })}`), 'projects').map(project),
   create: async (body: { doc: string; src: string; tgt: string; model: string }): Promise<Project> => project(await long(send<Raw>('POST', `${ROOT}/projects`, body))),
@@ -108,14 +118,15 @@ export const translateApi = {
   check: async (id: string): Promise<Issue[]> => list(await long(send<Raw>('POST', `${at(id)}/check`, {})), 'issues').map((r) => ({ id: str(r.id), rule: str(r.rule), message: str(r.message) })),
   build: async (id: string): Promise<Built> => {
     const r = await long(send<Raw>('POST', `${at(id)}/build`, {}));
-    return { id: str(r.id ?? r.doc), name: str(r.name), pages: num(r.pages), unfit: list(r, 'misfits').map((u) => ({ id: str(Array.isArray(u.segments) ? u.segments[0] : u.id), page: num(u.page), text: str(u.text) })) };
+    const unfit = list(r, 'misfits').map((u) => ({ id: str(Array.isArray(u.segments) ? u.segments[0] : u.id), page: num(u.page), text: str(u.text) }));
+    return { id: str(r.id), name: str(r.name), misses: unfit.length, unfit };
   },
-  lookup: async (src: string, tgt: string, text: string): Promise<Suggestion[]> => list(await api.get(`${ROOT}/memory/lookup?${query({ src, tgt, text })}`), 'matches')
+  lookup: async (src: string, tgt: string, text: string, before: string, after: string): Promise<Suggestion[]> => list(await api.get(`${ROOT}/memory/lookup?${query({ src, tgt, text })}&before=${enc(before)}&after=${enc(after)}`), 'matches')
     .map((r) => ({ target: str(r.target), source: str(r.source), origin: 'memory' as const, score: score(r.score) })),
   suggest: async (id: string, sid: string): Promise<Suggestion[]> => list(await send('POST', `${at(id)}/segments/${enc(sid)}/suggest`, {}), 'suggestions')
     .map((r) => ({ target: str(r.target), source: '', origin: r.origin === 'memory' ? 'memory' as const : 'machine' as const, score: score(r.score) })),
   terms: async (src: string, tgt: string): Promise<Term[]> => list(await api.get(`${ROOT}/terms?${query({ src, tgt })}`), 'terms').map(term),
-  saveTerm: async (src: string, tgt: string, t: Partial<Term>): Promise<Term> => term({ ...t, ...await send<Raw>('POST', `${ROOT}/terms`, { ...t, src, tgt }) } as Raw),
+  saveTerm: async (src: string, tgt: string, { id, source, target, note, status, more }: Partial<Term>): Promise<Term> => term(await send<Raw>('POST', `${ROOT}/terms`, { ...more, id, source, target, note, status, src, tgt })),
   deleteTerm: (id: string) => send<Raw>('DELETE', `${ROOT}/terms/${enc(id)}`),
   importTerms: (f: File, src: string, tgt: string) => send<Raw>('POST', `${ROOT}/terms/import?${query({ src, tgt })}`, file(f)),
   exportTerms: (src: string, tgt: string) => fetchBlob(`${ROOT}/terms/export?${query({ src, tgt })}`),

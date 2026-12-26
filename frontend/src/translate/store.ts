@@ -104,7 +104,7 @@ export class Translation {
     this.suggestions = [];
     this.terms = [];
     this.indexTerms();
-    this.built = null;
+    this.built = p?.built ?? null;
     for (const w of ['project', 'list', 'current', 'suggestions', 'issues', 'terms', 'built'] as const) this.changed(w);
   }
 
@@ -211,7 +211,7 @@ export class Translation {
   }
 
   async suggest(): Promise<void> {
-    const p = this.project, s = this.current;
+    const p = this.project, s = this.current, at = this.cur;
     if (!p || !s) return;
     const seq = ++this.sugSeq;
     const put = (list: Suggestion[], first: boolean): void => {
@@ -221,7 +221,7 @@ export class Translation {
       this.changed('suggestions');
     };
     await Promise.all([
-      api.lookup(p.src, p.tgt, s.source).then((l) => put(l, true)).catch(() => undefined),
+      api.lookup(p.src, p.tgt, s.source, this.segs[at - 1]?.source ?? '', this.segs[at + 1]?.source ?? '').then((l) => put(l, true)).catch(() => undefined),
       s.locked || !this.hasMachine() ? undefined : api.suggest(p.id, s.id).then((l) => put(l, false)).catch(() => undefined),
     ]);
   }
@@ -265,8 +265,8 @@ export class Translation {
           for (const got of all) {
             const i = this.indexOf(got.id), s = this.segs[i];
             if (!s || this.pending.has(got.id)) continue;
-            const other = s.target !== got.target;
-            Object.assign(s, { target: got.target, state: got.state, origin: got.origin, score: got.score, note: got.note, locked: got.locked });
+            const other = s.target !== got.target, mine = got.state === 'draft' && !other;
+            Object.assign(s, { target: got.target, state: got.state, origin: mine ? s.origin : got.origin, score: mine ? s.score : got.score, note: got.note, locked: got.locked });
             this.touched.add(got.id);
             this.changed('rows', i);
             if (other && i === this.cur) this.changed('current', 0);
@@ -365,9 +365,12 @@ export class Translation {
   async build(): Promise<Built> {
     const p = this.mustHave();
     await this.flush();
-    try { this.built = await api.build(p.id); } finally { this.progress = null; this.changed('progress'); }
-    this.changed('built');
-    return this.built;
+    let got: Built;
+    try { got = await api.build(p.id); } finally { this.progress = null; this.changed('progress'); }
+    if (!got.id) return got;
+    p.built = got;
+    if (this.project?.id === p.id) { this.built = got; this.changed('built'); }
+    return got;
   }
 
   async loadTerms(): Promise<void> {
@@ -386,8 +389,8 @@ export class Translation {
   private indexTerms(): void {
     this.termIndex = new Map();
     this.termMax = 0;
-    for (const x of this.terms) {
-      const k = x.source.trim().toLocaleLowerCase();
+    for (const x of this.terms) for (const word of [x.source, ...x.also]) {
+      const k = word.trim().toLocaleLowerCase();
       if (!k) continue;
       const l = this.termIndex.get(k);
       if (l) l.push(x); else this.termIndex.set(k, [x]);
@@ -424,10 +427,13 @@ export class Translation {
 
   async install(id: string): Promise<void> {
     try { await api.install(id); } finally { this.progress = null; this.changed('progress'); }
-    await this.loadModels();
+    const got = await this.loadModels();
+    if (!got.some((m) => m.id === id && m.installed)) return;
     void this.suggest();
     toast('The model is installed.');
   }
+
+  async stop(): Promise<void> { if (this.progress) await api.stop(this.progress.job); }
 
   async removeModel(id: string): Promise<void> { await api.removeModel(id); await this.loadModels(); }
 }
