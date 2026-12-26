@@ -17,6 +17,7 @@ NETWORK = [
     {"id": "timestamp", "name": "Timestamp server (signing)", "state": "off", "note": "Only when you set a server in Preferences and tick Add a timestamp while signing: formpdf sends that server a fingerprint of the signature, never the PDF."},
     {"id": "office", "name": "Office files (LibreOffice)", "state": "local", "note": "Only when you create a PDF from an Office file: formpdf runs your own LibreOffice on this computer with macros off and linked content not updated, so nothing is fetched."},
     {"id": "scanners", "name": "Scanners", "state": "local", "note": "Only when you use Scan: formpdf looks for scanners on your local network and talks to the one you pick. Nothing goes past your network."},
+    {"id": "formcite", "name": "FormCite (citations)", "state": "local", "note": "Only after you connect it: formpdf asks the FormCite app on this computer, at 127.0.0.1, for sources and formatted citations."},
 ]
 
 

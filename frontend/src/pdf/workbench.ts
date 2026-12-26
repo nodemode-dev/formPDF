@@ -318,7 +318,7 @@ class Workbench {
     void loadPlugins();
     const menus: MenuDef[] = [
       { label: 'File', items: ['pdf-home', 'pdf-open', 'netdocs-open', 'pdf-create-pictures', 'pdf-create-files', 'pdf-scan', '-', 'pdf-save', 'pdf-save-as', 'netdocs-save', 'pdf-preview', 'pdf-print', '-', 'docusign-send', 'docusign-envelopes', '-', 'pdf-close'] },
-      { label: 'Edit', items: ['pdf-undo', 'pdf-redo', 'pdf-undo-agent', '-', 'tool-content-select', 'tool-add-text', 'tool-add-picture', '-', 'tool-fonts', 'tool-move-to-page', '-', 'pdf-find'] },
+      { label: 'Edit', items: ['pdf-undo', 'pdf-redo', 'pdf-undo-agent', '-', 'tool-content-select', 'tool-add-text', 'tool-add-picture', '-', 'tool-cite', 'tool-bibliography', '-', 'tool-fonts', 'tool-move-to-page', '-', 'pdf-find'] },
       { label: 'View', items: ['pdf-viewer', '-', ...LAYOUTS.map(([v]) => `pdf-layout-${v}`), 'pdf-cover', '-', 'pdf-reading', '-', 'pdf-zoom-in', 'pdf-zoom-out', 'pdf-fit-width', 'pdf-fit-page', 'pdf-rotate', '-', 'view-ui-zoom-in', 'view-ui-zoom-out', 'view-ui-actual-size', '-', 'pdf-compare', '-', 'pdf-desktop-titlebar'] },
       { label: 'Tools', items: [...TABS.map(([t]) => `pdf-tab-${t}`), '-', 'tool-lists', 'tool-lists-record'] },
       { label: 'Extensions', items: () => extensionMenu() },

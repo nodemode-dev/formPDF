@@ -130,6 +130,12 @@ words now are (followed, in_place, left_out); export_changes writes a JSON chang
 layout app; highlights and underlines move with their words when edit_items changes page text (comments_followed); read inks lists the process and spot inks; read separation_preview
 {page, hide: inks to turn off} returns that page as a PNG data URL with those inks removed; ocr {dpi: 300, skip_text: true, deskew: true, redo: false, pages} (recognises scanned pages on this
 computer and adds invisible, searchable text; tilted full-page scans are straightened; get_context says whether OCR is installed).
+Citations (from the person's FormCite library, once they connect it in Preferences > Plugins > FormCite; cite_search asks them first): read cite_search
+{query, limit} gives item ids; insert_citation {ids, locators: {id: "12" | {locator, label: page | chapter | section | figure}}, style: apa | ieee | any style
+FormCite lists, locale: en-US, page, x, y, w, size, font, color, placement: text | comment}; insert_bibliography {page, x, y, w | new_page: true, title, ids (only
+these; default everything cited), style, locale}; update_citations {style, locale} formats every citation and bibliography in the PDF again, so numbers and
+languages stay right. A PDF has one citation style and language: a new one given to any of these is used for all of them. read citations lists each citation
+and bibliography with its page, text, item ids and boxes. Never type a citation yourself or edit its words; leave them out of translations.
 Export: split {ranges: ["1-3", "4-"], out: folder}; to_docx {out} (columns, lists, header and footer kept); to_pptx {out, text: true}
 (one slide per page: words as text boxes, rotated words as rotated boxes, shapes and pictures as PowerPoint objects); to_html {out, pictures}; to_rtf {out, pictures}; to_xlsx {out, tables_only}.
 Translate: read translation {target: de, source: auto, start, length, status: new | draft | ...} lists the PDF's sentences with their ids and what is translated
@@ -251,11 +257,11 @@ _MORE = {"description": "Used by some actions; resource formpdf://guide says whi
 MORE_ARGS = ("align", "anchor", "auto_rotate", "binding", "bleed_mm", "border", "by", "certify", "changes", "clear", "comments", "condition", "cont",
              "contact", "content", "creator", "data", "deskew", "dpi", "field", "fill", "fixes", "flavour", "from", "from_doc", "gray", "group",
              "grow_media", "h", "hang", "hide", "identity", "ids", "ignore", "image", "kind", "labels", "lang", "layout", "left", "length", "level",
-             "list", "location", "lock", "machine", "margin", "memory", "marked", "marks", "matches", "message", "min_size", "mode", "name", "names", "nup", "orientation",
-             "overlap", "overlay", "page", "pages_per_record", "paper", "percent", "picture", "points", "poster", "ppi", "profile", "reason", "rects",
-             "redo", "replies", "rot", "runs", "save", "scale", "scope", "section_names", "section_pages", "sections", "shrink", "skip_caps", "skip_text", "source", "split",
-             "stamp", "starts", "status", "steps", "subtitle", "suggest", "target", "texts", "thread", "tile", "timestamp", "unpin", "unthread", "version", "w",
-             "width", "x", "xfdf", "xliff", "y")
+             "limit", "list", "locale", "location", "locators", "lock", "machine", "margin", "marked", "marks", "matches", "memory", "message", "min_size", "mode", "name", "names",
+             "new_page", "nup", "orientation", "overlap", "overlay", "page", "pages_per_record", "paper", "percent", "picture", "placement", "points", "poster", "ppi", "profile",
+             "reason", "rects", "redo", "replies", "rot", "runs", "save", "scale", "scope", "section_names", "section_pages", "sections", "shrink", "skip_caps", "skip_text",
+             "source", "split", "stamp", "starts", "status", "steps", "style", "subtitle", "suggest", "target", "texts", "thread", "tile", "timestamp", "unpin", "unthread",
+             "version", "w", "width", "x", "xfdf", "xliff", "y")
 TOOLS = [
     _tool("get_context", "Show what formpdf has open", "What formpdf has open: the window's PDF (id, key, name, pages, current page, unsaved changes), PDFs agents opened, recent PDFs, whether agents may edit and the folders agents may use.", {},
           readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False),
@@ -361,7 +367,7 @@ def _mutating(name: str, args: dict) -> bool:
     if name in GATED:
         return True
     if name == "pdf":
-        return (args.get("action") in CHANGE_ACTIONS + EXPORT_ACTIONS or (args.get("action") == "attachments" and bool(args.get("save")))
+        return (args.get("action") in CHANGE_ACTIONS + EXPORT_ACTIONS or args.get("action") == "cite_search" or(args.get("action") == "attachments" and bool(args.get("save")))
                 or _plugin(args.get("action")))
     if name in ("run_command", "run_commands"):
         ids = [args.get("id")] if name == "run_command" else [s.get("id") for s in args.get("steps") or [] if isinstance(s, dict)]

@@ -198,6 +198,7 @@ body.fs-is-linking, body.fs-is-linking * { cursor: alias !important; }
 .fs-rt-ed[contenteditable="false"] { outline-style: dashed; cursor: progress; }
 .fs-rt-ed sup { font-size: 0.65em; vertical-align: 0.5077em; line-height: 0; }
 .fs-rt-ed sub { font-size: 0.65em; vertical-align: -0.1846em; line-height: 0; }
+.fs-rt-cite { background: var(--accent-soft); border-radius: 2px; }
 .fs-rt-ed > div { position: relative; margin: 0; min-height: 1em; }
 .fs-rt-ed > div[data-level="1"] { margin-left: 1.5em; }
 .fs-rt-ed > div[data-level="2"] { margin-left: 3em; }

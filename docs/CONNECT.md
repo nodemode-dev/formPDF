@@ -63,3 +63,26 @@ What it does, through the eSignature REST API v2.1 on the account the person sig
 Fields placed here are the PDF's own: each signature field becomes a Sign Here tab, an empty text field whose name has "initial" an Initial Here tab, and one with "date" (or a date format) a Date Signed tab, at the same place on the same page. Fill Forms and Sign > Request signatures already makes one signature field per signer, and its Send with DocuSign button opens the same dialog. A page that is rotated is not turned: on such a page, place the fields in DocuSign instead.
 
 Like NetDocuments, this was checked against a stand-in that answers like the published API, not against DocuSign itself.
+
+## FormCite
+
+FormCite is the Form family's reference library, a separate app on the same computer. No registration and no internet connection are needed. In Preferences, Plugins, FormCite the person presses Connect, then approves FormPDF in FormCite under Connections. formpdf keeps the token FormCite gives it with its other sign-ins, and asks only 127.0.0.1. Disconnect forgets the token; the person can also remove formpdf's access in FormCite.
+
+| In formpdf | FormCite call |
+| --- | --- |
+| Edit PDF, Citations, Insert citation | `GET /search`, `POST /document` |
+| Insert bibliography, Update citations | `POST /document` |
+| Find this PDF in FormCite | `GET /items` and `/items/{id}/attachments`, compared by DOI, file and title |
+| Add this PDF to FormCite | `POST /items/from-identifier`, or `POST /items` when there is no DOI; the file is attached in FormCite |
+
+A PDF has one citation style and language. Each citation and bibliography keeps its items in the PDF, so they can be written again in another style or language, on any computer whose open FormCite library has those items.
+
+The window's own routes are under `/api/cite`. `GET /api/cite/spans?doc=ID` lists every citation and bibliography:
+
+```
+{"doc": "pdf_...", "style": "apa", "locale": "en-US", "citations": 1, "bibliographies": 0,
+ "spans": [{"id": "c...", "kind": "citation", "page": 1, "item": "3eb2283327", "comment": null, "start": 12, "end": 24, "text": "(Roe, 2019)",
+            "ids": ["..."], "locators": {}, "style": "apa", "locale": "en-US", "rects": [{"page": 1, "x": 72, "y": 140, "w": 60, "h": 14}]}]}
+```
+
+`start` and `end` count characters in the page item's text, its paragraphs joined by line breaks. A bibliography's `text` is its entries joined the same way. `update_citations {locale}` writes them again in another language.

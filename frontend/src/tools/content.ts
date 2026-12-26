@@ -12,7 +12,7 @@ import { t } from '../ui/i18n';
 import { toast } from '../ui/toast';
 import { calc, PageLayers } from './overlay';
 import { reveal } from '../pdf/sections';
-import { docFace, plain, SYS, TextEditor, type Font, type Geo, type OrigFont, type Para } from './richtext';
+import { docFace, plain, SYS, TextEditor, type Font, type Geo, type OrigFont, type Para, type Run } from './richtext';
 
 type Crop = { l: number; t: number; r: number; b: number };
 interface Item { id: string; kind: 'text' | 'picture'; thread?: string; seq?: number; overflow?: boolean; page: number; x: number; y: number; w: number; h: number; rot?: number; flipH?: boolean; flipV?: boolean; z: number; font?: Font; paras?: Para[]; crop?: Crop; iw?: number; ih?: number; merged?: boolean }
@@ -449,7 +449,18 @@ async function finishEdit(host: ToolHost): Promise<void> {
   editor.close();
   editing = null;
   repaint();
+  if (res && [...paras, ...(item?.paras ?? [])].some((p) => p.runs.some((r) => r.cite))) document.dispatchEvent(new CustomEvent('fs-cites-changed'));
 }
+
+export function writingAt(): { page: number; y: number; item?: string } | null {
+  return editing && editor.open && !editing.busy ? { page: editing.page, y: editing.geo.y, item: editing.key?.startsWith('i:') ? editing.key.slice(2) : undefined } : null;
+}
+
+export function letGo(): void { if (!editing && sel.length) { sel = []; repaint(); } }
+
+export function writeRuns(runs: Run[]): void { editor.insert(runs); sync(); }
+
+export function selectText(host: ToolHost): void { if (mode === 'idle' && host.doc()) setMode(host, 'select'); }
 
 let hoverPage = 0;
 let hoverFrame = 0;
@@ -1156,7 +1167,7 @@ registerTool({
 <div class="fs-cx-group" data-g="text">
 <div class="fs-cx-row"><select class="fs-tool-unit" data-f="family" aria-label="Font"><option value="sans">Inter</option><option value="serif">Noto Serif</option><option value="mono">JetBrains Mono</option></select><input class="fs-input fs-cx-num" type="number" min="4" max="288" step="0.5" data-f="size" aria-label="Font size"><input class="fs-cx-color" type="color" data-f="color" aria-label="Text colour" title="Text colour"></div>
 <div class="fs-cx-btns">${btn('data-f="run" data-v="b"', 'bold', 'Bold')}${btn('data-f="run" data-v="i"', 'italic', 'Italic')}${btn('data-f="run" data-v="u"', 'underline', 'Underline')}${btn('data-f="run" data-v="s"', 'strike', 'Strike through')}${btn('data-f="run" data-v="sup"', 'superscript', 'Superscript')}${btn('data-f="run" data-v="sub"', 'subscript', 'Subscript')}</div>
-<div class="fs-cx-btns">${btn('data-f="align" data-v="left"', 'alignLeft', 'Align left')}${btn('data-f="align" data-v="center"', 'alignCenter', 'Centre')}${btn('data-f="align" data-v="right"', 'alignRight', 'Align right')}${btn('data-f="align" data-v="justify"', 'alignJustify', 'Justify')}<span class="fs-cx-gap"></span>${btn('data-f="list" data-v="bullet"', 'bulletList', 'Bulleted list')}${btn('data-f="list" data-v="number"', 'numberList', 'Numbered list')}</div>
+<div class="fs-cx-btns">${btn('data-f="align" data-v="left"', 'alignLeft', 'Align left')}${btn('data-f="align" data-v="center"', 'alignCenter', 'Centre')}${btn('data-f="align" data-v="right"', 'alignRight', 'Align right')}${btn('data-f="align" data-v="justify"', 'alignJustify', 'Justify')}<span class="fs-cx-gap"></span>${btn('data-f="list" data-v="bullet"', 'bulletList', 'Bulleted list')}${btn('data-f="list" data-v="number"', 'numberList', 'Numbered list')}${btn('data-t="cite"', 'bookCover', 'Insert citation')}</div>
 <label class="fs-field is-stack fs-tool-field"><span>Line spacing</span><select class="fs-tool-unit" data-f="line" aria-label="Line spacing"><option value="1">1.0</option><option value="1.15">1.15</option><option value="1.25">1.25</option><option value="1.5">1.5</option><option value="2">2.0</option></select></label>
 </div>
 <div class="fs-pdfwb-subhead">Picture</div>
@@ -1184,6 +1195,7 @@ registerTool({
       if (b.dataset.a) { align(host, b.dataset.a as AlignHow); return; }
       if (b.dataset.t === 'delete') void remove(host);
       if (b.dataset.t === 'convert') void convertComment(host);
+      if (b.dataset.t === 'cite') document.dispatchEvent(new CustomEvent('fs-insert-citation'));
     });
     for (const f of ['family', 'line'] as const) q<HTMLSelectElement>(root, `[data-f="${f}"]`).addEventListener('change', (e) => void textFormat(host, f, (e.target as HTMLSelectElement).value));
     for (const s of Array.from(root.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-s]'))) s.addEventListener('change', () => styleShapes(host, s.dataset.s as 'fill', s.value));
@@ -1199,7 +1211,7 @@ registerTool({
     document.addEventListener('pointerdown', (e) => {
       if (!editing || !editor.open) return;
       const t = e.target as HTMLElement;
-      if (editor.frame.contains(t) || root.contains(t) || t.closest('.fs-pdf-space')) return;
+      if (editor.frame.contains(t) || root.contains(t) || t.closest('.fs-pdf-space, [data-keeps-text]')) return;
       void finishEdit(host);
     }, true);
     sync();

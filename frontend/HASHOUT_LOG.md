@@ -1323,5 +1323,12 @@ Saving. Typing saves after 600 ms, and leaving the segment saves at once. Reques
 Keys are commands, and `key` runs them before the typing check, since the caret is nearly always in the translation. None uses Ctrl+Alt: that is AltGr on many keyboards, and AltGr+2 or AltGr+C type characters. Alt+Shift with F, E, V, T, W or H is left alone because the menu bar opens on Alt and a letter.
 
 Match strength 1.01 (same text, same neighbours) shows as Match 101%.
+## 171. Citations in Edit PDF · _unreleased, logged 2026-12-26 (tools/cite.ts new; ui/formcite.ts new; tools/richtext.ts CiteMark, runHtml, styleOf, collect, TextEditor.insert; tools/content.ts writingAt, writeRuns, selectText, finishEdit; ui/app-dialogs.ts)
+
+A citation in text being edited is a span the caret cannot enter (`contenteditable="false"`), so typing next to it never becomes part of it; Backspace removes it whole. A bibliography stays editable, since a person may want to correct an entry, and Update citations writes it again.
+
+A click outside the page editor ends the edit, and the panel shows one section at a time, so the way in from an edit is a button in the Text section's own row (`fs-insert-citation`). The dialog carries `data-keeps-text`, which the content tool's listener leaves alone, so a citation can be searched for and put at the caret. When an edit that holds or held a citation is saved, `fs-cites-changed` runs Update citations without a message, because a new citation can change the numbers of the ones after it. That is a second undo step.
+
+Preferences and Connect to FormCite use the same account block. FormCite's sentences are written in both the engine and `CITE_SAYS`, so that the page translator has them as keys. The engine's citation actions are not recorded into action lists: their items belong to one library.
 
 

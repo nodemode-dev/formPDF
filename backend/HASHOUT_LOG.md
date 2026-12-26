@@ -1321,3 +1321,19 @@ Text inside a nested form drawing, or in a font that does not say which characte
 kind: build · logged: unreleased · 2026-12-26
 
 `setup/formtranslate.py` is the library's own copy of the family's installer and puts the package in `backend/vendor`, which Git ignores; `vendored.add` puts that folder first on the path: the scripts in `setup/` have their own folder there, and `setup/formtranslate.py` has the library's name. ctranslate2, sentencepiece and uharfbuzz are apart from the engine's requirements: an install goes on without them, a release build does not, and Android has no wheel for them. Without them, or without a model, everything but machine translation works and `/api/translate/status` says why.
+## 166. Citations from FormCite · _unreleased, logged 2026-12-26 (services/formcite.py new; services/pdf/cites.py, citemark.py new; routers/cite.py new; items.py _norm_paras, _layout_runs, _runs_of; mcp.py _mutating, MORE_ARGS, GUIDE)
+
+kind: feature · logged: unreleased · 2026-12-26
+
+FormPDF talks to FormCite over its cite service only, as host `formpdf`; FormCite is GPL and none of its code is here. The token goes through `connect.store`, so it is in the keychain, or sealed in `Connect/formcite.json`. The client speaks plain `http.client` to 127.0.0.1, never through a proxy, and the port comes from FormCite's `engine.json`.
+
+**Where the record lives.** Each citation is a mark on the text run itself (`run.cite`: id, items, locators, style, language), inside the page item's own JSON in the PDF. A separate list in the catalogue would have had to be kept in step with typing, copying, moving, undoing and merging; a mark goes wherever its words go, and deleting the words deletes the citation. A bibliography is one paragraph for each entry, each marked `bib`. A citation placed as a comment keeps the same mark in `/FormpdfCite` on its annotation. Another program that rewrites the pages may drop the marks; the words stay.
+
+**One style for a PDF.** Every insert ends in `_refresh`, which sends all citations in page order to `/document` in one call, because a numeric style numbers by first citation and an author-date style tells apart by the whole document. So a new style or language given with one citation is used for all of them. Text that did not change is not written again.
+
+**A long bibliography.** `_room` measures it. When it does not fit it gets the page item's `grow`; when it also starts low on its page, `_continued` first adds a page with a full height frame, since `grow` alone copies the low frame and would leave a line on each page.
+
+`GET /api/cite/spans?doc=` gives each citation and bibliography with page, item, start and end in the item's text, and boxes, for a translation to leave alone. `cite_search` is a read action but asks the person like a change does, because it reads their library and not the PDF.
+
+`find` walks the item list and compares DOIs, then file hashes, then titles, because FormCite's search does not cover DOIs. A write token cannot attach a file, so `add` makes the record only, by DOI or arXiv id when the first two pages have one, else from the PDF's title and author.
+

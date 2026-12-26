@@ -4,7 +4,8 @@ import { calc } from './overlay';
 
 export type Align = 'left' | 'center' | 'right' | 'justify';
 export type ListKind = 'none' | 'bullet' | 'number';
-export interface Run { t: string; b?: boolean; i?: boolean; u?: boolean; s?: boolean; sup?: boolean; sub?: boolean; color?: string }
+export interface CiteMark { id: string; kind: 'cite' | 'bib'; ids: string[]; style: string; locale: string }
+export interface Run { t: string; b?: boolean; i?: boolean; u?: boolean; s?: boolean; sup?: boolean; sub?: boolean; color?: string; cite?: CiteMark }
 export interface Para { align: Align; list: ListKind; level: number; runs: Run[]; start?: number }
 /** sans, serif and mono are formpdf's font kit; sys:<family name> is a family installed on this computer. */
 export interface Font { family: string; size: number; color: string; lineHeight: number }
@@ -35,6 +36,7 @@ function runHtml(r: Run): string {
   if (r.i) h = `<i>${h}</i>`;
   if (r.b) h = `<b>${h}</b>`;
   if (r.color) h = `<font color="${escapeHtml(String(r.color))}">${h}</font>`;
+  if (r.cite) h = `<span class="fs-rt-cite" data-cite="${escapeHtml(JSON.stringify(r.cite))}"${r.cite.kind === 'bib' ? '' : ' contenteditable="false"'}>${h}</span>`;
   return h;
 }
 
@@ -64,9 +66,16 @@ function hex(rgb: string): string | undefined {
   return `#${[m[1], m[2], m[3]].map((v) => Number(v).toString(16).padStart(2, '0')).join('').toUpperCase()}`;
 }
 
-function styleOf(node: Element, base: Partial<Record<Flag, boolean>> & { color?: string }): Partial<Record<Flag, boolean>> & { color?: string } {
+function markOf(json: string | undefined): CiteMark | undefined {
+  if (!json) return undefined;
+  try { return JSON.parse(json) as CiteMark; } catch { return undefined; }
+}
+
+function styleOf(node: Element, base: Partial<Record<Flag, boolean>> & { color?: string; cite?: string }): Partial<Record<Flag, boolean>> & { color?: string; cite?: string } {
   const out = { ...base };
   const tag = node.tagName;
+  const cite = (node as HTMLElement).dataset?.cite;
+  if (cite) out.cite = cite;
   const st = (node as HTMLElement).style;
   if (tag === 'B' || tag === 'STRONG' || st?.fontWeight === 'bold' || Number(st?.fontWeight) >= 600) out.b = true;
   if (st?.fontWeight === 'normal' || st?.fontWeight === '400') out.b = false;
@@ -82,13 +91,15 @@ function styleOf(node: Element, base: Partial<Record<Flag, boolean>> & { color?:
 
 function collect(node: Node, style: ReturnType<typeof styleOf>, runs: Run[]): void {
   if (node.nodeType === Node.TEXT_NODE) {
-    const t = (node.textContent ?? '').replace(/ /g, ' ').replace(/[\r\n]+/g, ' ');
+    const t = (node.textContent ?? '').replace(/ /g, ' ').replace(/[\r\n]+/g, ' ').replace(/\u200b/g, '');
     if (!t) return;
     const r: Run = { t };
     for (const f of FLAGS) if (style[f]) r[f] = true;
     if (style.color) r.color = style.color;
+    const cite = markOf(style.cite);
+    if (cite) r.cite = cite;
     const last = runs[runs.length - 1];
-    if (last && FLAGS.every((f) => !!last[f] === !!r[f]) && last.color === r.color) last.t += t;
+    if (last && FLAGS.every((f) => !!last[f] === !!r[f]) && last.color === r.color && JSON.stringify(last.cite) === JSON.stringify(r.cite)) last.t += t;
     else runs.push(r);
     return;
   }
@@ -267,6 +278,22 @@ export class TextEditor {
     } else {
       document.execCommand(name, false, value);
     }
+    this.remember();
+  }
+
+  insert(runs: Run[]): void {
+    this.restore();
+    const sel = getSelection(), r = sel?.rangeCount ? sel.getRangeAt(0) : null;
+    if (!sel || !r || !this.area.contains(r.commonAncestorContainer)) return;
+    r.deleteContents();
+    if (r.startContainer === this.area) { const last = this.area.lastElementChild; if (last) { r.selectNodeContents(last); r.collapse(false); } }
+    const after = document.createTextNode('\u200b'), made = document.createRange().createContextualFragment(runs.map(runHtml).join(''));
+    made.append(after);
+    r.insertNode(made);
+    r.setStart(after, 1);
+    r.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(r);
     this.remember();
   }
 
