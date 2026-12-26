@@ -315,10 +315,12 @@ function changed(what: What, index?: number): void {
   }
 }
 
+let buttons: HTMLButtonElement[] = [];
 function syncButtons(): void {
   const wb = bench();
-  if (!wb) return;
-  for (const b of Array.from(wb.querySelectorAll<HTMLButtonElement>('[data-cmd^="translate-"]'))) {
+  if (!wb || !roots['translate-models']) return;
+  if (!buttons.length) buttons = Array.from(wb.querySelectorAll<HTMLButtonElement>('[data-cmd^="translate-"]'));
+  for (const b of buttons) {
     const c = run.get(b.dataset.cmd ?? '');
     setDisabled(b, !!c?.enabled && !c.enabled());
     const label = b.dataset.label, keys = c?.keys?.[0];

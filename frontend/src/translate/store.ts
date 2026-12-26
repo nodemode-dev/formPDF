@@ -243,8 +243,9 @@ export class Translation {
   type(text: string): void {
     const s = this.current;
     if (!s || s.locked || s.target === text) return;
-    this.set(this.cur, { target: text, state: text ? 'draft' : 'new', origin: 'person', score: null });
-    this.changed('project');
+    const state = text ? 'draft' : 'new', other = s.state !== state;
+    this.set(this.cur, { target: text, state, origin: 'person', score: null });
+    if (other) { this.changed('project'); this.changed('current', 0); }
     window.clearTimeout(this.saveTimer);
     this.saveTimer = window.setTimeout(() => void this.flush(), 600);
   }
