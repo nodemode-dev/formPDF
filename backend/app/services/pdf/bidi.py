@@ -6,7 +6,7 @@ STRONG_RTL = ("R", "AL")
 CONTROLS = {"LRE", "RLE", "LRO", "RLO", "PDF", "LRI", "RLI", "FSI", "PDI", "BN"}
 COMPLEX = re.compile("[\u0900-\u0fff\u1000-\u109f\u1780-\u17ff]")
 MIRROR = dict(zip("()[]{}<>\u00ab\u00bb\u2039\u203a\u2264\u2265\u2045\u2046", ")(][}{><\u00bb\u00ab\u203a\u2039\u2265\u2264\u2046\u2045"))
-OPENERS = {"(": ")", "[": "]", "{": "}"}
+OPENERS = {"(": ")", "[": "]", "{": "}", "\u2045": "\u2046", "\u27e8": "\u27e9", "\u3008": "\u3009", "\u300c": "\u300d"}
 
 
 def direction(text: str) -> str:
@@ -83,11 +83,13 @@ def _brackets(text: str, cls: list[str], base: str, sos: str) -> None:
         inside = {_strong(c) for c in cls[a + 1:b]} - {None}
         if not inside:
             continue
-        if base in inside:
-            cls[a] = cls[b] = base
-            continue
         before = next((s for s in (_strong(c) for c in reversed(cls[:a])) if s), sos)
-        cls[a] = cls[b] = before if before in inside else base
+        to = before if base not in inside and before in inside else base
+        for at in (a, b):
+            cls[at] = to
+            while at + 1 < len(cls) and unicodedata.bidirectional(text[at + 1]) == "NSM":
+                at += 1
+                cls[at] = to
 
 
 def levels(text: str, rtl: bool) -> list[int]:
