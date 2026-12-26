@@ -26,3 +26,19 @@ if [ "${FORMPDF_NO_OCR:-}" != "1" ]; then
     echo "[formpdf] Text recognition (OCR) could not be installed; everything else works. Run ./formpdf install again to retry." >&2
   fi
 fi
+if ! python ../setup/formtranslate.py; then
+  if [ -n "${FORMCOMPILER_VERSION:-}" ]; then
+    echo "[formpdf] error: the translation library could not be installed, and a release build must ship it" >&2
+    exit 1
+  fi
+  echo "[formpdf] The translation library could not be installed; everything but translation works. Run ./formpdf install again to retry." >&2
+fi
+if [ "${FORMPDF_NO_MACHINE_TRANSLATION:-}" != "1" ]; then
+  if ! pip install -r requirements_translate.txt; then
+    if [ -n "${FORMCOMPILER_VERSION:-}" ]; then
+      echo "[formpdf] error: machine translation could not be installed, and a release build must ship it" >&2
+      exit 1
+    fi
+    echo "[formpdf] Machine translation could not be installed; everything else works. Run ./formpdf install again to retry." >&2
+  fi
+fi

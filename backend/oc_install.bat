@@ -10,3 +10,6 @@ call venv\Scripts\activate.bat
 python -m pip install --upgrade pip || exit /b 1
 pip install -r requirements.txt || exit /b 1
 if not "%FORMPDF_NO_OCR%"=="1" pip install -r requirements_ocr.txt || echo [formpdf] Text recognition (OCR) could not be installed; everything else works. Run formpdf.bat install again to retry.
+python ..\setup\formtranslate.py || ( if defined FORMCOMPILER_VERSION exit /b 1 )
+python ..\setup\formtranslate.py --check || echo [formpdf] The translation library could not be installed; everything but translation works. Run formpdf.bat install again to retry.
+if not "%FORMPDF_NO_MACHINE_TRANSLATION%"=="1" pip install -r requirements_translate.txt || echo [formpdf] Machine translation could not be installed; everything else works. Run formpdf.bat install again to retry.

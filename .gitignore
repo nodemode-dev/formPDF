@@ -3,6 +3,7 @@ frontend/dist/
 dist/
 release-dist/
 backend/venv/
+backend/vendor/
 venv/
 backend/build/
 backend/dist-engine/

@@ -17,7 +17,7 @@ import notices_vendored  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(REPO, "THIRD-PARTY-NOTICES.txt")
-REQUIREMENTS = ("backend/requirements.txt", "backend/requirements_macos.txt", "backend/requirements_ocr.txt")
+REQUIREMENTS = ("backend/requirements.txt", "backend/requirements_macos.txt", "backend/requirements_ocr.txt", "backend/requirements_translate.txt")
 FREEZER = "backend/requirements_desktop.txt"
 TARGETS = (
     {"sys_platform": "darwin", "platform_system": "Darwin", "os_name": "posix", "python_version": "3.12"},
@@ -192,6 +192,13 @@ NPM_NOTES = {
                    "Liberation Sans 2.1 instead. wasm/quickjs-eval.wasm is QuickJS (MIT, https://bellard.org/quickjs/); the "
                    "package carries no separate licence file for it."),
 }
+
+
+def _pinned(name: str) -> str:
+    with open(os.path.join(REPO, "backend", f"{name}.json"), encoding="utf-8") as handle:
+        return json.load(handle)["version"]
+
+
 DATA = (
     ("inter", "4.1", "OFL-1.1", "https://rsms.me/inter/", ("backend/app/fonts/Inter-OFL.txt",)),
     ("noto-serif", "2.015", "OFL-1.1", "https://notofonts.github.io/", ("backend/app/fonts/NotoSerif-OFL.txt",)),
@@ -200,6 +207,9 @@ DATA = (
      ("backend/app/fonts/Liberation-OFL.txt",)),
     ("en_US-dictionary", "2020.12.07", "SCOWL, Ispell BSD-style and WordNet 1.6 notices", "http://wordlist.aspell.net/",
      ("backend/app/dict/en_US/README_en_US.txt",)),
+    ("formtranslate", _pinned("formtranslate"), "Apache-2.0", "https://github.com/nodemode-dev/formai-binaries/tree/main/formtranslate", ("LICENSE",)),
+    ("harfbuzz", "15.0.0", "MIT-Modern-Variant", "https://github.com/harfbuzz/harfbuzz",
+     ("setup/licence_texts/native/harfbuzz-15.0.0/HarfBuzz-COPYING.txt",)),
 )
 
 

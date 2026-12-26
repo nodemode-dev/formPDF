@@ -44,13 +44,16 @@ class Area:
             a, b = p["_column"]
             if a <= x0 + size and b >= x1 - size:
                 lo, hi, by_lo, by_hi = min(a, x0), max(b, x1), "column", "column"
+        beside = [x for x, a, b in self.walls if not (b < top + 0.2 * size or a > low - 0.2 * size)]
+        ends = {"lo": any(x <= x0 + 0.1 * size for x in beside), "hi": any(x >= x1 - 0.1 * size for x in beside)}
         for a, b, c, d in self._boxes(p):
             reach = near * min(size, 12.0)
+            level = not (d < top + 0.3 * size or b > low - 0.3 * size)
             if d < top - reach or b > low + reach:
                 continue
-            if a >= x1 - 0.2 * size and a - 0.6 * size < hi:
+            if a >= x1 - 0.2 * size and a - 0.6 * size < hi and (level or not ends["hi"]):
                 hi, by_hi = a - 0.6 * size, "text"
-            if c <= x0 + 0.2 * size and c + 0.6 * size > lo:
+            if c <= x0 + 0.2 * size and c + 0.6 * size > lo and (level or not ends["lo"]):
                 lo, by_lo = c + 0.6 * size, "text"
         for x, a, b in self.walls:
             if b < top + 0.2 * size or a > low - 0.2 * size:

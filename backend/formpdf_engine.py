@@ -41,6 +41,10 @@ def selfcheck() -> int:
     from app.services.pdf import ocr
 
     info["ocr"] = ocr.status()["available"]
+    from app.services.translate import lib
+
+    info["translation"] = lib.present()
+    info["machineTranslation"] = lib.present() and not lib.missing()
     print(json.dumps(info))
     return 1 if missing else 0
 
