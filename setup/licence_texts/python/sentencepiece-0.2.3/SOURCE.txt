@@ -1,0 +1,6 @@
+Upstream licence files for this package, fetched from its source repository.
+Repository: https://github.com/google/sentencepiece
+Ref: v0.2.3
+Ref source: release tag v0.2.3 (PyPI names https://github.com/google/sentencepiece as its home page)
+Files:
+  LICENSE: https://github.com/google/sentencepiece/blob/v0.2.3/LICENSE

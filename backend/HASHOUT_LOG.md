@@ -14,6 +14,8 @@ app/routers/commands.py      /api/commands: the window's mirrored command catalo
 app/routers/mcp.py           /mcp: the MCP server, tools, consent, turns, live landing
 app/routers/system.py        health, version, capabilities, settings
 app/routers/batch.py         /api/batch: upload copies, run one action on many files as a job, status, zip of results
+app/routers/translate.py     /api/translate: models, projects, segments, memory, terms, exchange files, the translated copy, jobs
+app/services/translate/      flow (paragraphs, reading order), segments, projects, build with area and fonts, lib (formtranslate), agent (actions)
 app/routers/media.py         extracted pictures
 app/services/bridge.py       window list, window document, window_call
 app/services/events.py       engine event bus behind SSE /api/events (terminal.*, chat.*)
@@ -1289,3 +1291,33 @@ Opening Preferences read every provider's key from the keychain only to say whet
 
 NetDocuments and DocuSign sign-ins fell back to a plain JSON file, readable only by the person, where there was no keychain or it did not keep the value. That file is now sealed with the same AES-GCM key as the provider keys, and a plain one is sealed the first time it is read. When the keychain cannot keep a new sign-in, its older one there is removed, so `load` cannot find the stale one first.
 
+
+## 167. Right-to-left, Chinese, Japanese and shaped text in page items · _unreleased, logged 2026-12-26 (services/pdf/bidi.py new; services/pdf/items.py _layout_runs, _ordered, _visual, layout, split_story, _text_form, _norm_paras; services/pdf/fontkit.py whole, shaped_width)
+
+kind: feature · logged: unreleased · 2026-12-26
+
+A paragraph may carry `dir` (ltr or rtl) and `first` (a first-line indent in ems). Only a paragraph with `dir` goes the new way; every other one is laid out exactly as before, because `textedit` reads right-to-left page text in the order it is drawn and existing items hold it like that. `bidi.py` is formpdf's own reading of UAX #9 for one paragraph with no embedding controls (which text from a PDF does not hold): reportlab's own right-to-left support wants rlbidi, a FriBidi build, which is LGPL. Arabic letters join through the presentation forms, whose table comes from `unicodedata`, so it needs no package and works on Android; a form the font lacks stays a plain letter. Devanagari, Bengali and the like need HarfBuzz: reportlab shapes them when uharfbuzz is there, and a translated copy is refused with the reason when it is not. In right-to-left runs a mark is drawn before its letter, which is where such fonts expect the pen. Lines may end between Chinese, Japanese and Thai characters, but not before a closing mark or after an opening one; Thai breaks between letter groups, not words, because there is no Thai dictionary here.
+
+Each such line is wrapped in a `/Span` with ActualText (ISO 32000-2, 14.9.4) holding its words in reading order, since the drawn glyphs are in visual order. PDFium still gives the words of a line in the order they stand on the page.
+
+## 168. Translating a PDF · _unreleased, logged 2026-12-26 (services/translate/ new; routers/translate.py new; services/pdf/textedit.py detect, convert_many flow; routers/mcp.py GUIDE, MORE_ARGS, PATH_KEYS, _export; setup/translate.py)
+
+kind: feature · logged: unreleased · 2026-12-26
+
+**Whole sentences.** `textedit.detect` groups lines for editing in place, where a wrong join costs little. A translation needs whole paragraphs, so `flow.Flow` groups them again under the same keys, passed to `detect` and `convert_many` so both sides see the same paragraphs. It keeps a raised note number with its word, joins a first-line indent and a hanging number to their paragraph, and parts table rows (by the rule between them, or by the room beside a short line), addresses and list entries. `segments._whole` joins a paragraph that runs on in the next column or page; `split_story` divides its translation between the same frames. Reading order comes from `flow._gutter`, which wants running text on both sides of a gap, so a table is read row by row and not as columns; `layout.xycut` works on words and lost the columns when a line of one stood level with a gap in the other.
+
+**Codes.** What differs from a paragraph's main look is `{1}`...`{2}`, a raised or lowered mark or a FormCite citation is one code on its own, and a sentence that is all bold has none. A code the translation lost loses its formatting, never its words. The shape is the one in formtranslate's SPEC.md, so XLIFF needs no conversion.
+
+**Projects** are JSON files in `Translation/projects`, found again by the document's root or by the file's SHA-256, so a saved file opened later finds its project. When the PDF changed, `make` reads it again and carries over every sentence that is still there. The memory and terms are one SQLite file each for the person. Only what a person marks translated or better goes into the memory; machine drafts and an agent's texts are drafts.
+
+**The copy.** The original is never written. Each paragraph is replaced through `textedit.convert_many` and `items`, so the copy's text stays editable. One line may widen into the free room on its side, more lines keep their measure, and the room below ends at the next text, rule or picture. Text that needs more shrinks in steps of 2% to `shrink` (0.8 unless said, never under 0.5), and all paragraphs of that size on the page shrink with it so the page stays even; what still does not fit is set at the limit and listed with its page and how much it is over. The PDF's own font stays only where it can draw everything that uses it, because a subset font mixed letter by letter with another looks broken. Signatures sign the original, so their fields are left out of the copy; a tagged PDF is tagged again; bookmarks that repeat a heading are translated. A scan's words are covered with the paper's colour and set over it, and only after text recognition.
+
+Text inside a nested form drawing, or in a font that does not say which characters it draws, is left alone and named in the project's notes. Links keep their place on the page, not their word.
+
+`compose` is not used for the copy: it sets a new document in one column, which loses the table, the notes and the page numbers a translated copy must keep.
+
+## 169. formtranslate and the machine translation runtime · _unreleased, logged 2026-12-26 (setup/formtranslate.py, backend/formtranslate.json, core/vendored.py new; requirements_translate.txt new; oc_install, freeze_backend, build_android, notices.py)
+
+kind: build · logged: unreleased · 2026-12-26
+
+`setup/formtranslate.py` is the library's own copy of the family's installer and puts the package in `backend/vendor`, which Git ignores; `vendored.add` puts that folder first on the path: the scripts in `setup/` have their own folder there, and `setup/formtranslate.py` has the library's name. ctranslate2, sentencepiece and uharfbuzz are apart from the engine's requirements: an install goes on without them, a release build does not, and Android has no wheel for them. Without them, or without a model, everything but machine translation works and `/api/translate/status` says why.

@@ -41,6 +41,7 @@ if /i "%CMD%"=="mcp" if "%REST%"==" --check" ( backend\venv\Scripts\python.exe b
 if /i "%CMD%"=="mcp" ( python setup\mcp_stdio.py %REST% & goto :eof )
 if /i "%CMD%"=="agents" ( python setup\agents.py %REST% & goto :eof )
 if /i "%CMD%"=="run" ( call setup\run.bat %REST% & goto :eof )
+if /i "%CMD%"=="translate" ( call setup\translate.bat %REST% & goto :eof )
 if /i "%CMD%"=="cli" ( python setup\commands_cli.py %REST% & goto :eof )
 if /i "%CMD%"=="claude" ( python setup\claude_launch.py %REST% & goto :eof )
 if /i "%CMD%"=="build-app" ( call build_app.bat %REST% & goto :eof )
@@ -72,6 +73,7 @@ echo   doctor              check the toolchain, installs and ports
 echo   run mcp [--check]   formpdf over MCP's stdio transport, for Claude Desktop and other MCP clients (mcp alone works too; --check prints one line: the app, its version and how many tools it lists)
 echo   agents install^|sync set up Claude Code, Codex, Cursor, Antigravity and Grok (install), or refresh the skills (sync)
 echo   run ^<action^> [args] a PDF job headlessly, without the window (formpdf.bat run actions lists them)
+echo   translate ^<command^> translate a PDF into a copy, and the models, memory and terms it uses (formpdf.bat translate --help)
 echo   cli list^|describe^|run  the window's commands: list them, describe one, run one in the open window
 echo   claude [args]       Claude Code in this terminal with formpdf's MCP tools attached
 echo   build-app [options] build the desktop app start to finish (same as build_app.bat)

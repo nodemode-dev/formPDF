@@ -12,7 +12,7 @@ from pypdf.generic import (ArrayObject, ContentStream, DecodedStreamObject, Dict
                            NumberObject, StreamObject, TextStringObject)
 
 from app.services import agent_paths
-from . import actions, anchors, annot, core, fontkit
+from . import actions, anchors, annot, bidi, core, fontkit
 from .content import interp
 from .content.fonts import FontInfo
 
@@ -188,11 +188,41 @@ def _layout_runs(para: dict, font: dict) -> list[list[dict]]:
                     words.append(cur)
                     cur = []
                 words.append([{"t": " ", **style, "space": True}])
+            elif para.get("dir"):
+                for n, unit in enumerate(bidi.breakable(piece)):
+                    if n and cur:
+                        words.append(cur)
+                        cur = []
+                    cur.extend({"t": t, **style} for t in fontkit.whole(unit, font["family"], style["b"], style["i"]))
             else:
                 cur.append({"t": piece, **style})
     if cur:
         words.append(cur)
     return words
+
+
+def _ordered(words: list[list[dict]], font: dict, rtl: bool) -> list[list[dict]]:
+    """The words with Arabic letters joined and each piece carrying one embedding level; the word count stays the same."""
+    text = "".join(p["t"] for word in words for p in word)
+    levs = bidi.levels(text, rtl)
+    drawn = bidi.shape(text, lambda ch: fontkit.covers(ch, font["family"]))
+    out, at = [], 0
+    for word in words:
+        made: list[dict] = []
+        for p in word:
+            for _ in p["t"]:
+                if made and made[-1]["lv"] == levs[at] and made[-1]["of"] is p:
+                    made[-1]["t"] += drawn[at]
+                else:
+                    made.append({**p, "t": drawn[at], "lv": levs[at], "of": p})
+                at += 1
+        out.append([p for p in made if p["t"]] or made[:1])
+    return out
+
+
+def _visual(row: list[list[dict]]) -> list[list[dict]]:
+    pieces = [p for word in row for p in word]
+    return [[{**pieces[i], "t": bidi.mirrored(pieces[i]["t"]) if pieces[i]["lv"] % 2 else pieces[i]["t"]}] for i in bidi.order([p["lv"] for p in pieces])]
 
 
 def _orig_style(it: dict) -> tuple | None:
@@ -213,6 +243,8 @@ def _piece_width(p: dict, name: str, size: float, fi=None) -> float:
 
     if name == ORIG:
         return sum(fi.width(c) for c, _ in fi.codes(fi.encode(p["t"]) or b"")) * size
+    if bidi.COMPLEX.search(p["t"]):
+        return fontkit.shaped_width(p["t"], name, size)
     return pdfmetrics.stringWidth(p["t"], name, size)
 
 
@@ -222,6 +254,12 @@ def _width(word: list[dict], family: str, size: float, fi=None, ob=None) -> floa
         name, k = _piece_font(p, family, fi, ob)
         total += _piece_width(p, name, size * k, fi)
     return total
+
+
+def _marker_width(marker: str, family: str, size: float) -> float:
+    from reportlab.pdfbase import pdfmetrics
+
+    return pdfmetrics.stringWidth(marker, fontkit.pick(marker, family)[1], size)
 
 
 def layout(it: dict) -> tuple[list[dict], float]:
@@ -246,15 +284,20 @@ def layout(it: dict) -> tuple[list[dict], float]:
         if kind == "bullet":
             marker = "•" if level % 2 == 0 else "–"
         elif kind == "number":
-            marker = f"{counters.get(level, 1)}."
+            marker = f"{counters.get(level, 1)}." if para.get("dir") != "rtl" else f".{counters.get(level, 1)}"
         hung = marker is not None
         if cont:
             marker = None
         left = indent + (size * float(para.get("hang", 1.6)) if hung else 0.0)
         avail = max(size, W - left)
         words = _layout_runs(para, font)
+        rtl = para.get("dir") == "rtl"
+        spoken = bool(para.get("dir")) and (rtl or any(bidi.has_rtl(p["t"]) for word in words for p in word))
+        if spoken:
+            words = _ordered(words, font, rtl)
+        lead = 0.0 if cont or hung else min(size * float(para.get("first") or 0), avail / 2)
         rows: list[list[list[dict]]] = [[]]
-        widths: list[float] = [0.0]
+        widths: list[float] = [lead]
         starts: list[int | None] = [0]
         for wi, word in enumerate(words):
             ww = _width(word, family, size, fi, ob)
@@ -294,15 +337,22 @@ def layout(it: dict) -> tuple[list[dict], float]:
             last = n == len(rows) - 1 and not para.get("split")
             gaps = sum(1 for wdx in row if wdx[0].get("space"))
             extra = 0.0
-            x = left
+            x = margin = 0.0 if rtl else left
+            if lead and n == 0:
+                x = x if rtl else x + lead
+                if align == "center":
+                    wd -= lead
             if align == "center":
-                x = left + (avail - wd) / 2
-            elif align == "right":
-                x = left + avail - wd
+                x = margin + (avail - wd) / 2
+            elif align == "right" or (align == "justify" and rtl and (last or not gaps)):
+                x = margin + avail - wd
             elif align == "justify" and not last and gaps:
                 extra = max(0.0, avail - wd) / gaps
-            lines.append({"y": len(lines) * line_h, "x": x, "words": row, "extra": extra, "marker": marker if n == 0 else None,
-                          "mx": indent, "pi": pi, "wi": starts[n]})
+            said = "".join(p["t"] for word in row for p in word) if spoken or bidi.COMPLEX.search("".join(p["t"] for word in row for p in word)) else ""
+            mark = marker if n == 0 else None
+            lines.append({"y": len(lines) * line_h, "x": x, "words": _visual(row) if spoken else row, "extra": extra, "marker": mark,
+                          "mx": W - indent - _marker_width(mark, family, size) if rtl and mark else indent, "pi": pi, "wi": starts[n],
+                          **({"said": bidi.unshape(said)} if said else {})})
     return lines, max(line_h, len(lines) * line_h)
 
 
@@ -319,7 +369,7 @@ def _runs_of(words: list[list[dict]]) -> list[dict]:
     return runs or [{"t": ""}]
 
 
-def split_story(font: dict, paras: list[dict], frames: list[tuple[float, float]]) -> tuple[list[list[dict]], bool]:
+def split_story(font: dict, paras: list[dict], frames: list[tuple[float, float]], own=None) -> tuple[list[list[dict]], bool]:
     line_h = font["size"] * font["lineHeight"]
     rest = list(paras)
     shares: list[list[dict]] = []
@@ -327,7 +377,7 @@ def split_story(font: dict, paras: list[dict], frames: list[tuple[float, float]]
         if not rest:
             shares.append([])
             continue
-        lines, _ = layout({"font": font, "paras": rest, "w": fw})
+        lines, _ = layout({"font": font, "paras": rest, "w": fw, "_fi": own})
         room = int((fh + 0.01) // line_h)
         if len(lines) <= room:
             shares.append(rest)
@@ -389,6 +439,8 @@ def _text_form(w: PdfWriter, it: dict):
             name = fontkit.pick(ln["marker"], family)[1]
             c.setFont(name, size)
             c.drawString(ln["mx"], y, ln["marker"])
+        if ln.get("said"):
+            c._code.append(f"/Span <</ActualText <{(chr(0xFEFF) + ln['said']).encode('utf-16-be').hex()}>>> BDC")
         x = ln["x"]
         for word in ln["words"]:
             if word[0].get("space"):
@@ -406,7 +458,7 @@ def _text_form(w: PdfWriter, it: dict):
                 else:
                     c.setFillColorRGB(*col)
                     c.setFont(name, sz)
-                    c.drawString(x, y + rise, p["t"])
+                    c.drawString(x, y + rise, p["t"], shaping=bool(bidi.COMPLEX.search(p["t"])))
                 if p["u"] or p["s"]:
                     c.setStrokeColorRGB(*col)
                     c.setLineWidth(max(0.4, sz * 0.06))
@@ -415,6 +467,8 @@ def _text_form(w: PdfWriter, it: dict):
                     if p["s"]:
                         c.line(x, y + rise + sz * 0.28, x + pw, y + rise + sz * 0.28)
                 x += pw
+        if ln.get("said"):
+            c._code.append("EMC")
     c.showPage()
     c.save()
     page = PdfReader(io.BytesIO(buf.getvalue())).pages[0]
@@ -557,6 +611,8 @@ def _norm_paras(v, font: dict) -> list[dict]:
             runs.append(run)
         out.append({"align": p.get("align") if p.get("align") in ALIGNS else "left", "list": p.get("list") if p.get("list") in LISTS else "none",
                     "level": int(_f(p.get("level"), 0, 0, 6)), "runs": runs or [{"t": ""}],
+                    **({"dir": p["dir"]} if p.get("dir") in ("ltr", "rtl") else {}),
+                    **({"first": round(_f(p.get("first"), 0, 0, 8), 3)} if p.get("first") else {}),
                     **({"hang": round(_f(p.get("hang"), 1.6, 0.3, 4), 3)} if p.get("hang") is not None else {}),
                     **({"start": int(_f(p.get("start"), 1, 1, 9999))} if p.get("start") is not None and p.get("list") == "number" else {})})
     return out or [{"align": "left", "list": "none", "level": 0, "runs": [{"t": ""}]}]
@@ -599,6 +655,9 @@ def _text_item(req: dict, old: dict | None = None) -> dict:
             for p in paras:
                 if p.get("list") == "bullet" and "hang" not in p and hangs:
                     p["hang"] = hangs[0]
+        if old and old.get("paras") and old["paras"][0].get("dir"):
+            for p in paras:
+                p.setdefault("dir", old["paras"][0]["dir"])
         if "paras" not in req and old and old.get("paras"):
             first = (old["paras"][0].get("runs") or [{}])[0]
             for p in paras:
