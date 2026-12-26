@@ -1323,7 +1323,10 @@ Saving. Typing saves after 600 ms, and leaving the segment saves at once. Reques
 Keys are commands, and `key` runs them before the typing check, since the caret is nearly always in the translation. None uses Ctrl+Alt: that is AltGr on many keyboards, and AltGr+2 or AltGr+C type characters. Alt+Shift with F, E, V, T, W or H is left alone because the menu bar opens on Alt and a letter.
 
 Match strength 1.01 (same text, same neighbours) shows as Match 101%.
-## 171. Citations in Edit PDF · _unreleased, logged 2026-12-26 (tools/cite.ts new; ui/formcite.ts new; tools/richtext.ts CiteMark, runHtml, styleOf, collect, TextEditor.insert; tools/content.ts writingAt, writeRuns, selectText, finishEdit; ui/app-dialogs.ts)
+
+Under a built copy stand the engine's findings beside the misfits (`api.ts said`): what is not translated, signatures left out, letters no font draws, the project's notes. "All the text fits." alone read as "all is well". They are kept in the project's `built`, so they are there after a restart. `fresh()` comes before a pretranslate, a check, an import and a copy: when the open PDF is another version than the project's, the engine reads it again and carries the translations over. The choice of no model is stored as `none`; an empty model means the engine chooses.
+
+## 172. Citations in Edit PDF · _unreleased, logged 2026-12-26 (tools/cite.ts new; ui/formcite.ts new; tools/richtext.ts CiteMark, runHtml, styleOf, collect, TextEditor.insert; tools/content.ts writingAt, writeRuns, selectText, finishEdit; ui/app-dialogs.ts)
 
 A citation in text being edited is a span the caret cannot enter (`contenteditable="false"`), so typing next to it never becomes part of it; Backspace removes it whole. A bibliography stays editable, since a person may want to correct an entry, and Update citations writes it again.
 

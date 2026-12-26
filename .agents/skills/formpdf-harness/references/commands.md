@@ -1,22 +1,24 @@
 # formpdf window commands
 
-Generated from the window's command catalogue (151 commands) by `./formpdf agents sync`; do not edit by hand. The live list is the MCP tool `list_commands` (and `describe_command` for one); run one with `run_command`, or from a shell with `./formpdf cli run [id] key=value`. Changes (marked below) go through the person's consent like every other change.
+Generated from the window's command catalogue (197 commands) by `./formpdf agents sync`; do not edit by hand. The live list is the MCP tool `list_commands` (and `describe_command` for one); run one with `run_command`, or from a shell with `./formpdf cli run [id] key=value`. Changes (marked below) go through the person's consent like every other change.
 
 ## Contents
 
 - Accessibility: 3
+- Agents: 3
 - Comment: 3
 - Edit: 12
 - Extensions: 3
 - File: 9
 - Forms: 8
-- Help: 11
+- Help: 10
 - Home: 13
 - Print: 6
-- Tabs: 13
-- Tools: 36
+- Tabs: 14
+- Tools: 43
+- Translate: 35
 - View: 14
-- Workspace: 20
+- Workspace: 21
 
 ## Accessibility
 
@@ -29,6 +31,14 @@ Generated from the window's command catalogue (151 commands) by `./formpdf agent
 ### tool-access-alt-draft parameters
 
 - `ids`: array; figure ids; every figure without alternate text when left out
+
+## Agents
+
+| Id | Name | Does | Use when |
+| --- | --- | --- | --- |
+| `agent-install-ollama` | Install Ollama | Install Ollama |  |
+| `agent-install-opencode` | Install OpenCode | Install OpenCode |  |
+| `agent-tour-again` | Show agent dock tour again | Show agent dock tour again |  |
 
 ## Comment
 
@@ -118,9 +128,8 @@ Generated from the window's command catalogue (151 commands) by `./formpdf agent
 | `demo-protect` | Demo: Redact, compare, convert | Opens the redact, compare and convert demo, a season report with contacts and hidden data, as a new unsaved PDF in the Protect tab. | Use when the person wants to try redaction, removing hidden information or a password on a sample. |
 | `demo-sign` | Demo: Annotate, fill and sign | Opens the annotate, fill and sign demo, a half filled loan form with four comments, as a new unsaved PDF in Fill Forms and Sign. | Use when the person wants to try comments, form filling, signatures or stamps on a sample. |
 | `pdf-agents` | Agents and MCP… | Shows how to connect Claude Code, Codex, Cursor, Antigravity or Grok to formpdf. | Use when the person wants an agent to work in formpdf. |
-| `pdf-custom-title-bar` | Custom Title Bar | Custom Title Bar |  |
+| `pdf-desktop-titlebar` | Use the desktop's titlebar | Use the desktop's titlebar |  |
 | `pdf-help` | formpdf Help | Opens formpdf Help. | Use when the person asks how something works. |
-| `pdf-menus-in-window` | Menus in Window | Menus in Window |  |
 | `pdf-preferences` | Preferences… | Opens Preferences: language, AI provider, spelling and more. | Use to change formpdf settings. |
 | `pdf-preview` | Preview | Shows the document exactly as it will be saved, with all pending edits applied, page count, paper and file size. | Use when the person wants to check the final result before saving, printing or sending. |
 | `pdf-shortcuts` | Keyboard shortcuts | Lists the keyboard shortcuts. | Use when the person asks for shortcuts. |
@@ -195,12 +204,14 @@ Generated from the window's command catalogue (151 commands) by `./formpdf agent
 | `pdf-tab-organize` | Organize | Opens the Organize tab: move, turn, insert, delete and split pages. | Use to change the pages themselves. |
 | `pdf-tab-print` | Print | Opens the Print tab: preflight, PDF/A, PDF/X, PDF/VT, page boxes and separations. | Use to prepare a PDF for a printer, a press or an archive. |
 | `pdf-tab-protect` | Protect | Opens the Protect tab: passwords, redaction, metadata and hidden information. | Use before sharing a PDF that holds private information. |
+| `pdf-tab-translate` | Translate | Opens the Translate tab: segments beside the page, translation memory, terms, checks and the translated copy. | Use to translate the PDF into another language. |
 | `pdf-tab-view` | View | Opens the View tab: layout, zoom, reading aloud and properties. | Use to change how the document is shown. |
 
 ## Tools
 
 | Id | Name | Does | Use when |
 | --- | --- | --- | --- |
+| `formcite-connect` | Connect to FormCite… | Shows whether formpdf is connected to FormCite, and connects or disconnects it. | Use when citations say FormCite is not connected; the person approves in FormCite. |
 | `tool-access-alt` | Add alternate text to figures | Opens alternate text for the figures. | Use to describe pictures for screen reader users. |
 | `tool-access-check` | Check accessibility | Checks the PDF against accessibility rules and lists what fails. | Use before publishing a PDF that must be accessible. |
 | `tool-access-report` | Save accessibility report | Saves the accessibility check as a report. | Use when someone needs the results in a file. |
@@ -215,7 +226,13 @@ Generated from the window's command catalogue (151 commands) by `./formpdf agent
 | `tool-attach-pin` | Pin a file to the page… | Pins a file to a spot on the page as an attachment comment. | Use when an attached file belongs to a place on a page. |
 | `tool-back` | Send to back | Sends the selected objects behind everything. Changes the PDF. | Use to put an object behind the rest of the page. |
 | `tool-backward` | Send backward | Sends the selected objects one step back. Changes the PDF. | Use to fine-tune the stacking order. |
+| `tool-bibliography` | Insert bibliography | Inserts the list of everything cited in the PDF, at x, y on a page or on a new page at the end. Changes the PDF. | Use after inserting citations; it follows them from then on. |
+| `tool-bibliography-page` | Bibliography on a new page | Adds a page at the end with the list of everything cited in the PDF. Changes the PDF. | Use when the bibliography should have its own page. |
 | `tool-certsign` | Sign with a digital ID | Signs the PDF with a digital ID (a certificate signature). Changes the PDF. Asks first. | Use when the person wants a signature others can verify; it is theirs to place. |
+| `tool-cite` | Insert citation… | Inserts a citation of items in the FormCite library: ids with optional locators puts it on the page at x, y; without ids it opens the search. Changes the PDF. | Use to cite a source. pdf {action: cite_search} finds the item ids. |
+| `tool-cite-add` | Add this PDF to FormCite | Adds a record of the open PDF to the FormCite library, by its DOI when it has one. The file itself is attached in FormCite. Changes the PDF. | Use when the person wants to keep this paper as a source. |
+| `tool-cite-find` | Find this PDF in FormCite | Looks for the open PDF in the FormCite library by its file, DOI or title. | Use to see whether the person already has this paper. |
+| `tool-cite-update` | Update citations | Formats every citation and bibliography again, in the style and language given or the one in use. Changes the PDF. | Use to change the citation style or language, or after moving citations. |
 | `tool-content-select` | Edit text and pictures | Selects page text, pictures and shapes to move, resize and edit. | Use to change what is already on a page. |
 | `tool-export-html` | Save as HTML | Saves the PDF as a web page. | Use to publish the content on the web. |
 | `tool-export-rtf` | Save as RTF | Saves the text of the PDF as RTF. | Use when the text should open in any word processor. |
@@ -237,6 +254,145 @@ Generated from the window's command catalogue (151 commands) by `./formpdf agent
 | `tool-sigrequest` | Request signatures | Prepares the PDF for several people to sign in turn. | Use when others must sign after the person. |
 | `tool-spell` | Check spelling | Checks the spelling of the page text. | Use before sending a document. |
 | `tool-xfdf-export` | Export comments (XFDF) | Saves the comments as an XFDF file for another reviewer or app. | Use to send comments without the PDF. |
+
+### tool-bibliography parameters
+
+- `new_page`: boolean; 
+- `title`: string; 
+- `style`: string; 
+- `locale`: string; 
+- `page`: number; 
+- `x`: number; 
+- `y`: number; 
+- `w`: number; 
+- `size`: number; 
+
+### tool-cite parameters
+
+- `ids`: array; 
+- `locators`: object; 
+- `style`: string; 
+- `locale`: string; 
+- `page`: number; 
+- `x`: number; 
+- `y`: number; 
+- `w`: number; 
+- `size`: number; 
+- `placement`: string (text | comment); 
+
+### tool-cite-update parameters
+
+- `style`: string; 
+- `locale`: string; 
+
+## Translate
+
+| Id | Name | Does | Use when |
+| --- | --- | --- | --- |
+| `translate-add-term` | Add term… | Adds a term with its translation, or one that must not be used. Changes the translation. |  |
+| `translate-build` | Build translated copy | Makes a new PDF with the translations in place of the text. The original stays as it is. | Use when the translation is ready; it lists the places where the text did not fit. |
+| `translate-check` | Check translation | Looks for empty segments, missing placeholders, different numbers, terms and punctuation. |  |
+| `translate-confirm` | Confirm and go on | Marks the translation as done, keeps it in the memory and goes to the next segment to translate. Changes the translation. |  |
+| `translate-copy-source` | Copy source | Copies the source text into the translation. Changes the translation. |  |
+| `translate-delete` | Delete translation | Deletes this translation with all its segments. The PDF and the memory stay. Changes the translation. Asks first. |  |
+| `translate-delete-term` | Delete term | Deletes a term by its id. Changes the translation. Asks first. |  |
+| `translate-export-terms` | Export terms (TBX)… | Saves the terms as TBX. |  |
+| `translate-export-tmx` | Export memory (TMX)… | Saves the translation memory for these two languages as TMX. |  |
+| `translate-export-xliff` | Export XLIFF… | Saves every segment and its translation as XLIFF 2.1. | Use to hand the translation to another translation program. |
+| `translate-filter` | Search segments | Shows only the segments with this text or in this state. |  |
+| `translate-go` | Go to segment | Shows a segment in the list and on the page. |  |
+| `translate-import-terms` | Import terms (TBX or CSV)… | Adds the terms of a TBX or CSV file; the person picks the file. Changes the translation. |  |
+| `translate-import-tmx` | Import memory (TMX)… | Adds a TMX file to the translation memory; the person picks the file. Changes the translation. |  |
+| `translate-import-xliff` | Import XLIFF… | Reads translations back from an XLIFF file; the person picks the file. Changes the translation. |  |
+| `translate-insert-suggestion` | Insert suggestion | Uses a suggestion from the memory or the model as the translation. Alt and 2 to 5 use the others. Changes the translation. |  |
+| `translate-insert-term` | Insert term | Inserts the translation of a term marked in the source, each press the next one. Changes the translation. |  |
+| `translate-install-model` | Install a translation model | Downloads and installs a translation model on this computer. Asks first. |  |
+| `translate-lock` | Lock segment | Locks the current segment so nothing changes it, or unlocks it. Changes the translation. |  |
+| `translate-models` | Translation models | Lists the translation models with their licence, size and whether they are installed. |  |
+| `translate-new` | New translation… | Splits the open PDF into segments to translate into another language. With source and target it starts at once; without them it opens the window that asks. Changes the translation. | Use to translate a PDF. The PDF itself is not changed. |
+| `translate-next` | Next segment | Goes to the next segment, in the list and on the page. |  |
+| `translate-next-open` | Next segment to translate | Goes to the next segment that is not translated yet; locked ones are passed over. |  |
+| `translate-next-problem` | Next problem | Goes to the next segment the last check found a problem in. |  |
+| `translate-note` | Note on this segment | Writes a note on the current segment. Changes the translation. |  |
+| `translate-open-copy` | Open the translated copy | Opens the translated copy in the window in place of the original. Asks first. |  |
+| `translate-pretranslate` | Pretranslate | Fills every segment that has no translation yet, first from the memory and then with the model. Changes the translation. |  |
+| `translate-previous` | Previous segment | Goes to the previous segment, in the list and on the page. |  |
+| `translate-remove-model` | Remove a translation model | Removes an installed translation model. Asks first. |  |
+| `translate-save-copy` | Save the translated copy… | Saves the translated copy where the person chooses. Asks first. |  |
+| `translate-segments` | Segments | Gives segments as data: source, target, state, origin, match strength and note. | Use to read the translation before changing it. |
+| `translate-state` | Set segment state | Sets how far the current segment is: new, draft, translated, reviewed or approved. Changes the translation. | Use when a reviewer approves or sends back a translation. |
+| `translate-stop` | Stop | Stops the pretranslation, build or model download that is running; what is done stays. |  |
+| `translate-terms` | Terms | Opens the terms for these two languages and gives them as data. |  |
+| `translate-write` | Write translation | Puts a translation in a segment as a draft, or confirms it too. Changes the translation. | Use to translate a segment; keep {1}, {2} where they belong. |
+
+### translate-add-term parameters
+
+- `source`: string; 
+- `target`: string; 
+- `note`: string; 
+- `forbidden`: boolean; true for a translation that must not be used
+
+### translate-delete-term parameters
+
+- `id`: string; required; term id, from translate-terms
+
+### translate-filter parameters
+
+- `text`: string; 
+- `state`: string (all | todo | draft | done | issues | notes | locked); 
+
+### translate-go parameters
+
+- `number`: integer from 1; its number in the list
+- `id`: string; or its id
+
+### translate-insert-suggestion parameters
+
+- `number`: integer 1 to 5; 
+
+### translate-insert-term parameters
+
+- `number`: integer from 1; 
+
+### translate-install-model parameters
+
+- `id`: string; required; model id, from translate-models
+
+### translate-new parameters
+
+- `source`: string; language code of the PDF, such as en
+- `target`: string; language code to translate to, such as de
+- `model`: string; id of an installed model; left out, memory and terms only
+
+### translate-note parameters
+
+- `text`: string; 
+
+### translate-pretranslate parameters
+
+- `memory`: boolean; 
+- `machine`: boolean; 
+
+### translate-remove-model parameters
+
+- `id`: string; required; model id, from translate-models
+
+### translate-segments parameters
+
+- `from`: integer from 1; 
+- `count`: integer 1 to 500; 
+- `state`: string (all | todo | draft | done | issues | notes | locked); 
+- `text`: string; only segments with this text
+
+### translate-state parameters
+
+- `state`: string (new | draft | translated | reviewed | approved); required; 
+
+### translate-write parameters
+
+- `text`: string; the translation; keep {1}, {2} as they are
+- `id`: string; segment id; the current one when left out
+- `confirm`: boolean; 
 
 ## View
 
@@ -284,6 +440,7 @@ Generated from the window's command catalogue (151 commands) by `./formpdf agent
 | `ws-side` | Page list | Shows or hides the page list. | Use to make room for the pages or to see thumbnails. |
 | `ws-side-left` | Left | Puts the page list on the left. | Use to move the page list to the left side. |
 | `ws-side-right` | Right | Puts the page list on the right. | Use to move the page list to the right side. |
+| `ws-translate` | Translate workspace | Switches to a workspace for translating, with a wide segment list beside the pages. | Use while translating. |
 | `ws-use` | Switch workspace… | Switches to a workspace by name. | Use to arrange the window for a task: All tools, Read, Review, Prepress, Forms, Accessibility or a saved workspace. |
 
 ### ws-save parameters

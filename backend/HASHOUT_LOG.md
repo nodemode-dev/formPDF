@@ -1321,6 +1321,21 @@ Text inside a nested form drawing, or in a font that does not say which characte
 kind: build · logged: unreleased · 2026-12-26
 
 `setup/formtranslate.py` is the library's own copy of the family's installer and puts the package in `backend/vendor`, which Git ignores; `vendored.add` puts that folder first on the path: the scripts in `setup/` have their own folder there, and `setup/formtranslate.py` has the library's name. ctranslate2, sentencepiece and uharfbuzz are apart from the engine's requirements: an install goes on without them, a release build does not, and Android has no wheel for them. Without them, or without a model, everything but machine translation works and `/api/translate/status` says why.
+
+## 170. A translated copy with citations, and what the review changed · _unreleased, logged 2026-12-26 (services/translate/build.py _tell, _recite, _para, _items; services/translate/area.py frame; services/translate/segments.py own_codes, extract; services/translate/projects.py; services/pdf/bidi.py _brackets)
+
+kind: fix · logged: unreleased · 2026-12-26
+
+A bibliography over several pages is one story in linked boxes, kept in the first. `_items` fitted the whole story into that box, so the others kept their old text and entries stood twice. Linked boxes now go to `edit_items` after the copy is written, which divides the story and adds or removes pages where the boxes grow; their text is not made smaller.
+
+`_recite` writes the citations and the bibliography in the copy's language, through FormCite, when the copy has any. FormCite missing, stopped or not connected is a note, never a failure.
+
+A near match from the memory comes from another sentence, so its codes may not exist here, and `uncoded` would print an unknown code as text, since a `{1}` can also be the PDF's own words. `own_codes` drops them when the memory answers.
+
+A centred line widens until text level with it, not until text near it: the heading under a title kept the title narrow and it wrapped into the heading. The number of a bold or italic paragraph is written as part of the text, because a list marker has no weight of its own.
+
+`bidi.py` was checked against Unicode's BidiCharacterTest and BidiTest 18.0.0. Without embedding controls 91,589 of 91,596 character cases and all class cases but those with a tab agree. Not covered, on purpose: embedding, override and isolate controls, tabs, the deprecated angle brackets U+2329 and U+232A, and more than 63 nested brackets.
+
 ## 166. Citations from FormCite · _unreleased, logged 2026-12-26 (services/formcite.py new; services/pdf/cites.py, citemark.py new; routers/cite.py new; items.py _norm_paras, _layout_runs, _runs_of; mcp.py _mutating, MORE_ARGS, GUIDE)
 
 kind: feature · logged: unreleased · 2026-12-26

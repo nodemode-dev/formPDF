@@ -307,7 +307,7 @@ def commands_reference(rows: list[dict]) -> str:
     for g, items in groups.items():
         out += [f"## {g}", "", "| Id | Name | Does | Use when |", "| --- | --- | --- | --- |"]
         for c in items:
-            flags = (" Changes the PDF." if c.get("mutates") else "") + (" Asks first." if c.get("risky") else "")
+            flags = (f" Changes the {'translation' if g == 'Translate' else 'PDF'}." if c.get("mutates") else "") + (" Asks first." if c.get("risky") else "")
             out.append(f"| `{c['id']}` | {_cell(c.get('label'))} | {_cell(c.get('description'))}{flags} | {_cell(c.get('when'))} |")
         out.append("")
         for c in items:
