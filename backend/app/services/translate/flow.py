@@ -136,12 +136,13 @@ class Flow:
 
     def _same(self, p: list[_Line], ln: _Line, body: float) -> bool:
         last, size = p[-1], p[-1].size
-        if abs(ln.a - last.a) >= ANGLE_TOL or not 0.93 <= ln.size / size <= 1.07:
+        slack = 0.25 if self.scan else 0.07
+        if abs(ln.a - last.a) >= ANGLE_TOL or not 1 - slack <= ln.size / size <= 1 + slack:
             return False
         gap = last.v - ln.v
         if not 0.9 * size <= gap <= 1.75 * size:
             return False
-        if len(p) > 1 and abs(gap - (p[0].v - p[1].v)) > 0.15 * (p[0].v - p[1].v):
+        if len(p) > 1 and abs(gap - (p[0].v - p[1].v)) > (0.25 if self.scan else 0.15) * (p[0].v - p[1].v):
             return False
         if min(last.u1, ln.u1) - max(last.u0, ln.u0) < 0.3 * min(last.u1 - last.u0, ln.u1 - ln.u0):
             return False
@@ -176,6 +177,20 @@ class Flow:
         if abs(ln.u0 - left) < 0.5 * size:
             return True
         return abs(ln.u1 - last.u1) < 0.3 * size and not rtl and len(p) > 1
+
+    @staticmethod
+    def first(p: list[_Line]) -> float:
+        """How far the first line is set in, in ems."""
+        step = (p[0].u0 - p[1].u0) / p[0].size if len(p) > 1 else 0.0
+        return round(step, 3) if 0.5 <= step <= 4 and abs((p[0].u0 + p[0].u1 - p[1].u0 - p[1].u1) / 2) > 0.3 * p[0].size else 0.0
+
+    def align(self, p: list[_Line]) -> str:
+        if not self.first(p):
+            return textedit._align(p)
+        tol = max(1.0, 0.25 * p[0].size)
+        if any(abs(ln.u0 - p[1].u0) > tol for ln in p[1:]):
+            return textedit._align(p)
+        return "justify" if len(p) > 2 and all(abs(ln.u1 - p[0].u1) < tol for ln in p[:-1]) else "left"
 
     def runs(self, p: list[_Line], fonts: dict) -> list[dict]:
         lines = [self._chars(ln, fonts) for ln in p]

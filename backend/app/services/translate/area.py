@@ -82,7 +82,7 @@ class Area:
         """x and width: a single line may widen into free space on the side it grows to, more lines keep the measure they had."""
         x, w = p["x"], p["w"]
         if abs(p["rot"]) > 1:
-            return x, w
+            return x, w * 1.3 if lines == 1 else w
         lo, hi, by_lo, by_hi = self.sides(p)
         if lines > 1 and not (by_lo == by_hi == "wall"):
             return x, w

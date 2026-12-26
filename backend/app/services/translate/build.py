@@ -75,6 +75,7 @@ def _runs(p: dict, para: dict, by: dict) -> tuple[list[dict], bool]:
 
 
 def _sheet(w: PdfWriter, n: int) -> Sheet:
+    segments.open_layer(w, w.pages[n - 1])
     pg = items.Page(w, n)
     ops, _ = pg.base_ops()
     run = interp.Interpreter(w, forms=False)
@@ -98,7 +99,7 @@ def _para(para: dict, was: dict, runs: list[dict], rtl: bool, was_rtl: bool) -> 
     if rtl != was_rtl and align in ("left", "right"):
         align = "right" if align == "left" else "left"
     out = {"align": align, "list": was.get("list", "none"), "level": was.get("level", 0), "dir": "rtl" if rtl else "ltr",
-           "runs": runs, **({"hang": was["hang"]} if was.get("hang") else {})}
+           "runs": runs, **({"hang": was["hang"]} if was.get("hang") else {}), **({"first": para["first"]} if para.get("first") else {})}
     if para.get("number") is not None:
         out.update(list="number", start=para["number"], hang=max(para.get("hang") or 1.6, 0.62 * len(str(para["number"])) + 0.75))
     return out
@@ -226,7 +227,7 @@ def _cover(sheet: Sheet, path, was: dict, passwords) -> None:
                     "iw": iw, "ih": ih, "orient": orient, "format": fmt, "_image": img})
 
 
-def _place(work: Work, path: Path, passwords) -> dict:
+def _place(work: Work) -> dict:
     size = work.spots[0].item["font"]["size"]
     used = round(max(4.0, size * work.scale), 2)
     over = 0.0
@@ -241,7 +242,6 @@ def _place(work: Work, path: Path, passwords) -> dict:
         it.update(paras=share, auto=True)
         if spot.sheet.scan:
             del pg.arr[at]
-            _cover(spot.sheet, path, was, passwords)
             at = None
         if abs(was["rot"]) <= 1:
             it["y"] = round(was["_base"] - items.baseline({"font": it["font"], "_fi": own}), 3)
@@ -432,7 +432,8 @@ def build(p: dict, path: Path, out: Path, *, passwords: list[str] | None = None,
                 font.pop("orig", None)
                 font["family"] = draw_with(font["family"])
             it["font"] = font
-            align = sheet.area.align(q, q["paras"][0]["align"], q["_lines"])
+            fullest = max((sheets[g["page"]].found[g["key"]] for g in x.para["frames"]), key=lambda v: v["_lines"])
+            align = sheet.area.align(q, fullest["paras"][0]["align"], fullest["_lines"])
             it["paras"] = items._norm_paras([_para(x.para, {**q["paras"][0], "align": align}, _worn(x.runs, font["family"]), rtl, was_rtl)], font)
             left, wide = sheet.area.frame(q, align, q["_lines"])
             it.update(x=round(left, 3), w=round(wide, 3))
@@ -445,9 +446,12 @@ def build(p: dict, path: Path, out: Path, *, passwords: list[str] | None = None,
                 _fit(x, limit)
         step()
     _even(works)
+    for sheet in sheets.values():
+        for key in keys[sheet.n] if sheet.scan else ():
+            _cover(sheet, path, sheet.found[key], passwords)
     said: list[dict] = []
     for n in pages:
-        said += [_place(x, path, passwords) for x in works if x.para["page"] == n]
+        said += [_place(x) for x in works if x.para["page"] == n]
         if boxes.get(n):
             said += _items(sheets[n], boxes[n], limit, rtl, was_rtl, draw_with)
         step()

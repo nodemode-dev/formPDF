@@ -268,7 +268,7 @@ def detect(page, w, content=None, flow=None) -> list[dict]:
         lh = round(max(0.8, min(4.0, (p[0].v - p[1].v) / size)), 3) if len(p) > 1 else 1.2
         if bullet:
             start = next((x.u0 for x in p[0].glyphs if x.g.text.strip() and x.g.text not in BULLETS), p[0].u0 + 1.6 * size)
-        para = {"align": _align(p), "list": "bullet" if bullet else "none", "level": 0,
+        para = {"align": _align(p) if flow is None else flow.align(p), "list": "bullet" if bullet else "none", "level": 0,
                 **({"hang": round(max(0.3, (start - p[0].u0) / size), 3)} if bullet else {}),
                 "runs": [{"t": r["t"], **({"b": True} if r["_s"][0] else {}), **({"i": True} if r["_s"][1] else {}),
                           **({"color": r["_s"][2]} if r["_s"][2] != color else {}),

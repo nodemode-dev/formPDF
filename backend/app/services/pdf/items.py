@@ -295,8 +295,9 @@ def layout(it: dict) -> tuple[list[dict], float]:
         spoken = bool(para.get("dir")) and (rtl or any(bidi.has_rtl(p["t"]) for word in words for p in word))
         if spoken:
             words = _ordered(words, font, rtl)
+        lead = 0.0 if cont or hung else min(size * float(para.get("first") or 0), avail / 2)
         rows: list[list[list[dict]]] = [[]]
-        widths: list[float] = [0.0]
+        widths: list[float] = [lead]
         starts: list[int | None] = [0]
         for wi, word in enumerate(words):
             ww = _width(word, family, size, fi, ob)
@@ -337,6 +338,10 @@ def layout(it: dict) -> tuple[list[dict], float]:
             gaps = sum(1 for wdx in row if wdx[0].get("space"))
             extra = 0.0
             x = margin = 0.0 if rtl else left
+            if lead and n == 0:
+                x = x if rtl else x + lead
+                if align == "center":
+                    wd -= lead
             if align == "center":
                 x = margin + (avail - wd) / 2
             elif align == "right" or (align == "justify" and rtl and (last or not gaps)):
@@ -607,6 +612,7 @@ def _norm_paras(v, font: dict) -> list[dict]:
         out.append({"align": p.get("align") if p.get("align") in ALIGNS else "left", "list": p.get("list") if p.get("list") in LISTS else "none",
                     "level": int(_f(p.get("level"), 0, 0, 6)), "runs": runs or [{"t": ""}],
                     **({"dir": p["dir"]} if p.get("dir") in ("ltr", "rtl") else {}),
+                    **({"first": round(_f(p.get("first"), 0, 0, 8), 3)} if p.get("first") else {}),
                     **({"hang": round(_f(p.get("hang"), 1.6, 0.3, 4), 3)} if p.get("hang") is not None else {}),
                     **({"start": int(_f(p.get("start"), 1, 1, 9999))} if p.get("start") is not None and p.get("list") == "number" else {})})
     return out or [{"align": "left", "list": "none", "level": 0, "runs": [{"t": ""}]}]

@@ -3,8 +3,9 @@ import re
 from collections import Counter
 
 from pypdf import PdfWriter
+from pypdf.generic import ContentStream, DecodedStreamObject, DictionaryObject, NameObject
 
-from app.services.pdf import core, items, layout, textedit
+from app.services.pdf import core, items, layout, ocr, textedit
 from app.services.pdf.content import interp
 
 from . import lib
@@ -154,6 +155,35 @@ def _nested(page, w) -> int:
     return sum(1 for g in interp.walk(page, w).glyphs if g.where and g.text.strip() and g.render != 3)
 
 
+def open_layer(w: PdfWriter, page) -> None:
+    """Puts the recognised text of a scan, which formpdf keeps in a form of its own, among the page's own operators."""
+    if not ocr.has_layer(page):
+        return
+    res, xo = items._resources(page)
+    fonts = res.get("/Font")
+    fonts = DictionaryObject(fonts.get_object()) if fonts is not None else DictionaryObject()
+    arr = items._entries(w, page)
+    for i, ref in enumerate(arr):
+        if ocr.KEY not in ref.get_object():
+            continue
+        outer = ContentStream(ref.get_object(), w).operations
+        name = next((o[0] for o, op in outer if op == b"Do"), None)
+        if name is None or name not in xo:
+            continue
+        form = xo[name].get_object()
+        own = form.get("/Resources", DictionaryObject()).get_object().get("/Font", DictionaryObject()).get_object()
+        for f in own:
+            fonts[NameObject(f"/FpL{i}_{str(f)[1:]}")] = own.raw_get(f)
+        inner = [([NameObject(f"/FpL{i}_{str(o[0])[1:]}"), *o[1:]] if op == b"Tf" else o, op) for o, op in ContentStream(form, w).operations]
+        cs = ContentStream(None, w)
+        cs.operations = [x for step in outer for x in (inner if step[1] == b"Do" else [step])]
+        new = DecodedStreamObject()
+        new.set_data(cs.get_data())
+        arr[i] = w._add_object(new)
+        del xo[name]
+    res[NameObject("/Font")] = fonts
+
+
 def extract(path, language: str, passwords: list[str] | None = None, progress=None, cancelled=lambda: False) -> dict:
     r = core.reader(path, passwords)
     w = PdfWriter(clone_from=r)
@@ -190,6 +220,7 @@ def extract(path, language: str, passwords: list[str] | None = None, progress=No
     for n in range(1, total + 1):
         if cancelled():
             raise InterruptedError
+        open_layer(w, w.pages[n - 1])
         pg = items.Page(w, n)
         ops, _ = pg.base_ops()
         it = interp.Interpreter(w, forms=False)
@@ -206,6 +237,7 @@ def extract(path, language: str, passwords: list[str] | None = None, progress=No
             raw.append({"id": f"p{n}.{k}", "page": n, "key": p["key"], "runs": para["runs"], "lane": (n, p.get("_lane", -1)),
                         "full": lines[-1].u1 >= max(ln.u1 for ln in lines) - 2 * lines[0].size,
                         "more": {"size": p["font"]["size"], "align": para["align"], "lines": p["_lines"], "frames": [{"page": n, "key": p["key"]}],
+                                 **({"first": flow.first(lines)} if flow.first(lines) else {}),
                                  **({"hang": round((after - lines[0].u0) / p["font"]["size"], 3)} if after else {}),
                                  **({"list": para["list"]} if para["list"] != "none" else {}), **({"scan": True} if flow.scan else {})}})
         for _, v in pg.items():
