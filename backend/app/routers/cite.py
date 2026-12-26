@@ -11,6 +11,7 @@ from app.services.formcite import CiteError
 from app.services.pdf import cites, core, docs
 
 router = APIRouter(prefix="/api/cite", tags=["cite"])
+EMPTY = ("", "untitled", "anonymous", "(anonymous)", "unknown", "user", "admin")
 
 
 class Pair(BaseModel):
@@ -70,7 +71,8 @@ def _about(doc_id: str) -> dict:
     for other in (docs.root() / f"{meta.get('root')}.pdf", Path(meta["path"]) if meta.get("path") else None):
         if other is not None and other.is_file():
             files.add(other)
-    return {"title": info.get("title") or Path(meta.get("name") or "").stem, "author": info.get("author"), "sha256": [_sha(f) for f in files],
+    title, author = (v if str(v or "").strip().lower() not in EMPTY else "" for v in (info.get("title"), info.get("author")))
+    return {"title": title or Path(meta.get("name") or "").stem, "author": author, "sha256": [_sha(f) for f in files],
             **({kind: ident} if kind else {})}
 
 
