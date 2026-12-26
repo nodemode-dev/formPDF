@@ -8,6 +8,7 @@ import { confirmAction, Dialog } from './dialogs';
 import { language, languages, setLanguage, t } from './i18n';
 import { isLang } from './i18n/langs';
 import { el, escapeHtml, patchList, q, setChecked, setClass, setDisabled, setHidden, setHtml, setText, setValue } from './dom';
+import { FormCiteAccount } from './formcite';
 import { icon } from './icons';
 import { keepInside, movable, railKeys } from './prefs-frame';
 import { keyHeaders } from '../io/window-key';
@@ -98,6 +99,7 @@ const copyBtn = (): string => `<button class="fs-btn fs-btn-sm fs-btn-ghost fs-d
 
 class PreferencesDialog extends Dialog {
   private h: AgentHooks | null = null;
+  private readonly formcite = new FormCiteAccount();
   private readonly themes: HTMLElement;
   private readonly themeName: HTMLElement;
   private readonly accents: HTMLElement;
@@ -165,6 +167,7 @@ class PreferencesDialog extends Dialog {
 <p class="fs-note fs-dlg-plug-note">Plug-ins are folders in the Formpdf plugins folder. A plug-in runs code on this computer with formpdf's access to your files, so it stays off until you allow it, and asks again if it changes.</p>
 <div class="fs-dlg-plugs"></div>
 </section>
+<section class="fs-prefs-group fs-dlg-formcite" data-in="Plugins"><h3 class="fs-prefs-label" data-no-i18n>FormCite</h3></section>
 <section class="fs-prefs-group" data-in="AI"><h3 class="fs-prefs-label">AI</h3>
 <p class="fs-note fs-dlg-ai-note">The Assistant tab asks questions, summarises, drafts presentations and makes pictures with the provider you choose. Nothing is sent anywhere until you choose one and use it.</p>
 <label class="fs-field"><span>Provider</span><select class="fs-input fs-dlg-ai-provider"><option value="off">Off</option><option value="agent">Your agent (Claude Code, Codex, OpenCode, Cursor, Antigravity or Grok Build)</option><optgroup label="Providers" class="fs-dlg-ai-presets"></optgroup><optgroup label="Your providers" class="fs-dlg-ai-customs"></optgroup><option value="custom:new">Add your own provider (OpenAI-compatible)…</option></select></label>
@@ -195,6 +198,7 @@ class PreferencesDialog extends Dialog {
 <div class="fs-dlg-net"></div>
 </section>
 </div></div>`);
+    q(box, '.fs-dlg-formcite').appendChild(this.formcite.root);
     this.body.appendChild(box);
     this.pages = q(box, '.fs-prefs-pages');
     const inSection = (name: string): HTMLElement[] => Array.from(this.pages.querySelectorAll<HTMLElement>(`:scope > [data-in="${name}"]`));
@@ -235,7 +239,7 @@ class PreferencesDialog extends Dialog {
     });
     for (const b of Array.from(this.themes.querySelectorAll<HTMLElement>('[data-theme-id]'))) { b.setAttribute('type', 'button'); b.setAttribute('aria-label', b.title); }
     this.button('Done', 'primary', () => this.close());
-    this.onClose = () => this.expandGears(false);
+    this.onClose = () => { this.expandGears(false); this.formcite.stop(); };
     q(box, '[data-f="touragain"]').addEventListener('click', () => {
       if (this.h?.tourAgain?.()) this.close();
       else setText(q(box, '.fs-dlg-tour-say'), 'The tour starts the next time you open the agent dock.');
@@ -615,6 +619,7 @@ class PreferencesDialog extends Dialog {
     this.showSection(this.current || 'General', 'auto');
     this.queueWire();
     void this.loadPlugs();
+    void this.formcite.refresh();
     void this.loadClaude();
     void api.get<{ clients: SeenAgent[] }>('/api/mcp/status').then((s) => this.fillSeen(s.clients)).catch(() => undefined);
     void api.settings().catch((): Settings => ({})).then((s) => {

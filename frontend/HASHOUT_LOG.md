@@ -1308,4 +1308,12 @@ The menu stays only where text is typed, form fields on a PDF page among them. `
 
 A page an extension draws is a sandboxed frame of another origin, which the page cannot reach. In the desktop app the shell does it: `src-tauri/src/browser_menu.rs` (the family's file, unchanged) runs the same rule in every frame of the window through `initialization_script_for_all_frames`. The sandbox stays as it is. In a browser tab an extension's page keeps the browser's menu.
 
+## 171. Citations in Edit PDF · _unreleased, logged 2026-12-26 (tools/cite.ts new; ui/formcite.ts new; tools/richtext.ts CiteMark, runHtml, styleOf, collect, TextEditor.insert; tools/content.ts writingAt, writeRuns, selectText, finishEdit; ui/app-dialogs.ts)
+
+A citation in text being edited is a span the caret cannot enter (`contenteditable="false"`), so typing next to it never becomes part of it; Backspace removes it whole. A bibliography stays editable, since a person may want to correct an entry, and Update citations writes it again.
+
+A click outside the page editor ends the edit, and the panel shows one section at a time, so the way in from an edit is a button in the Text section's own row (`fs-insert-citation`). The dialog carries `data-keeps-text`, which the content tool's listener leaves alone, so a citation can be searched for and put at the caret. When an edit that holds or held a citation is saved, `fs-cites-changed` runs Update citations without a message, because a new citation can change the numbers of the ones after it. That is a second undo step.
+
+Preferences and Connect to FormCite use the same account block. FormCite's sentences are written in both the engine and `CITE_SAYS`, so that the page translator has them as keys. The engine's citation actions are not recorded into action lists: their items belong to one library.
+
 

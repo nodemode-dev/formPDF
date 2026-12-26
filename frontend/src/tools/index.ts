@@ -4,6 +4,7 @@ import './measure';
 import './exports';
 import './spell';
 import './content';
+import './cite';
 import './formalign';
 import './ocr';
 import './certsign';
