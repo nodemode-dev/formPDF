@@ -1292,17 +1292,17 @@ Opening Preferences read every provider's key from the keychain only to say whet
 NetDocuments and DocuSign sign-ins fell back to a plain JSON file, readable only by the person, where there was no keychain or it did not keep the value. That file is now sealed with the same AES-GCM key as the provider keys, and a plain one is sealed the first time it is read. When the keychain cannot keep a new sign-in, its older one there is removed, so `load` cannot find the stale one first.
 
 
-## 167. Right-to-left, Chinese, Japanese and shaped text in page items · _unreleased, logged 2026-12-26 (services/pdf/bidi.py new; services/pdf/items.py _layout_runs, _ordered, _visual, layout, split_story, _text_form, _norm_paras; services/pdf/fontkit.py whole, shaped_width)
+## 167. Right-to-left, Chinese, Japanese and shaped text in page items · _v0.75.0, logged 2026-12-26 (services/pdf/bidi.py new; services/pdf/items.py _layout_runs, _ordered, _visual, layout, split_story, _text_form, _norm_paras; services/pdf/fontkit.py whole, shaped_width)
 
-kind: feature · logged: unreleased · 2026-12-26
+kind: feature · logged: v0.75.0 · 2026-12-26
 
 A paragraph may carry `dir` (ltr or rtl) and `first` (a first-line indent in ems). Only a paragraph with `dir` goes the new way; every other one is laid out exactly as before, because `textedit` reads right-to-left page text in the order it is drawn and existing items hold it like that. `bidi.py` is formpdf's own reading of UAX #9 for one paragraph with no embedding controls (which text from a PDF does not hold): reportlab's own right-to-left support wants rlbidi, a FriBidi build, which is LGPL. Arabic letters join through the presentation forms, whose table comes from `unicodedata`, so it needs no package and works on Android; a form the font lacks stays a plain letter. Devanagari, Bengali and the like need HarfBuzz: reportlab shapes them when uharfbuzz is there, and a translated copy is refused with the reason when it is not. In right-to-left runs a mark is drawn before its letter, which is where such fonts expect the pen. Lines may end between Chinese, Japanese and Thai characters, but not before a closing mark or after an opening one; Thai breaks between letter groups, not words, because there is no Thai dictionary here.
 
 Each such line is wrapped in a `/Span` with ActualText (ISO 32000-2, 14.9.4) holding its words in reading order, since the drawn glyphs are in visual order. PDFium still gives the words of a line in the order they stand on the page.
 
-## 168. Translating a PDF · _unreleased, logged 2026-12-26 (services/translate/ new; routers/translate.py new; services/pdf/textedit.py detect, convert_many flow; routers/mcp.py GUIDE, MORE_ARGS, PATH_KEYS, _export; setup/translate.py)
+## 168. Translating a PDF · _v0.75.0, logged 2026-12-26 (services/translate/ new; routers/translate.py new; services/pdf/textedit.py detect, convert_many flow; routers/mcp.py GUIDE, MORE_ARGS, PATH_KEYS, _export; setup/translate.py)
 
-kind: feature · logged: unreleased · 2026-12-26
+kind: feature · logged: v0.75.0 · 2026-12-26
 
 **Whole sentences.** `textedit.detect` groups lines for editing in place, where a wrong join costs little. A translation needs whole paragraphs, so `flow.Flow` groups them again under the same keys, passed to `detect` and `convert_many` so both sides see the same paragraphs. It keeps a raised note number with its word, joins a first-line indent and a hanging number to their paragraph, and parts table rows (by the rule between them, or by the room beside a short line), addresses and list entries. `segments._whole` joins a paragraph that runs on in the next column or page; `split_story` divides its translation between the same frames. Reading order comes from `flow._gutter`, which wants running text on both sides of a gap, so a table is read row by row and not as columns; `layout.xycut` works on words and lost the columns when a line of one stood level with a gap in the other.
 
@@ -1316,15 +1316,15 @@ Text inside a nested form drawing, or in a font that does not say which characte
 
 `compose` is not used for the copy: it sets a new document in one column, which loses the table, the notes and the page numbers a translated copy must keep.
 
-## 169. formtranslate and the machine translation runtime · _unreleased, logged 2026-12-26 (setup/formtranslate.py, backend/formtranslate.json, core/vendored.py new; requirements_translate.txt new; oc_install, freeze_backend, build_android, notices.py)
+## 169. formtranslate and the machine translation runtime · _v0.75.0, logged 2026-12-26 (setup/formtranslate.py, backend/formtranslate.json, core/vendored.py new; requirements_translate.txt new; oc_install, freeze_backend, build_android, notices.py)
 
-kind: build · logged: unreleased · 2026-12-26
+kind: build · logged: v0.75.0 · 2026-12-26
 
 `setup/formtranslate.py` is the library's own copy of the family's installer and puts the package in `backend/vendor`, which Git ignores; `vendored.add` puts that folder first on the path: the scripts in `setup/` have their own folder there, and `setup/formtranslate.py` has the library's name. ctranslate2, sentencepiece and uharfbuzz are apart from the engine's requirements: an install goes on without them, a release build does not, and Android has no wheel for them. Without them, or without a model, everything but machine translation works and `/api/translate/status` says why.
 
-## 170. A translated copy with citations, and what the review changed · _unreleased, logged 2026-12-26 (services/translate/build.py _tell, _recite, _para, _items; services/translate/area.py frame; services/translate/segments.py own_codes, extract; services/translate/projects.py; services/pdf/bidi.py _brackets)
+## 170. A translated copy with citations, and what the review changed · _v0.75.0, logged 2026-12-26 (services/translate/build.py _tell, _recite, _para, _items; services/translate/area.py frame; services/translate/segments.py own_codes, extract; services/translate/projects.py; services/pdf/bidi.py _brackets)
 
-kind: fix · logged: unreleased · 2026-12-26
+kind: fix · logged: v0.75.0 · 2026-12-26
 
 A bibliography over several pages is one story in linked boxes, kept in the first. `_items` fitted the whole story into that box, so the others kept their old text and entries stood twice. Linked boxes now go to `edit_items` after the copy is written, which divides the story and adds or removes pages where the boxes grow; their text is not made smaller.
 
@@ -1340,9 +1340,9 @@ A centred line widens until text level with it, not until text near it: the head
 
 `bidi.py` was checked against Unicode's BidiCharacterTest and BidiTest 18.0.0. Without embedding controls 91,589 of 91,596 character cases and all class cases but those with a tab agree. Not covered, on purpose: embedding, override and isolate controls, tabs, the deprecated angle brackets U+2329 and U+232A, and more than 63 nested brackets.
 
-## 166. Citations from FormCite · _unreleased, logged 2026-12-26 (services/formcite.py new; services/pdf/cites.py, citemark.py new; routers/cite.py new; items.py _norm_paras, _layout_runs, _runs_of; mcp.py _mutating, MORE_ARGS, GUIDE)
+## 166. Citations from FormCite · _v0.75.0, logged 2026-12-26 (services/formcite.py new; services/pdf/cites.py, citemark.py new; routers/cite.py new; items.py _norm_paras, _layout_runs, _runs_of; mcp.py _mutating, MORE_ARGS, GUIDE)
 
-kind: feature · logged: unreleased · 2026-12-26
+kind: feature · logged: v0.75.0 · 2026-12-26
 
 FormPDF talks to FormCite over its cite service only, as host `formpdf`; FormCite is GPL and none of its code is here. The token goes through `connect.store`, so it is in the keychain, or sealed in `Connect/formcite.json`. The client speaks plain `http.client` to 127.0.0.1, never through a proxy, and the port comes from FormCite's `engine.json`.
 

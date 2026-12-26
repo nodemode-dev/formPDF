@@ -1308,7 +1308,7 @@ The menu stays only where text is typed, form fields on a PDF page among them. `
 
 A page an extension draws is a sandboxed frame of another origin, which the page cannot reach. In the desktop app the shell does it: `src-tauri/src/browser_menu.rs` (the family's file, unchanged) runs the same rule in every frame of the window through `initialization_script_for_all_frames`. The sandbox stays as it is. In a browser tab an extension's page keeps the browser's menu.
 
-## 171. The Translate tab · after _v0.74.1, no release (tools/translate.ts; translate/api.ts, store.ts, list.ts, locate.ts, dialogs.ts; styles/translate.css; pdf/tools.ts Tool.text, ToolHost.open; pdf/workbench.ts key, the translate set; pdf/workspace.ts Translate; automation/command-meta.ts; ui/i18n.ts translateText)
+## 171. The Translate tab · _v0.75.0, logged 2026-12-26 (tools/translate.ts; translate/api.ts, store.ts, list.ts, locate.ts, dialogs.ts; styles/translate.css; pdf/tools.ts Tool.text, ToolHost.open; pdf/workbench.ts key, the translate set; pdf/workspace.ts Translate; automation/command-meta.ts; ui/i18n.ts translateText)
 
 Five sections in one tab, shown by the pane's own chips: Segments, Checks, Terms, Copy and files, Models. `store.ts` holds the translation and never touches the page; `tools/translate.ts` paints what it says changed. The PDF is never changed, so nothing here goes in the workbench history.
 
@@ -1326,7 +1326,7 @@ Match strength 1.01 (same text, same neighbours) shows as Match 101%.
 
 Under a built copy stand the engine's findings beside the misfits (`api.ts said`): what is not translated, signatures left out, letters no font draws, the project's notes. "All the text fits." alone read as "all is well". They are kept in the project's `built`, so they are there after a restart. `fresh()` comes before a pretranslate, a check, an import and a copy: when the open PDF is another version than the project's, the engine reads it again and carries the translations over. The choice of no model is stored as `none`; an empty model means the engine chooses.
 
-## 172. Citations in Edit PDF · _unreleased, logged 2026-12-26 (tools/cite.ts new; ui/formcite.ts new; tools/richtext.ts CiteMark, runHtml, styleOf, collect, TextEditor.insert; tools/content.ts writingAt, writeRuns, selectText, finishEdit; ui/app-dialogs.ts)
+## 172. Citations in Edit PDF · _v0.75.0, logged 2026-12-26 (tools/cite.ts new; ui/formcite.ts new; tools/richtext.ts CiteMark, runHtml, styleOf, collect, TextEditor.insert; tools/content.ts writingAt, writeRuns, selectText, finishEdit; ui/app-dialogs.ts)
 
 A citation in text being edited is a span the caret cannot enter (`contenteditable="false"`), so typing next to it never becomes part of it; Backspace removes it whole. A bibliography stays editable, since a person may want to correct an entry, and Update citations writes it again.
 

@@ -2,6 +2,23 @@
 
 FormPDF's releases from 0.70.0 on. Earlier releases are described in their release commits and in `backend/HASHOUT_LOG.md` and `frontend/HASHOUT_LOG.md`.
 
+## 0.75.0
+
+FormPDF translates a PDF into a copy that keeps its layout, and cites from your FormCite library.
+
+### New
+
+- Translate tab: the PDF as sentences beside its pages. Type a translation or take a suggestion, confirm it, and the page shows where the sentence stands. The original PDF is never changed.
+- Build translated copy makes a new PDF with the translations in place of the text. Text that needs more room gets smaller, down to 80%, and the places where it still does not fit are listed by page, with sentences that have no translation, signatures that were left out and letters no font on your computer draws.
+- A memory of what you translated before, a list of your own terms, and checks for missing marks, different numbers, unused terms, punctuation and length. XLIFF, TMX and TBX files go in and out, and terms also come in from CSV.
+- Machine translation on your own computer is optional. A model is downloaded only when you ask for one, with its licence and size shown first: M2M100 for any two of 41 languages (973 MB), or a smaller OPUS-MT model for one direction. Without a model everything else in the tab works.
+- The copy can be in Arabic, Hebrew, Chinese, Japanese or Korean, also from a language written the other way.
+- Citations in Edit PDF: search your FormCite library and cite in the text you are typing, on the page or in a comment, add a bibliography, and change the style or language of all of them later. FormPDF can also look for the open PDF in FormCite or add a record of it. Connect once in Preferences, Plugins; FormCite must be running on the same computer.
+- Citations stay citations in a translated copy, and are written in the copy's language when FormCite is running.
+- Agents and the command line translate too: the actions `translation`, `translate` and `to_xliff`, and `./formpdf translate`. They follow Agent access and the folders agents may use.
+
+There is no machine translation on Android, and the translated copy has been tried on Linux only. A scan needs Make searchable (OCR) before it can be translated. Words inside a nested drawing, or in a font that does not say which characters it draws, keep their own language, and the notes under the copy name the page.
+
 ## 0.74.1
 
 A small fix release.
