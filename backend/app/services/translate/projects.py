@@ -266,7 +266,7 @@ def pretranslate(p: dict, job, *, memory: bool = True, machine: bool = True, flo
             score = hits[0]["score"]
             with _lock:
                 if s["state"] == "new" or overwrite:
-                    s.update(target=hits[0]["target"], origin="memory", score=score, state="translated" if score >= 1 else "draft")
+                    s.update(target=segments.own_codes(hits[0]["target"], s["source"]), origin="memory", score=score, state="translated" if score >= 1 else "draft")
             done["memory" if score >= 1 else "fuzzy"] += 1
         else:
             rest.append(i)
@@ -314,7 +314,7 @@ def suggest(p: dict, sid: str, limit: int = 5) -> dict:
     if at is None:
         raise NotFound(sid)
     source = p["segments"][at]["source"]
-    out = [{"target": h["target"], "source": h["source"], "origin": "memory", "score": h["score"]}
+    out = [{"target": segments.own_codes(h["target"], source), "source": h["source"], "origin": "memory", "score": h["score"]}
            for h in lib.memory().lookup(source, p["src"], p["tgt"], limit=limit, **neighbours(p, at))]
     ready = lib.machine()
     why = ready["why"]

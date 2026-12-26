@@ -12,7 +12,7 @@ from starlette.datastructures import UploadFile
 from app.routers.pdf import _path, _pw, _reprotect
 from app.services import pdf as pdfsvc
 from app.services.pdf import docs
-from app.services.translate import agent, build, jobs, lib, projects, termbase  # noqa: F401
+from app.services.translate import agent, build, jobs, lib, projects, segments, termbase  # noqa: F401
 
 router = APIRouter(prefix="/translate")
 MAX_FILE = 1024 * 1024 * 1024
@@ -251,7 +251,8 @@ async def xliff_in(pid: str, request: Request) -> dict:
 
 @router.get("/memory/lookup")
 async def lookup(src: str, tgt: str, text: str, limit: int = 5, floor: float = 0.7, before: str | None = None, after: str | None = None) -> dict:
-    return {"matches": await _run(lambda: lib.memory().lookup(text, src, tgt, limit=max(1, min(50, limit)), floor=floor, before=before, after=after))}
+    found = await _run(lambda: lib.memory().lookup(text, src, tgt, limit=max(1, min(50, limit)), floor=floor, before=before, after=after))
+    return {"matches": [{**m, "target": segments.own_codes(m["target"], text)} for m in found]}
 
 
 async def _file(write, name: str, kind: str) -> FileResponse:

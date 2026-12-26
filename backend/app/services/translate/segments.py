@@ -146,6 +146,15 @@ def uncoded(text: str, codes: dict, base: tuple, look: dict | None = None) -> li
     return out
 
 
+def own_codes(target: str, source: str) -> str:
+    """A translation remembered from another sentence, without the codes this sentence does not have."""
+    mine = set(CODE.findall(source))
+    if mine.issuperset(CODE.findall(target)):
+        return target
+    out = CODE.sub(lambda m: m.group() if m.group(1) in mine else "\0", target)
+    return re.sub(r"\s*\0(?=\s|[.,;:!?)]|$)|\0", "", out).strip()
+
+
 def _translatable(text: str) -> bool:
     t = text.strip()
     return any(c.isalpha() for c in t) and not ONLY_ADDRESS.match(t) and not (len(t) == 1 and t.isascii())
