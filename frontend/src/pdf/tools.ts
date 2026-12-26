@@ -16,6 +16,7 @@ export interface ToolHost {
   activeTool(): PageTool | null;
   bar(text: string, choices: BarChoice[]): void;
   hideBar(): void;
+  open(id: string): void;
 }
 
 export interface Tool {
@@ -31,6 +32,7 @@ export interface Tool {
   commands?: (host: ToolHost) => Command[];
   page?: (pv: PageView, host: ToolHost) => void;
   rendered?: (pv: PageView, host: ToolHost) => void;
+  text?: (pv: PageView, host: ToolHost) => void;
 }
 
 export const TAB_WORDS: Record<Tab, string[]> = {
@@ -47,6 +49,7 @@ export const TAB_WORDS: Record<Tab, string[]> = {
   assistant: ['ai', 'ai assistant', 'ask', 'chat', 'summary', 'summarise', 'presentation', 'generate', 'image'],
   extensions: ['extensions', 'add-ons', 'plug-ins', 'formportal', 'form.ext'],
   access: ['accessibility', 'a11y', 'screen reader', 'tags', 'reading order', 'alt text', 'alternate text', 'pdf/ua', 'wcag', 'section 508'],
+  translate: ['translate', 'translation', 'language', 'segments', 'memory', 'terms', 'glossary', 'xliff', 'tmx', 'tbx'],
 };
 
 const TOOLS: Tool[] = [];
@@ -95,6 +98,10 @@ export function pageTools(pv: PageView, host: ToolHost): void {
 
 export function renderedTools(pv: PageView, host: ToolHost): void {
   for (const t of TOOLS) t.rendered?.(pv, host);
+}
+
+export function textTools(pv: PageView, host: ToolHost): void {
+  for (const t of TOOLS) t.text?.(pv, host);
 }
 
 export function syncTools(host: ToolHost): void {

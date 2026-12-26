@@ -1308,4 +1308,20 @@ The menu stays only where text is typed, form fields on a PDF page among them. `
 
 A page an extension draws is a sandboxed frame of another origin, which the page cannot reach. In the desktop app the shell does it: `src-tauri/src/browser_menu.rs` (the family's file, unchanged) runs the same rule in every frame of the window through `initialization_script_for_all_frames`. The sandbox stays as it is. In a browser tab an extension's page keeps the browser's menu.
 
+## 171. The Translate tab · after _v0.74.1, no release (tools/translate.ts; translate/api.ts, store.ts, list.ts, locate.ts, dialogs.ts; styles/translate.css; pdf/tools.ts Tool.text, ToolHost.open; pdf/workbench.ts key, the translate set; pdf/workspace.ts Translate; automation/command-meta.ts; ui/i18n.ts translateText)
+
+Five sections in one tab, shown by the pane's own chips: Segments, Checks, Terms, Copy and files, Models. `store.ts` holds the translation and never touches the page; `tools/translate.ts` paints what it says changed. The PDF is never changed, so nothing here goes in the workbench history.
+
+The list. `WindowedList` keeps the rows in view and six more; row n always sits in slot n % pool, so one row of scrolling patches one node, and rows are all 54 px so any row can be reached without measuring. All segments are fetched, 500 at a time, because filter and search look at source and target together. The first 500 are shown at once. The scroller has `will-change: transform`: without its own layer a software-drawn window repainted the panel on each frame (100 ms a frame at 4x CPU, 33 ms with it, 17 to 33 idle on the same loaded machine).
+
+Words in rows. `translateText` asked the language tables about every text before asking whether it may be translated at all. With segments going past, that ran every pattern on the person's own text; it now asks `skipped` first. The few words a row shows (Match 86%) are translated once and kept in `said`, and the row's side is `data-no-i18n`.
+
+Where a segment is on the page. The engine says which page. `locate.ts` finds the words in that page's own text layer, with spaces, line ends, hyphens and `{1}` marks left out, going forward through the page so a sentence that is there twice is found in its own place. A page is searched once, when its text is on screen. If the engine ever sends `rects`, those are used. The page scrolls only when the mark is not already in view, so stepping down a page does not jump.
+
+Saving. Typing saves after 600 ms, and leaving the segment saves at once. Requests go one batch at a time, in order. What failed for lack of an answer is kept and sent with the next change; what the engine refused (a locked segment) is dropped and said. Rows changed while a reload runs keep the person's version (`touched`). A confirmed segment's `also` list updates the others that say the same.
+
+Keys are commands, and `key` runs them before the typing check, since the caret is nearly always in the translation. None uses Ctrl+Alt: that is AltGr on many keyboards, and AltGr+2 or AltGr+C type characters. Alt+Shift with F, E, V, T, W or H is left alone because the menu bar opens on Alt and a letter.
+
+Match strength 1.01 (same text, same neighbours) shows as Match 101%.
+
 
