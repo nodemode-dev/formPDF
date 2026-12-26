@@ -18,7 +18,7 @@ import { toast } from '../ui/toast';
 const ROW = 54;
 const SIDE_ROW = 44;
 const STATES: Array<[SegState, string]> = [['new', 'Not translated'], ['draft', 'Draft'], ['translated', 'Translated'], ['reviewed', 'Reviewed'], ['approved', 'Approved']];
-const FILTERS: Array<[Filter, string]> = [['all', 'All segments'], ['todo', 'Not translated'], ['draft', 'Drafts'], ['done', 'Translated'], ['issues', 'With problems'], ['notes', 'With notes'], ['locked', 'Locked']];
+const FILTERS: Array<[Filter, string]> = [['all', 'All segments'], ['todo', 'Not translated'], ['draft', 'Draft'], ['done', 'Translated'], ['issues', 'With problems'], ['notes', 'With notes'], ['locked', 'Locked']];
 const RULES: Record<string, string> = {
   empty: 'Translation is empty', 'same-as-source': 'Same as the source', placeholder: 'Placeholder is missing or changed', number: 'Number is different', 'term-missing': 'Term not used',
   'term-forbidden': 'Term that must not be used', 'double-space': 'Double space', 'end-punctuation': 'Different punctuation at the end', length: 'Much longer or shorter',
@@ -243,7 +243,7 @@ function paintBuilt(): void {
   const root = roots['translate-files'], b = tr.built;
   setClass(q(root, '[data-t="copy"]'), 'is-off', !b);
   setText(q(root, '[data-t="copyname"]'), b ? b.name : '');
-  setText(q(root, '[data-t="fit"]'), !b ? '' : b.unfit.length ? `The text did not fit in ${b.unfit.length} places.` : 'All the text fits.');
+  setText(q(root, '[data-t="fit"]'), !b ? '' : b.unfit.length ? `Places where the text did not fit: ${b.unfit.length}` : 'All the text fits.');
   const paint = (n: HTMLElement, u: Unfit): void => { setText(q(n, '.fs-row-title'), `Page ${u.page}`); setText(q(n, '.fs-row-sub'), u.text); n.dataset.id = u.id; };
   patchList(q(root, '[data-t="unfit"]'), (b?.unfit ?? []).slice(0, 500), { key: (u) => `${u.page}|${u.id}`, create: (u) => { const n = sideRow(); n.tabIndex = 0; paint(n, u); return n; }, update: paint });
 }
@@ -282,7 +282,6 @@ function paintModels(): void {
     create: (m) => { const n = el('<div class="fs-row fs-tr-modelrow"><span class="fs-row-main"><span class="fs-row-title" data-no-i18n></span><span class="fs-row-sub" data-no-i18n></span></span><button class="fs-btn fs-btn-sm" type="button" data-t="model"></button><div class="fs-tr-bar"><i></i></div></div>'); paint(n, m); return n; },
     update: paint,
   });
-  setHidden(q(roots['translate-models'], '[data-t="none"]'), tr.models.length > 0);
   ask?.sync();
 }
 
@@ -398,7 +397,7 @@ function commands(): Command[] {
       run: (p) => { show('translate'); if (p?.id) goId(String(p.id)); else if (p?.number) { const s = tr.segs[Number(p.number) - 1]; if (!s) throw new Error(`no segment ${p.number}`); goId(s.id); } else q<HTMLElement>(main(), '[data-t="list"]').focus(); return here(); },
     },
     {
-      id: 'translate-segments', label: 'List segments', enabled: on, why,      params: { from: { type: 'integer', min: 1 }, count: { type: 'integer', min: 1, max: 500 }, state: { type: 'string', enum: FILTERS.map(([v]) => v) }, text: { type: 'string', description: 'only segments with this text' } },
+      id: 'translate-segments', label: 'Segments', enabled: on, why,      params: { from: { type: 'integer', min: 1 }, count: { type: 'integer', min: 1, max: 500 }, state: { type: 'string', enum: FILTERS.map(([v]) => v) }, text: { type: 'string', description: 'only segments with this text' } },
       run: (p) => {
         if (p?.state || p?.text !== undefined) setFilter((p?.state as Filter) ?? tr.filter, p?.text === undefined ? tr.search : String(p.text));
         const from = Number(p?.from ?? 1) - 1;
@@ -422,22 +421,22 @@ function commands(): Command[] {
     },
     {
       id: 'translate-pretranslate', label: 'Pretranslate', enabled: () => on() && !busy, why: () => busy || why(), mutates: true, params: { memory: { type: 'boolean' }, machine: { type: 'boolean' } },
-      run: async (p) => { const got = await work('Pretranslating', () => tr.pretranslate(p?.memory !== false, p?.machine !== false && tr.hasMachine())); return got; },
+      run: async (p) => { const got = await work('Pretranslate', () => tr.pretranslate(p?.memory !== false, p?.machine !== false && tr.hasMachine())); return got; },
     },
     {
-      id: 'translate-check', label: 'Check translation', enabled: () => on() && !busy, why: () => busy || why(),      run: async () => { const got = await work('Checking the translation', () => tr.check()); if (got) { checked = need().id; show('translate-checks'); paintIssues(); } return { problems: got }; },
+      id: 'translate-check', label: 'Check translation', enabled: () => on() && !busy, why: () => busy || why(),      run: async () => { const got = await work('Check translation', () => tr.check()); if (got) { checked = need().id; show('translate-checks'); paintIssues(); } return { problems: got }; },
     },
-    { id: 'translate-next-problem', label: 'Next problem', keys: ['Alt+Shift+P'], enabled: () => !!tr?.issues.length, why: () => 'No problems found', run: () => { const at = tr.issues.findIndex((i) => tr.indexOf(i.id) > tr.cur); goId(tr.issues[Math.max(0, at)].id); return here(); } },
+    { id: 'translate-next-problem', label: 'Next problem', keys: ['Alt+Shift+P'], enabled: () => !!tr?.issues.length, why: () => 'No problems found.', run: () => { const at = tr.issues.findIndex((i) => tr.indexOf(i.id) > tr.cur); goId(tr.issues[Math.max(0, at)].id); return here(); } },
     {
-      id: 'translate-build', label: 'Build translated copy', enabled: () => on() && !busy, why: () => busy || why(),      run: async () => { show('translate-files'); return work('Building the translated copy', () => tr.build()); },
+      id: 'translate-build', label: 'Build translated copy', enabled: () => on() && !busy, why: () => busy || why(),      run: async () => { show('translate-files'); return work('Build translated copy', () => tr.build()); },
     },
     { id: 'translate-open-copy', label: 'Open the translated copy', enabled: () => !!tr?.built, why: () => 'Build the translated copy first', risky: true, run: () => { if (tr.built) host.open(tr.built.id); } },
     { id: 'translate-save-copy', label: 'Save the translated copy…', enabled: () => !!tr?.built, why: () => 'Build the translated copy first', risky: true, run: () => { const b = tr.built; return b ? host.ctx.deliver(() => fetchBlob(pdfApi.fileUrl(b.id)),b.name || `${stem()}-${need().tgt}.pdf`) : null; } },
     { id: 'translate-export-xliff', label: 'Export XLIFF…', enabled: on, why, words: ['bilingual file'], run: async () => { const p = need(); await tr.flush(); await host.ctx.deliver(() => api.exportXliff(p.id), `${stem()}-${p.src}-${p.tgt}.xlf`); } },
-    { id: 'translate-import-xliff', label: 'Import XLIFF…', enabled: on, why, words: ['bilingual file'], mutates: true, run: async () => { const p = need(), f = await pickFile('.xlf,.xliff,.xml'); if (f) await work('Importing', async () => { await tr.flush(); await api.importXliff(p.id, f); await tr.load(); toast(`Imported ${f.name}`); }); } },
+    { id: 'translate-import-xliff', label: 'Import XLIFF…', enabled: on, why, words: ['bilingual file'], mutates: true, run: async () => { const p = need(), f = await pickFile('.xlf,.xliff,.xml'); if (f) await work('Import', async () => { await tr.flush(); await api.importXliff(p.id, f); await tr.load(); toast(`Imported ${f.name}`); }); } },
     { id: 'translate-export-tmx', label: 'Export memory (TMX)…', enabled: on, why, words: ['translation memory'], run: async () => { const p = need(); await tr.flush(); await host.ctx.deliver(() => api.exportTmx(p.src, p.tgt), `memory-${p.src}-${p.tgt}.tmx`); } },
-    { id: 'translate-import-tmx', label: 'Import memory (TMX)…', enabled: on, why, words: ['translation memory'], mutates: true, run: async () => { const p = need(), f = await pickFile('.tmx,.xml'); if (f) await work('Importing', async () => { await api.importTmx(f, p.src, p.tgt); await tr.suggest(); toast(`Imported ${f.name}`); }); } },
-    { id: 'translate-terms', label: 'Manage terms', enabled: on, why, words: ['glossary', 'term base'], run: () => { q<HTMLElement>(show('translate-terms'), 'input').focus(); return { terms: tr.terms }; } },
+    { id: 'translate-import-tmx', label: 'Import memory (TMX)…', enabled: on, why, words: ['translation memory'], mutates: true, run: async () => { const p = need(), f = await pickFile('.tmx,.xml'); if (f) await work('Import', async () => { await api.importTmx(f, p.src, p.tgt); await tr.suggest(); toast(`Imported ${f.name}`); }); } },
+    { id: 'translate-terms', label: 'Terms', enabled: on, why, words: ['glossary', 'term base'], run: () => { q<HTMLElement>(show('translate-terms'), 'input').focus(); return { terms: tr.terms }; } },
     {
       id: 'translate-add-term', label: 'Add term…', keys: ['Alt+Shift+A'], enabled: on, why, mutates: true, params: { source: { type: 'string' }, target: { type: 'string' }, note: { type: 'string' }, forbidden: { type: 'boolean', description: 'true for a translation that must not be used' } },
       run: async (p) => {
@@ -449,7 +448,7 @@ function commands(): Command[] {
       },
     },
     { id: 'translate-export-terms', label: 'Export terms (TBX)…', enabled: on, why, run: async () => { const p = need(); await host.ctx.deliver(() => api.exportTerms(p.src, p.tgt), `terms-${p.src}-${p.tgt}.tbx`); } },
-    { id: 'translate-import-terms', label: 'Import terms (TBX or CSV)…', enabled: on, why, mutates: true, run: async () => { const p = need(), f = await pickFile('.tbx,.csv,.xml'); if (f) await work('Importing', async () => { await api.importTerms(f, p.src, p.tgt); await tr.loadTerms(); toast(`Imported ${f.name}`); }); } },
+    { id: 'translate-import-terms', label: 'Import terms (TBX or CSV)…', enabled: on, why, mutates: true, run: async () => { const p = need(), f = await pickFile('.tbx,.csv,.xml'); if (f) await work('Import', async () => { await api.importTerms(f, p.src, p.tgt); await tr.loadTerms(); toast(`Imported ${f.name}`); }); } },
     { id: 'translate-models', label: 'Translation models', enabled: () => !!host.doc(), words: ['install model', 'download'], run: async () => { show('translate-models'); return { models: await tr.loadModels() }; } },
     { id: 'translate-install-model', label: 'Install a translation model', enabled: () => !!host.doc(), risky: true, params: { id: { type: 'string', required: true, description: 'model id, from translate-models' } }, run: async (p) => { show('translate-models'); if (p?.id) await tr.install(String(p.id)); return { models: tr.models }; } },
     { id: 'translate-remove-model', label: 'Remove a translation model', enabled: () => !!host.doc(), risky: true, params: { id: { type: 'string', required: true, description: 'model id, from translate-models' } }, run: async (p) => { show('translate-models'); if (p?.id) await tr.removeModel(String(p.id)); return { models: tr.models }; } },
@@ -544,11 +543,11 @@ function mountMain(root: HTMLElement, h: ToolHost): void {
 
 registerTool({
   id: 'translate', tab: 'translate', title: 'Segments',
-  section: () => `<div class="fs-tr-start"><strong>Translate this PDF</strong><p class="fs-note">Every sentence becomes a segment. You translate beside the page, with help from a memory, your terms and a model on this computer. The original stays as it is.</p>${btn('translate-new', 'New translation', 'plus', ' fs-btn-primary')}</div>
+  section: () => `<div class="fs-tr-start"><strong>Translate</strong><p class="fs-note">Every sentence becomes a segment. You translate beside the page, with help from a memory, your terms and a model on this computer. The original stays as it is.</p>${btn('translate-new', 'New translation', 'plus', ' fs-btn-primary')}</div>
 <div class="fs-tr-work">
 <div class="fs-tr-top"><select data-t="project" aria-label="Translation"></select>${tool('translate-new', 'New translation', 'plus')}${tool('translate-delete', 'Delete translation', 'delete')}</div>
 <div class="fs-tr-count"><span data-t="done"></span><span data-t="busy" role="status"></span></div><div class="fs-tr-bar is-on"><i></i></div>
-<div class="fs-tr-find"><label class="fs-search">${icon('search', 14)}<input type="search" data-t="search" placeholder="Search segments" aria-label="Search segments" spellcheck="false"></label><select data-t="filter" aria-label="Show">${FILTERS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></div>
+<div class="fs-tr-find"><label class="fs-search">${icon('search', 14)}<input type="search" data-t="search" placeholder="Search segments" aria-label="Search segments" spellcheck="false"></label><select data-t="filter" aria-label="State">${FILTERS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></div>
 <div class="fs-tr-list" data-t="list" role="listbox" aria-label="Segments" tabindex="0"><div class="fs-tr-tall" role="presentation"></div></div><p class="fs-note fs-tr-nothing" data-t="nothing" hidden>No segments match.</p>
 <div class="fs-tr-edit">
 <div class="fs-tr-head"><span data-t="where"></span><span class="fs-tr-problem" data-t="problem"></span><span class="fs-tr-from" data-t="from"></span>${tool('translate-previous', 'Previous segment', 'chevronUp')}${tool('translate-next', 'Next segment', 'chevronDown')}${tool('translate-lock', 'Lock segment', 'lock')}</div>
@@ -618,7 +617,7 @@ registerTool({
 
 registerTool({
   id: 'translate-models', tab: 'translate', title: 'Models',
-  section: () => `<p class="fs-note">A model runs on this computer. Your text is not sent anywhere; only the model itself is downloaded.</p><div class="fs-list" data-t="models"></div><p class="fs-note" data-t="none">No models to show.</p>`,
+  section: () => `<p class="fs-note">A model runs on this computer. Your text is not sent anywhere; only the model itself is downloaded.</p><div class="fs-list" data-t="models"></div>`,
   mount: (root) => {
     roots['translate-models'] = root;
     q(root, '[data-t="models"]').addEventListener('click', (e) => {

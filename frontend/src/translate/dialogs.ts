@@ -103,7 +103,7 @@ export class TermDialog extends Dialog {
   private id = '';
 
   constructor(private readonly tr: Translation) {
-    super('Term', 420);
+    super('Add term', 420);
     this.labels = [this.field('From', this.src), this.field('To', this.tgt)].map((f) => q(f, 'span'));
     this.field('Note', this.note);
     this.body.append(this.banned, this.err);
