@@ -63,10 +63,12 @@ def copy(src, out, *, args: dict | None = None, pages=None, passwords=None) -> d
             continue
     projects.save(p)
     done = projects.pretranslate(p, Quiet(args.get("__say")), memory=args.get("memory") is not False, machine=args.get("machine") is not False)
+    if done["why"] and not any(s["target"].strip() for s in p["segments"]):
+        raise ValueError(f"Nothing is translated, so there is no copy to make. {done['why']}")
     got = build.build(p, Path(str(src)), Path(str(out)), passwords=passwords, shrink=float(args.get("shrink") or build.SHRINK))
-    issues = projects.check(p)["issues"]
+    issues = [i for i in projects.check(p)["issues"] if i["rule"] != "empty"]
     left = got["untranslated"]
-    say = [f"{got['pages']} pages, {len(p['segments'])} sentences: {done['memory'] + done['fuzzy']} from the memory and {done['machine']} from the machine this time."]
+    say = [f"{got['pages']} page{'s' if got['pages'] != 1 else ''}, {len(p['segments'])} sentences: {done['memory'] + done['fuzzy']} from the memory and {done['machine']} from the machine this time."]
     if left:
         say.append(f"{len(left)} sentences have no translation and keep their own words ({', '.join(left[:12])}{' and more' if len(left) > 12 else ''})." + (f" {done['why']}" if done["why"] else ""))
     if unknown:

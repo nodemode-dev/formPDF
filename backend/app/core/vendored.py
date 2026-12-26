@@ -9,5 +9,5 @@ def add(name: str) -> None:
     for place in (vendor / name, vendor):
         if (place / name / "__init__.py").is_file():
             if str(place) not in sys.path:
-                sys.path.append(str(place))
+                sys.path.insert(0, str(place))
             return

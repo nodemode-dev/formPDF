@@ -193,7 +193,9 @@ class Flow:
         return "justify" if len(p) > 2 and all(abs(ln.u1 - p[0].u1) < tol for ln in p[:-1]) else "left"
 
     def runs(self, p: list[_Line], fonts: dict) -> list[dict]:
-        lines = [self._chars(ln, fonts) for ln in p]
+        whole = "".join(text_of(ln) for ln in p)
+        rtl = len(layout.RTL_RE.findall(whole)) * 2 > sum(c.isalpha() for c in whole)
+        lines = [self._chars(ln, fonts, rtl) for ln in p]
         out: list[dict] = []
 
         def put(ch: str, style: tuple) -> None:
@@ -217,7 +219,7 @@ class Flow:
         return [r for r in out if r["t"]]
 
     @staticmethod
-    def _chars(ln: _Line, fonts: dict) -> list[tuple[str, tuple]]:
+    def _chars(ln: _Line, fonts: dict, rtl: bool) -> list[tuple[str, tuple]]:
         chars: list[tuple[str, tuple]] = []
         prev = None
         main = Counter(round(x.size, 1) for x in ln.glyphs if x.g.text.strip()).most_common(1)
@@ -239,7 +241,7 @@ class Flow:
         while chars and chars[-1][0] == " ":
             chars.pop()
         text = "".join(c for c, _ in chars)
-        if len(layout.RTL_RE.findall(text)) * 2 > sum(c.isalpha() for c in text):
+        if rtl:
             levs = bidi.levels(text, True)
             chars = [(bidi.unshape(bidi.MIRROR.get(c, c) if levs[i] % 2 else c), s) for i in bidi.order(levs) for c, s in [chars[i]]]
         return chars
