@@ -3,6 +3,7 @@ import re
 import shutil
 import subprocess
 import threading
+import unicodedata
 import zlib
 from functools import lru_cache
 from pathlib import Path
@@ -274,6 +275,39 @@ def pick(text: str, family: str = "sans", bold: bool = False, italic: bool = Fal
         if covers(text, f, bold, italic):
             return f, font_name(f, bold, italic, text)
     return fam, font_name(fam, bold, italic, text)
+
+
+def whole(text: str, family: str, bold: bool = False, italic: bool = False) -> list[str]:
+    """The text cut into runs that one family can draw each; one run when a family covers it all or none covers a part."""
+    fam = _family(family)
+    order = [fam] + [f for f in FAMILIES if f != fam]
+    if any(covers(text, f, bold, italic) for f in order):
+        return [text]
+    out: list[tuple[str | None, str]] = []
+    for ch in text:
+        f = next((f for f in order if covers(ch, f, bold, italic)), None)
+        if out and (out[-1][0] == f or unicodedata.category(ch) == "Mn"):
+            out[-1] = (out[-1][0], out[-1][1] + ch)
+        else:
+            out.append((f, ch))
+    return [t for _, t in out]
+
+
+def _shaped(text: str, name: str, size: float):
+    from reportlab.lib.abag import ABag
+    from reportlab.pdfbase.ttfonts import shapeFragWord
+
+    return shapeFragWord([pdfmetrics.stringWidth(text, name, size), (ABag(fontName=name, fontSize=size), text)])
+
+
+def shaped_width(text: str, name: str, size: float) -> float:
+    return _shaped(text, name, size)[0]
+
+
+def shapes() -> bool:
+    from reportlab.pdfbase import ttfonts
+
+    return ttfonts.uharfbuzz is not None
 
 
 def available(system: bool = False) -> list[dict]:
