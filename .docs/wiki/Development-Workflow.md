@@ -9,7 +9,7 @@ How changes are made to FormPDF: the conventions every change follows, the check
 | Surgical edits | an existing file is changed by hand, one region at a time; no scripted edits |
 | No comments in code | near-zero comments; the reasoning goes in `frontend/HASHOUT_LOG.md`, `backend/HASHOUT_LOG.md` and `android/HASHOUT_LOG.md` (and the demos' own logs) |
 | Versions with dots | `v0.73.1`, the same on every version site |
-| Commits | one author and committer, `nodemode-ai <mackin@nodemode.ai>`, no co-author, session or "Generated with" line; Conventional Commits `type(scope): summary (x.y.z)` with a body, the version bump commit last |
+| Commits | nodemode-ai's own work has one author and committer, `nodemode-ai <mackin@nodemode.ai>`. A contributor, and any chat or agent working for one, commits under the contributor's own name and GitHub email; nobody re-authors, re-signs, squashes or rebases another person's commits. No co-author, session or "Generated with" line; Conventional Commits `type(scope): summary (x.y.z)` with a body, the version bump commit last |
 | Pull requests | merged into `main` with a merge commit through the owner's `fpush`; never squashed |
 | Commands | every window action is a command (group, description, when, params, mutates, risky), mirrored to `/api/commands`, so agents and the CLI get it too |
 | Translations | a changed English string is changed in every table in `frontend/src/ui/i18n/`; `python3 setup/i18n.py parity` must not get worse |
