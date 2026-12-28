@@ -1308,4 +1308,54 @@ The menu stays only where text is typed, form fields on a PDF page among them. `
 
 A page an extension draws is a sandboxed frame of another origin, which the page cannot reach. In the desktop app the shell does it: `src-tauri/src/browser_menu.rs` (the family's file, unchanged) runs the same rule in every frame of the window through `initialization_script_for_all_frames`. The sandbox stays as it is. In a browser tab an extension's page keeps the browser's menu.
 
+## 171. The Translate tab · _v0.75.0, logged 2026-12-26 (tools/translate.ts; translate/api.ts, store.ts, list.ts, locate.ts, dialogs.ts; styles/translate.css; pdf/tools.ts Tool.text, ToolHost.open; pdf/workbench.ts key, the translate set; pdf/workspace.ts Translate; automation/command-meta.ts; ui/i18n.ts translateText)
+
+Five sections in one tab, shown by the pane's own chips: Segments, Checks, Terms, Copy and files, Models. `store.ts` holds the translation and never touches the page; `tools/translate.ts` paints what it says changed. The PDF is never changed, so nothing here goes in the workbench history.
+
+The list. `WindowedList` keeps the rows in view and six more; row n always sits in slot n % pool, so one row of scrolling patches one node, and rows are all 54 px so any row can be reached without measuring. All segments are fetched, 500 at a time, because filter and search look at source and target together. The first 500 are shown at once. The scroller has `will-change: transform`: without its own layer a software-drawn window repainted the panel on each frame (100 ms a frame at 4x CPU, 33 ms with it, 17 to 33 idle on the same loaded machine).
+
+Words in rows. `translateText` asked the language tables about every text before asking whether it may be translated at all. With segments going past, that ran every pattern on the person's own text; it now asks `skipped` first. The few words a row shows (Match 86%) are translated once and kept in `said`, and the row's side is `data-no-i18n`.
+
+Where a segment is on the page. The engine says which page. `locate.ts` finds the words in that page's own text layer, with spaces, line ends, hyphens and `{1}` marks left out, going forward through the page so a sentence that is there twice is found in its own place. A page is searched once, when its text is on screen. If the engine ever sends `rects`, those are used. The page scrolls only when the mark is not already in view, so stepping down a page does not jump.
+
+Saving. Typing saves after 600 ms, and leaving the segment saves at once. Requests go one batch at a time, in order. What failed for lack of an answer is kept and sent with the next change; what the engine refused (a locked segment) is dropped and said. Rows changed while a reload runs keep the person's version (`touched`). A confirmed segment's `also` list updates the others that say the same.
+
+Keys are commands, and `key` runs them before the typing check, since the caret is nearly always in the translation. None uses Ctrl+Alt: that is AltGr on many keyboards, and AltGr+2 or AltGr+C type characters. Alt+Shift with F, E, V, T, W or H is left alone because the menu bar opens on Alt and a letter.
+
+Match strength 1.01 (same text, same neighbours) shows as Match 101%.
+
+Under a built copy stand the engine's findings beside the misfits (`api.ts said`): what is not translated, signatures left out, letters no font draws, the project's notes. "All the text fits." alone read as "all is well". They are kept in the project's `built`, so they are there after a restart. `fresh()` comes before a pretranslate, a check, an import and a copy: when the open PDF is another version than the project's, the engine reads it again and carries the translations over. The choice of no model is stored as `none`; an empty model means the engine chooses.
+
+## 172. Citations in Edit PDF · _v0.75.0, logged 2026-12-26 (tools/cite.ts new; ui/formcite.ts new; tools/richtext.ts CiteMark, runHtml, styleOf, collect, TextEditor.insert; tools/content.ts writingAt, writeRuns, selectText, finishEdit; ui/app-dialogs.ts)
+
+A citation in text being edited is a span the caret cannot enter (`contenteditable="false"`), so typing next to it never becomes part of it; Backspace removes it whole. A bibliography stays editable, since a person may want to correct an entry, and Update citations writes it again.
+
+A click outside the page editor ends the edit, and the panel shows one section at a time, so the way in from an edit is a button in the Text section's own row (`fs-insert-citation`). The dialog carries `data-keeps-text`, which the content tool's listener leaves alone, so a citation can be searched for and put at the caret. When an edit that holds or held a citation is saved, `fs-cites-changed` runs Update citations without a message, because a new citation can change the numbers of the ones after it. That is a second undo step.
+
+Preferences and Connect to FormCite use the same account block. FormCite's sentences are written in both the engine and `CITE_SAYS`, so that the page translator has them as keys. The engine's citation actions are not recorded into action lists: their items belong to one library.
+
+## 171. Closing asks to save, and slow actions keep your changes · _v0.74.2, logged 2026-12-25 (pdf/workbench.ts holdClose, commit; pdf/panels.ts; pdf/fill.ts; ui/native-menu.ts; ../../src-tauri capabilities/default.json)
+
+kind: fix · logged: v0.74.2 · 2026-12-25
+
+The window closed with unsaved work. onCloseRequested now asks Save, Close without saving or Cancel; the app menu's Quit is our own item that closes the window (PredefinedMenuItem Quit removed). If the page's code fails during the check, a document that reads as unchanged still closes. There is no time limit for a hung page, Quit from the macOS Dock and logout do not ask, and Android back is not covered. A slow result made from an older version is refused and only the comments and values that were sent are cleared; flush still clears form-editor changes made during the request. Dropdowns show the file's option names and store the codes.
+
+## 172. Dock 2.4.1, menus in a zoomed tab, reload and shutdown · _v0.74.2, logged 2026-12-25 (dock/; ui/menu.ts, dropdown.ts, ui-scale.ts; ../../src-tauri window_store.rs, win_job.rs, desktop_entry.rs, main.rs)
+
+kind: fix · logged: v0.74.2 · 2026-12-25
+
+The dock folder is at 2.4.1 and recovers from dropped connections and failed installs; its MANIFEST.json was edited by hand, the repo has no writer for it. Menu positions divide client coordinates by the root zoom. The window settings script keeps changes through a reload. The Windows job allows breakaway. The Linux menu entry quotes odd folder names. On unix the shell sends the engine SIGTERM and waits three seconds before the kill; it uses ps to tell that the pid is still our child, since CommandChild has no try_wait.
+
+## 173. A close the page does not answer, drafts, Quit and a stopped engine · _v0.74.2, logged 2026-12-25 (pdf/workbench.ts, form.ts, organize.ts, annotate.ts; ui/native-menu.ts; ../../src-tauri/src/main.rs close_heard, watch_close, quit, engine_gone)
+
+kind: fix · logged: v0.74.2 · 2026-12-25
+
+Supersedes the limits named in entry 171. The shell waits four seconds for the page to say it heard a close, then asks natively "Close anyway" or "Wait". Quit is the native menu item app-quit, handled by the shell, so a hung page can still be quit. Unapplied work is kept about 0.7 s after each change and offered again when that PDF is opened; Quit from the macOS Dock and logout rely on it. If the engine ends while the shell did not stop it, the shell says so and closes. Prepare form clears only what was sent, so changes made during the request stay.
+
+## 174. Right-click on selected text, right-to-left fields and dock 2.4.2 · _v0.74.2, logged 2026-12-25 (ui/browser-menu.ts; pdf/fill.ts; dock/)
+
+kind: fix · logged: v0.74.2 · 2026-12-25
+
+Selected text gets the system menu again. Form inputs use dir=auto. The dock folder is at 2.4.2, the same bytes as in the other apps.
+
 

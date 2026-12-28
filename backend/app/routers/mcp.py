@@ -16,11 +16,12 @@ from app.core import config, ids
 from app.routers import commands as cmdcat
 from app.routers import pdf as routes
 from app.routers.live import local_origin
-from app.services import agent_paths, bridge, claude_code, office
+from app.services import agent_paths, bridge, claude_code, guard, office
 from app.services import pdf as pdfsvc
 from app.services.pdf import actions, docs
 from app.services.pdf.sanitize import leftover as text_left
 from app.services.pdf.search import pattern as search_pattern
+from app.services.translate import agent as translation  # noqa: F401
 
 router = APIRouter()
 VERSIONS = ["2026-07-28", "2025-11-25"]
@@ -129,8 +130,20 @@ words now are (followed, in_place, left_out); export_changes writes a JSON chang
 layout app; highlights and underlines move with their words when edit_items changes page text (comments_followed); read inks lists the process and spot inks; read separation_preview
 {page, hide: inks to turn off} returns that page as a PNG data URL with those inks removed; ocr {dpi: 300, skip_text: true, deskew: true, redo: false, pages} (recognises scanned pages on this
 computer and adds invisible, searchable text; tilted full-page scans are straightened; get_context says whether OCR is installed).
+Citations (from the person's FormCite library, once they connect it in Preferences > Plugins > FormCite; cite_search asks them first): read cite_search
+{query, limit} gives item ids; insert_citation {ids, locators: {id: "12" | {locator, label: page | chapter | section | figure}}, style: apa | ieee | any style
+FormCite lists, locale: en-US, page, x, y, w, size, font, color, placement: text | comment}; insert_bibliography {page, x, y, w | new_page: true, title, ids (only
+these; default everything cited), style, locale}; update_citations {style, locale} formats every citation and bibliography in the PDF again, so numbers and
+languages stay right. A PDF has one citation style and language: a new one given to any of these is used for all of them. read citations lists each citation
+and bibliography with its page, text, item ids and boxes. Never type a citation yourself or edit its words; leave them out of translations.
 Export: split {ranges: ["1-3", "4-"], out: folder}; to_docx {out} (columns, lists, header and footer kept); to_pptx {out, text: true}
 (one slide per page: words as text boxes, rotated words as rotated boxes, shapes and pictures as PowerPoint objects); to_html {out, pictures}; to_rtf {out, pictures}; to_xlsx {out, tables_only}.
+Translate: read translation {target: de, source: auto, start, length, status: new | draft | ...} lists the PDF's sentences with their ids and what is translated
+(without target: the languages, the installed models and what is missing); translate {target, source, texts: [{id, text}], xliff: path, machine, memory: false to skip,
+shrink: 0.8 (smallest text size, as a share), out} writes a translated copy with the page's own layout and never changes the original: your texts first, then the
+person's translation memory, then the model on this computer. {1} and {2} in a sentence are formatting: keep every one, around the words it belongs to. The answer lists
+by page the text that did not fit, sentences left as they were, and what to check. When no model is installed, list the sentences, translate them yourself and pass texts.
+Scanned pages need ocr first. to_xliff {target, source, out} writes the sentences for a translator's tool; give the filled file back to translate as xliff.
 AI (only when the person chose a provider in Preferences > AI; you can usually answer yourself from text): ai_ask {question}, ai_summary {length},
 ai_outline {slides, brief, paths}, ai_deck {outline | slides, brief, paths} (export .pptx), ai_picture {prompt, page, x, y, w, h}. When the provider is
 "your agent", questions the person asks in the Assistant tab appear in get_context; read the PDF and reply with answer_question {id, text}, citing [p. N].
@@ -191,7 +204,7 @@ NO_ALWAYS = frozenset({"run_command", "run_commands", "extension_command"})
 NO_ALWAYS_ACTIONS = frozenset({"sign", "request_signatures", "run_list", "protect", "unlock"})
 SECRET_ARGS = frozenset({"password", "owner", "passwords"})
 SECRET_WORDS = frozenset({"password", "passwords", "passphrase", "pin", "secret", "token", "key", "apikey", "credential", "credentials", "auth", "cookie", "session", "private"})
-PATH_ARGS = frozenset({"path", "out", "other", "from", "xfdf", "profile"})
+PATH_ARGS = frozenset({"path", "out", "other", "from", "xfdf", "xliff", "profile"})
 _declined: dict[str, float] = {}
 ALWAYS_TOOLS: set[str] = set()
 _consent_lock: list = []
@@ -244,11 +257,11 @@ _MORE = {"description": "Used by some actions; resource formpdf://guide says whi
 MORE_ARGS = ("align", "anchor", "auto_rotate", "binding", "bleed_mm", "border", "by", "certify", "changes", "clear", "comments", "condition", "cont",
              "contact", "content", "creator", "data", "deskew", "dpi", "field", "fill", "fixes", "flavour", "from", "from_doc", "gray", "group",
              "grow_media", "h", "hang", "hide", "identity", "ids", "ignore", "image", "kind", "labels", "lang", "layout", "left", "length", "level",
-             "list", "location", "lock", "margin", "marked", "marks", "matches", "message", "min_size", "mode", "name", "names", "nup", "orientation",
-             "overlap", "overlay", "page", "pages_per_record", "paper", "percent", "picture", "points", "poster", "ppi", "profile", "reason", "rects",
-             "redo", "replies", "rot", "runs", "save", "scale", "scope", "section_names", "section_pages", "sections", "skip_caps", "skip_text", "split",
-             "stamp", "starts", "status", "steps", "subtitle", "suggest", "texts", "thread", "tile", "timestamp", "unpin", "unthread", "version", "w",
-             "width", "x", "xfdf", "y")
+             "limit", "list", "locale", "location", "locators", "lock", "machine", "margin", "marked", "marks", "matches", "memory", "message", "min_size", "mode", "name", "names",
+             "new_page", "nup", "orientation", "overlap", "overlay", "page", "pages_per_record", "paper", "percent", "picture", "placement", "points", "poster", "ppi", "profile",
+             "reason", "rects", "redo", "replies", "rot", "runs", "save", "scale", "scope", "section_names", "section_pages", "sections", "shrink", "skip_caps", "skip_text",
+             "source", "split", "stamp", "starts", "status", "steps", "style", "subtitle", "suggest", "target", "texts", "thread", "tile", "timestamp", "unpin", "unthread",
+             "version", "w", "width", "x", "xfdf", "xliff", "y")
 TOOLS = [
     _tool("get_context", "Show what formpdf has open", "What formpdf has open: the window's PDF (id, key, name, pages, current page, unsaved changes), PDFs agents opened, recent PDFs, whether agents may edit and the folders agents may use.", {},
           readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False),
@@ -354,7 +367,7 @@ def _mutating(name: str, args: dict) -> bool:
     if name in GATED:
         return True
     if name == "pdf":
-        return (args.get("action") in CHANGE_ACTIONS + EXPORT_ACTIONS or (args.get("action") == "attachments" and bool(args.get("save")))
+        return (args.get("action") in CHANGE_ACTIONS + EXPORT_ACTIONS or args.get("action") == "cite_search" or(args.get("action") == "attachments" and bool(args.get("save")))
                 or _plugin(args.get("action")))
     if name in ("run_command", "run_commands"):
         ids = [args.get("id")] if name == "run_command" else [s.get("id") for s in args.get("steps") or [] if isinstance(s, dict)]
@@ -750,6 +763,10 @@ async def _change(a: Agent, src: Source, action: str, args: dict, pages, land: b
     elif action == "organize":
         n = await asyncio.to_thread(pdfsvc.page_count, src.path, pw)
         items = _organize_items(args, n)
+        copied = [i["page"] for i in items if "page" in i]
+        twice = {p for p in copied if copied.count(p) > 1}
+        if twice and any(f["page"] in twice for f in await asyncio.to_thread(pdfsvc.read_fields, src.path, pw)):
+            extra["left"] = "form fields were not copied to the duplicated pages"
         fn, kw = pdfsvc.organize, dict(items=items, resolve=docs.path_of, passwords=pw)
     elif action == "protect":
         if not args.get("password") and not args.get("owner"):
@@ -792,7 +809,7 @@ async def _change(a: Agent, src: Source, action: str, args: dict, pages, land: b
         if action == "redact" and extra.get("matches"):
             extra["left"] = await _after_redact(docs.path_of(res["id"]), args, pages, pw)
         if action == "protect":
-            docs.update_meta(res["id"], protect={"password": kw["password"], "owner": kw.get("owner") or "", "permissions": kw.get("permissions")})
+            guard.keep_protection(res["id"], {"password": kw["password"], "owner": kw.get("owner") or "", "permissions": kw.get("permissions")})
         detail = _detail(res, extra)
         if not land:
             return {"id": res["id"], "label": label, "detail": detail}
@@ -927,7 +944,7 @@ async def _export(src: Source, action: str, args: dict, pages) -> dict:
         finally:
             agent_paths.drop_work_dir(work)
         got = got if isinstance(got, dict) else {}
-        return _ok(f"{plug.label}: wrote {out}.", {"path": str(out), **{k: v for k, v in got.items() if isinstance(v, (int, float, str, list))}})
+        return _ok(f"{plug.label}: wrote {out}.{' ' + str(got['say']) if got.get('say') else ''}", {"path": str(out), **{k: v for k, v in got.items() if isinstance(v, (int, float, str, list))}})
     ext = ".docx" if action == "to_docx" else ".pptx"
     dest = _planned(args, "out", lambda: _target(_out_file(src, args.get("out"), "", ext), args))
     work = agent_paths.new_work_dir()
@@ -1185,9 +1202,13 @@ def _save_file(args: dict) -> Path:
 async def t_save(a: Agent, args: dict) -> dict:
     src = _source({k: v for k, v in args.items() if k != "path"})
     dest = _planned(args, "out", lambda: _target(_save_file(args), args))
+    if dest.final.is_file() and await asyncio.to_thread(guard.encrypted, dest.final) and not guard.encrypted(docs.path_of(src.id)):
+        raise ToolError(f"{dest.final.name} is protected, and this copy has no password or restrictions. Save it under another "
+                        "name, or use protect first.")
     out = await asyncio.to_thread(_write, docs.path_of(src.id), dest)
     res = {"path": str(out), "bytes": os.path.getsize(docs.path_of(src.id))}
     docs.update_meta(src.id, saved=str(out))
+    await asyncio.to_thread(guard.saw, src.id, Path(out))
     if src.window:
         await bridge.window_call("saved", {"id": src.id}, 20)
     return _ok(f"Saved {src.name} to {res['path']} ({res['bytes'] // 1024} KB).", res)
@@ -1311,7 +1332,7 @@ def _unstring(args: dict) -> dict:
 
 
 _JSON_TYPES = {"string": str, "integer": int, "number": (int, float), "boolean": bool, "array": list, "object": dict}
-PATH_KEYS = {"compare": ("other",), "carry_comments": ("from",), "import_xfdf": ("xfdf",), "pdfx": ("profile",)}
+PATH_KEYS = {"compare": ("other",), "carry_comments": ("from",), "import_xfdf": ("xfdf",), "pdfx": ("profile",), "translate": ("xliff",)}
 ITEM_LISTS = ("add", "update")
 SOURCE_TOOLS = ("open_pdf", "pdf", "render_pages", "extract")
 

@@ -44,8 +44,14 @@ The formpdf mark, the stamps and the agent skills are original work of this repo
 | pypdfium2 with PDFium | Apache-2.0 or BSD-3-Clause; PDFium BSD-3-Clause | engine, rendering, redaction and image extraction |
 | pdfplumber, pdfminer.six | MIT | engine, text, layout and tables |
 | reportlab | BSD | engine, PDF composition |
+| uharfbuzz 0.57.0 with HarfBuzz | Apache-2.0 (uharfbuzz); HarfBuzz under the Old MIT licence, https://github.com/harfbuzz/harfbuzz/blob/main/COPYING | engine, joins and places the letters of form field text (desktop; no Android build, where Arabic is joined without it) |
 | rapidocr 3.10.0 with the PP-OCRv6 small detection and recognition models and the PaddleOCR mobile direction classifier | Apache-2.0 (code by the RapidOCR Authors; model weights by Baidu and the PaddleOCR rights holders, see its MODEL_LICENSES.md) | engine, text recognition (optional; installed by default) |
 | onnxruntime | MIT | engine, runs the OCR models on this computer |
+| formtranslate 0.1.0 (https://github.com/nodemode-dev/formai-binaries, `formtranslate/`), same owner: the translator copied from FormLingo, the translation memory, terms, exchange files and checks; fetched by `setup/formtranslate.py` from the pin in `backend/formtranslate.json` | Apache-2.0 | engine, translation |
+| ctranslate2 4.9.2 | MIT (SYSTRAN, the OpenNMT Authors); its Linux wheel carries libgomp (GPL-3.0 with the GCC Runtime Library Exception) as a separate, unmodified shared library | engine, runs the translation models on this computer (optional; installed by default, not on Android) |
+| sentencepiece 0.2.3 (0.2.2 on Intel Macs) | Apache-2.0 (Google); libgomp on Linux as above | engine, the translation models' tokenizer (optional, with ctranslate2) |
+| uharfbuzz 0.57.0 with HarfBuzz 15.0.0 | Apache-2.0; HarfBuzz under its "Old MIT" licence | engine, shapes Devanagari, Bengali, Thai and similar scripts in translated copies (optional, not on Android) |
+| Translation models, downloaded only when a person installs one: M2M100 418M (MIT, Meta) and OPUS-MT pairs (Apache-2.0, Helsinki-NLP), as CTranslate2 conversions | per model, shown before the download | not shipped; pinned by SHA-256 in formtranslate |
 | opencv-python-headless 5.0.0.93 | Apache-2.0; its wheel bundles FFmpeg libraries (LGPL-2.1) and libgfortran (GPL-3.0 with the GCC Runtime Library Exception) as separate, unmodified shared libraries, which sit inside the engine's one-file archive and are extracted when it starts (see "LGPL libraries and their source" below); OpenBLAS BSD-3-Clause; on macOS the wheel also carries the further LGPL libraries listed below | engine, image handling for OCR |
 | shapely 2.2.0 | BSD-3-Clause; bundles GEOS (LGPL-2.1) as a separate, unmodified shared library (`shapely.libs/libgeos`, `libgeos_c`), inside the one-file archive and extracted when the engine starts | engine, OCR box geometry |
 | pyclipper, PyYAML, colorlog, six | MIT | engine, OCR dependencies |

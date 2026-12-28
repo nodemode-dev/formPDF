@@ -26,9 +26,9 @@ Areas: `frontend`, `backend`, `pdf`, `shell`, `android`, `agents`, `setup`, `doc
 ## Workflow
 
 1. `git switch main && git pull`, then `git switch -c fix/<area>-<slug>`.
-2. Commit in small steps as `nodemode-ai <mackin@nodemode.ai>`, in the form `type(scope): summary (x.y.z)` with a body. No emoji, no attribution lines.
+2. Commit in small steps, in the form `type(scope): summary (x.y.z)` with a body. No emoji, no attribution lines. nodemode-ai's own work is committed as `nodemode-ai <mackin@nodemode.ai>`. A contributor, and any chat or agent working for one, commits under the contributor's own name and GitHub email; nobody re-authors, re-signs, squashes or rebases another person's commits.
 3. Update the `HASHOUT_LOG.md` beside the code and, when a contract changes, its page in `.docs/wiki/`.
-4. The owner's `fpush` signs the commits, pushes and opens the pull request into `main`.
+4. For nodemode-ai's own work, the owner's `fpush` signs the commits, pushes and opens the pull request into `main`. A contributor opens theirs from their fork.
 5. Merge with a merge commit once CI is green. Never squash and never rebase-merge. Delete the branch.
 
 ## Releases and tags

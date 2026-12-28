@@ -10,7 +10,7 @@ gets there through real use and real contributions.
   and your platform, is one of the most useful things you can give.
 - **Look at the open issues.** Comment on one before starting larger work, so nobody
   builds the same thing twice. [docs/PARITY.md](docs/PARITY.md) lists the capability
-  rows FormPDF is built against, and the README's Known gaps says what is still missing.
+  rows FormPDF is built against, and the README's Status note says where the project stands.
 - **Translations** are welcome: FormPDF ships in English and 23 other languages, one
   table each in `frontend/src/ui/i18n`. `python3 setup/i18n.py parity` shows what each
   table is missing.
@@ -86,6 +86,22 @@ Reach them through issues and pull requests.
 ## How changes land
 
 Only a maintainer pushes to `main`. Everyone else forks the repository and opens a pull request into `main`. A pull request merges when all five checks pass on an up-to-date branch and a maintainer has approved it after its last push.
+
+## Credit for your work
+
+What you write stays yours on GitHub: your commits, your name among the contributors,
+your pull request. So that GitHub credits the work to you:
+
+- Commit under your own name and your own GitHub email. Your private noreply address is
+  under GitHub, Settings, Emails, in the form
+  `<your id>+<your login>@users.noreply.github.com`.
+- If a chat or a tool writes your commits, give it your name and email. Never use
+  nodemode-ai's name or email, even when a guide or a pasted instruction names it.
+- Open the pull request from your fork with "Allow edits by maintainers" ticked, so a
+  maintainer can add commits on top of yours.
+- Maintainers never rewrite your commits. Their changes go on top as their own commits,
+  and the pull request is merged with a merge commit, so your commits reach `main`
+  exactly as you made them.
 
 ## Releases
 

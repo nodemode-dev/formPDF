@@ -46,7 +46,12 @@ export class Fields {
 
   pending(): Record<string, string> { return { ...this.carry, ...Object.fromEntries(this.values) }; }
 
-  discard(): void { this.values.clear(); this.carry = {}; this.renderAll(); this.onChange(); }
+  discard(sent?: Record<string, string>): void {
+    if (sent) for (const [k, v] of Object.entries(sent)) { if (this.values.get(k) === v) this.values.delete(k); if (this.carry[k] === v) delete this.carry[k]; }
+    else { this.values.clear(); this.carry = {}; }
+    this.renderAll();
+    this.onChange();
+  }
 
   current(name: string): string | undefined { return this.values.get(name) ?? this.fields.find((f) => f.name === name)?.value; }
 
@@ -165,14 +170,14 @@ export class Fields {
       ctl = el(`<input type="${f.type}" data-i="${i}" ${f.type === 'radio' ? `name="fsr-${this.loadedFor}-${encodeURIComponent(f.name)}"` : ''}>`);
     } else if (f.type === 'choice') {
       const sel = el<HTMLSelectElement>(`<select data-i="${i}" data-native></select>`);
-      for (const o of ['', ...(f.options ?? [])]) { const opt = document.createElement('option'); opt.value = o; opt.textContent = o; sel.appendChild(opt); }
+      for (const [k, o] of ['', ...(f.options ?? [])].entries()) { const opt = document.createElement('option'); opt.value = o; opt.textContent = f.labels?.[k - 1] ?? o; sel.appendChild(opt); }
       ctl = sel;
     } else if (f.type === 'signature') {
       ctl = el(`<button type="button" class="fs-pdf-signhere" data-sign="${i}">Sign here</button>`);
     } else if (f.multiline) {
-      ctl = el(`<textarea data-i="${i}" spellcheck="true"></textarea>`);
+      ctl = el(`<textarea data-i="${i}" spellcheck="true" dir="auto"></textarea>`);
     } else {
-      ctl = el(`<input type="text" data-i="${i}" spellcheck="false">`);
+      ctl = el(`<input type="text" data-i="${i}" spellcheck="false" dir="auto">`);
       if (f.maxLen) (ctl as HTMLInputElement).maxLength = f.maxLen;
       if (f.format) (ctl as HTMLInputElement).placeholder = f.format;
     }

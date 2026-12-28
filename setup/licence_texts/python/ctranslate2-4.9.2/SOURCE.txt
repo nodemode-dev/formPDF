@@ -1,0 +1,6 @@
+Upstream licence files for this package, fetched from its source repository.
+Repository: https://github.com/OpenNMT/CTranslate2
+Ref: v4.9.2
+Ref source: release tag v4.9.2 (PyPI names https://github.com/OpenNMT/CTranslate2 as Source)
+Files:
+  LICENSE: https://github.com/OpenNMT/CTranslate2/blob/v4.9.2/LICENSE

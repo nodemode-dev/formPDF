@@ -14,6 +14,8 @@ app/routers/commands.py      /api/commands: the window's mirrored command catalo
 app/routers/mcp.py           /mcp: the MCP server, tools, consent, turns, live landing
 app/routers/system.py        health, version, capabilities, settings
 app/routers/batch.py         /api/batch: upload copies, run one action on many files as a job, status, zip of results
+app/routers/translate.py     /api/translate: models, projects, segments, memory, terms, exchange files, the translated copy, jobs
+app/services/translate/      flow (paragraphs, reading order), segments, projects, build with area and fonts, lib (formtranslate), agent (actions)
 app/routers/media.py         extracted pictures
 app/services/bridge.py       window list, window document, window_call
 app/services/events.py       engine event bus behind SSE /api/events (terminal.*, chat.*)
@@ -1288,4 +1290,111 @@ kind: fix · logged: v0.74.0 · 2026-12-21
 Opening Preferences read every provider's key from the keychain only to say whether it was set. `keys.json` now lists the names of the saved keys with their last four characters, never a key; `has_key` reads that list, and a key is read when it is about to be used and then held for the run. `_adopt` fills the list once, by one last look at each provider's key, for keys saved before this version. It marks the list as complete (`.adopted`) only when the keychain answered for every key; after a refusal it stops asking, and tries again when the person opens Preferences (`/api/ai/settings?look=1`, `look`, which needs the window key) and at the next start. The key field says how the saved key ends (`keyEnds`). A refused read when a key is about to be used leaves the list as it is, so the key is not taken for a missing one. The service and account names are unchanged.
 
 NetDocuments and DocuSign sign-ins fell back to a plain JSON file, readable only by the person, where there was no keychain or it did not keep the value. That file is now sealed with the same AES-GCM key as the provider keys, and a plain one is sealed the first time it is read. When the keychain cannot keep a new sign-in, its older one there is removed, so `load` cannot find the stale one first.
+
+
+## 167. Right-to-left, Chinese, Japanese and shaped text in page items · _v0.75.0, logged 2026-12-26 (services/pdf/bidi.py new; services/pdf/items.py _layout_runs, _ordered, _visual, layout, split_story, _text_form, _norm_paras; services/pdf/fontkit.py whole, shaped_width)
+
+kind: feature · logged: v0.75.0 · 2026-12-26
+
+A paragraph may carry `dir` (ltr or rtl) and `first` (a first-line indent in ems). Only a paragraph with `dir` goes the new way; every other one is laid out exactly as before, because `textedit` reads right-to-left page text in the order it is drawn and existing items hold it like that. `bidi.py` is formpdf's own reading of UAX #9 for one paragraph with no embedding controls (which text from a PDF does not hold): reportlab's own right-to-left support wants rlbidi, a FriBidi build, which is LGPL. Arabic letters join through the presentation forms, whose table comes from `unicodedata`, so it needs no package and works on Android; a form the font lacks stays a plain letter. Devanagari, Bengali and the like need HarfBuzz: reportlab shapes them when uharfbuzz is there, and a translated copy is refused with the reason when it is not. In right-to-left runs a mark is drawn before its letter, which is where such fonts expect the pen. Lines may end between Chinese, Japanese and Thai characters, but not before a closing mark or after an opening one; Thai breaks between letter groups, not words, because there is no Thai dictionary here.
+
+Each such line is wrapped in a `/Span` with ActualText (ISO 32000-2, 14.9.4) holding its words in reading order, since the drawn glyphs are in visual order. PDFium still gives the words of a line in the order they stand on the page.
+
+## 168. Translating a PDF · _v0.75.0, logged 2026-12-26 (services/translate/ new; routers/translate.py new; services/pdf/textedit.py detect, convert_many flow; routers/mcp.py GUIDE, MORE_ARGS, PATH_KEYS, _export; setup/translate.py)
+
+kind: feature · logged: v0.75.0 · 2026-12-26
+
+**Whole sentences.** `textedit.detect` groups lines for editing in place, where a wrong join costs little. A translation needs whole paragraphs, so `flow.Flow` groups them again under the same keys, passed to `detect` and `convert_many` so both sides see the same paragraphs. It keeps a raised note number with its word, joins a first-line indent and a hanging number to their paragraph, and parts table rows (by the rule between them, or by the room beside a short line), addresses and list entries. `segments._whole` joins a paragraph that runs on in the next column or page; `split_story` divides its translation between the same frames. Reading order comes from `flow._gutter`, which wants running text on both sides of a gap, so a table is read row by row and not as columns; `layout.xycut` works on words and lost the columns when a line of one stood level with a gap in the other.
+
+**Codes.** What differs from a paragraph's main look is `{1}`...`{2}`, a raised or lowered mark or a FormCite citation is one code on its own, and a sentence that is all bold has none. A code the translation lost loses its formatting, never its words. The shape is the one in formtranslate's SPEC.md, so XLIFF needs no conversion.
+
+**Projects** are JSON files in `Translation/projects`, found again by the document's root or by the file's SHA-256, so a saved file opened later finds its project. When the PDF changed, `make` reads it again and carries over every sentence that is still there. The memory and terms are one SQLite file each for the person. Only what a person marks translated or better goes into the memory; machine drafts and an agent's texts are drafts.
+
+**The copy.** The original is never written. Each paragraph is replaced through `textedit.convert_many` and `items`, so the copy's text stays editable. One line may widen into the free room on its side, more lines keep their measure, and the room below ends at the next text, rule or picture. Text that needs more shrinks in steps of 2% to `shrink` (0.8 unless said, never under 0.5), and all paragraphs of that size on the page shrink with it so the page stays even; what still does not fit is set at the limit and listed with its page and how much it is over. The PDF's own font stays only where it can draw everything that uses it, because a subset font mixed letter by letter with another looks broken. Signatures sign the original, so their fields are left out of the copy; a tagged PDF is tagged again; bookmarks that repeat a heading are translated. A scan's words are covered with the paper's colour and set over it, and only after text recognition.
+
+Text inside a nested form drawing, or in a font that does not say which characters it draws, is left alone and named in the project's notes. Links keep their place on the page, not their word.
+
+`compose` is not used for the copy: it sets a new document in one column, which loses the table, the notes and the page numbers a translated copy must keep.
+
+## 169. formtranslate and the machine translation runtime · _v0.75.0, logged 2026-12-26 (setup/formtranslate.py, backend/formtranslate.json, core/vendored.py new; requirements_translate.txt new; oc_install, freeze_backend, build_android, notices.py)
+
+kind: build · logged: v0.75.0 · 2026-12-26
+
+`setup/formtranslate.py` is the library's own copy of the family's installer and puts the package in `backend/vendor`, which Git ignores; `vendored.add` puts that folder first on the path: the scripts in `setup/` have their own folder there, and `setup/formtranslate.py` has the library's name. ctranslate2, sentencepiece and uharfbuzz are apart from the engine's requirements: an install goes on without them, a release build does not, and Android has no wheel for them. Without them, or without a model, everything but machine translation works and `/api/translate/status` says why.
+
+## 170. A translated copy with citations, and what the review changed · _v0.75.0, logged 2026-12-26 (services/translate/build.py _tell, _recite, _para, _items; services/translate/area.py frame; services/translate/segments.py own_codes, extract; services/translate/projects.py; services/pdf/bidi.py _brackets)
+
+kind: fix · logged: v0.75.0 · 2026-12-26
+
+A bibliography over several pages is one story in linked boxes, kept in the first. `_items` fitted the whole story into that box, so the others kept their old text and entries stood twice. Linked boxes now go to `edit_items` after the copy is written, which divides the story and adds or removes pages where the boxes grow; their text is not made smaller.
+
+`_recite` writes the citations and the bibliography in the copy's language, through FormCite, when the copy has any. FormCite missing, stopped or not connected is a note, never a failure.
+
+A near match from the memory comes from another sentence, so its codes may not exist here, and `uncoded` would print an unknown code as text, since a `{1}` can also be the PDF's own words. `own_codes` drops them when the memory answers.
+
+A code that stands for words (a citation, a short raised or lowered mark) is content, so `with_content` puts one the translation lost at the end of its sentence, before the stop, and `kept` lists it with its page in the window, the API, the agent's answer and the command line. The other way, leaving the sentence as it was, would drop a finished translation and put a foreign sentence in the copy; a reader is better served by the translation with its source one place too late. The project itself is not changed, and the check goes on reporting the code. Paired codes hold only formatting: their words are in the translation.
+
+`./formpdf translate copy`, `sentences` and `xliff` call the `pdf` tool agents call, so access, folders, links and snapshots are the same code. The memory and terms files, which no tool takes, are held to the same folders with `agent_paths`.
+
+A centred line widens until text level with it, not until text near it: the heading under a title kept the title narrow and it wrapped into the heading. The number of a bold or italic paragraph is written as part of the text, because a list marker has no weight of its own.
+
+`bidi.py` was checked against Unicode's BidiCharacterTest and BidiTest 18.0.0. Without embedding controls 91,589 of 91,596 character cases and all class cases but those with a tab agree. Not covered, on purpose: embedding, override and isolate controls, tabs, the deprecated angle brackets U+2329 and U+232A, and more than 63 nested brackets.
+
+## 166. Citations from FormCite · _v0.75.0, logged 2026-12-26 (services/formcite.py new; services/pdf/cites.py, citemark.py new; routers/cite.py new; items.py _norm_paras, _layout_runs, _runs_of; mcp.py _mutating, MORE_ARGS, GUIDE)
+
+kind: feature · logged: v0.75.0 · 2026-12-26
+
+FormPDF talks to FormCite over its cite service only, as host `formpdf`; FormCite is GPL and none of its code is here. The token goes through `connect.store`, so it is in the keychain, or sealed in `Connect/formcite.json`. The client speaks plain `http.client` to 127.0.0.1, never through a proxy, and the port comes from FormCite's `engine.json`.
+
+**Where the record lives.** Each citation is a mark on the text run itself (`run.cite`: id, items, locators, style, language), inside the page item's own JSON in the PDF. A separate list in the catalogue would have had to be kept in step with typing, copying, moving, undoing and merging; a mark goes wherever its words go, and deleting the words deletes the citation. A bibliography is one paragraph for each entry, each marked `bib`. A citation placed as a comment keeps the same mark in `/FormpdfCite` on its annotation. Another program that rewrites the pages may drop the marks; the words stay.
+
+**One style for a PDF.** Every insert ends in `_refresh`, which sends all citations in page order to `/document` in one call, because a numeric style numbers by first citation and an author-date style tells apart by the whole document. So a new style or language given with one citation is used for all of them. Text that did not change is not written again.
+
+**A long bibliography.** `_room` measures it. When it does not fit it gets the page item's `grow`; when it also starts low on its page, `_continued` first adds a page with a full height frame, since `grow` alone copies the low frame and would leave a line on each page.
+
+`GET /api/cite/spans?doc=` gives each citation and bibliography with page, item, start and end in the item's text, and boxes, for a translation to leave alone. `cite_search` is a read action but asks the person like a change does, because it reads their library and not the PDF.
+
+`find` walks the item list and compares DOIs, then file hashes, then titles, because FormCite's search does not cover DOIs. A write token cannot attach a file, so `add` makes the record only, by DOI or arXiv id when the first two pages have one, else from the PDF's title and author.
+
+## 166. Redaction takes content out of every place the file keeps it · _v0.74.2, logged 2026-12-25 (services/pdf/redact.py; core.py own_resources)
+
+kind: fix · logged: v0.74.2 · 2026-12-25
+
+Removed content could stay behind in soft and stencil masks, in resources inherited by or shared between pages, in the spoken and replacement text of tags, in the item data of linked text boxes and in the XFA copy of a form. Soft and stencil masks are now painted over and written as new streams (the old copy of /SMask and /Mask by reference is gone), and a picture or mask that cannot be decoded is removed whole. Any redaction of a document with XFA deletes the XFA part, so a dynamic XFA-only form then shows its placeholder page. A curve or slanted line partly under a box stops the redaction and offers Scanned pages mode; level and upright edges do not, and stay in the file hidden by the clip.
+
+## 167. Signature verdicts and the visible stamp · _v0.74.2, logged 2026-12-25 (services/pdf/sign.py)
+
+kind: fix · logged: v0.74.2 · 2026-12-25
+
+A changed appearance of anything present at signing is now invalid for every kind of signature, so a program that redraws existing comments or unchanged fields after signing reads as invalid. Changes to /Info and the XMP metadata are allowed. The byte range is read through pyHanko's raw accessor and later revisions are opened with the passwords. The stamp follows the page's rotation.
+
+## 168. Saving: the latest version, the password, and changes made outside · _v0.74.2, logged 2026-12-25 (routers/pdf.py; routers/mcp.py; services/guard.py)
+
+kind: fix · logged: v0.74.2 · 2026-12-25
+
+Recent PDFs kept the version as first opened; every save now records the saved one and the path follows Save As. Saving asks before it drops a file's protection or replaces a file that changed on disk (an agent's save with overwrite true does not ask about protection). Passwords of protected PDFs are sealed; an old plain entry is sealed when first read, one never read again stays plain. The notes files keep the default mode. A result made from an older version than the one on screen is refused. Merge keeps the first file's protection.
+
+## 169. Forms, pages, pictures and text · _v0.74.2, logged 2026-12-25 (services/pdf appearance.py, edit.py, content/streams.py, colour.py, sanitize.py, core.py, create.py, textedit.py)
+
+kind: fix · logged: v0.74.2 · 2026-12-25
+
+Field text outside cp1252, long and labelled values are drawn with an embedded font. Arabic is not shaped; where no system font covers CJK, a non-embedded CID font is used, which PDF/A does not accept. Flatten draws each widget's own appearance; removed: the merge of all values by name, update_page_form_field_values(flatten=True) and remove_annotations(/Widget). A page whose content or resources are shared gets its own copy before a change. Inserted and split pages keep their field parents. CMYK JPEG with /Decode is read the right way. Hidden text is looked for inside form objects. A duplicated page keeps comments and links, not form fields. extract_text is serialised again.
+
+## 170. Agents, terminals, providers and start scripts · _v0.74.2, logged 2026-12-25 (services/terminal.py, providers.py, ai.py, agent_lookup.py; engine_mcp.py; formpdf_engine.py; ../setup, ../build_app)
+
+kind: fix · logged: v0.74.2 · 2026-12-25
+
+Each terminal tab has one input writer thread, so a long paste does not stall the engine. Model provider requests do not follow redirects. Agent programs started from the AppImage do not get the bundle environment (plain shell tabs still see APPDIR and its PATH entries). The MCP bridge opens the AppImage file, not the mounted folder, and its start log moved to Logs/formpdf-mcp-start.log in the data folder. build_app no longer skips the engine rebuild when something is already installed. uvicorn stops with a one second graceful limit, so SIGTERM from the shell ends it. The Windows install scripts stop at a half-made venv or a missing Tauri CLI.
+
+## 171. Field text in every script, and signed forms stay valid · _v0.74.2, logged 2026-12-25 (services/pdf/scripttext.py, appearance.py, edit.py, forms.py, printing.py, pdfa.py, fontreport.py, sign.py; ../setup/notices.py)
+
+kind: fix · logged: v0.74.2 · 2026-12-25
+
+Supersedes the field-text lines of entry 169. The app lays field text out itself: right-to-left order, HarfBuzz shaping through uharfbuzz, a font per character from the kit and then the system (Android's /system/fonts included), always embedded as a subset. Android has no uharfbuzz wheel, so Arabic is joined from presentation forms there and scripts that need shaping are refused with a message, as is a letter no font has. The HarfBuzz licence that ships inside the wheel is in the notices. In a signed form the existing appearance stream object is rewritten in place, because a new object made the signature read invalid. Editing a signed protected PDF rewrites the file; listing its signatures now says so instead of failing. The Android pin of pyHanko (0.25.1, the newest that accepts Chaquopy's cryptography 42.0.8) failed on every filled signed form with a tick box; signatures() now applies the later pyHanko rule that skips buttons when it looks for appearance streams rewritten in place. Drop the backport once the pin moves past 0.25.1.
+
+## 172. Drafts, ports, openers and the last agent cases · _v0.74.2, logged 2026-12-25 (services/drafts.py, outside.py; routers/pdf.py, mcp.py; formpdf_engine.py; services/terminal.py, agent_lookup.py; ../backend/oc_install, ../build_app.bat)
+
+kind: fix · logged: v0.74.2 · 2026-12-25
+
+Drafts of unapplied work are kept in the data folder, readable by the person only; for a protected document the contents are sealed with the providers key. The window is served on the port of the last start when that port is free and above 1023, else another. Programs opened on Windows leave the engine's job. Shell tabs and the PATH lookup get the environment without the bundle (agent tabs keep APPDIR and APPIMAGE). On an Intel Mac oc_install takes two wheels from formcompiler's list by name and checksum, which must follow the pin in requirements_ocr.txt. build_app.bat always refreshes the install. An agent's save does not replace a protected file with an open copy, and an agent that duplicates a page is told the form fields were not copied.
 

@@ -16,6 +16,11 @@ set "FONTS=%FONTS% --hidden-import ptyprocess --collect-submodules keyring"
 python -c "import winpty" >nul 2>nul && set FONTS=%FONTS% --hidden-import winpty
 if not "%FORMPDF_ENGINE_WINDOWED%"=="0" set FONTS=%FONTS% --noconsole
 python -c "import rapidocr, onnxruntime" >nul 2>nul && set FONTS=%FONTS% --collect-all rapidocr --collect-all onnxruntime --collect-all shapely --collect-all pyclipper
+python "%ROOT%\setup\formtranslate.py" || ( if defined FORMCOMPILER_VERSION exit /b 1 )
+if exist "%ROOT%\backend\vendor\formtranslate" set "PYTHONPATH=%ROOT%\backend\vendor;%PYTHONPATH%"
+if exist "%ROOT%\backend\vendor\formtranslate" set FONTS=%FONTS% --paths "%ROOT%\backend\vendor" --collect-all formtranslate
+python -c "import ctranslate2, sentencepiece" >nul 2>nul && set FONTS=%FONTS% --collect-all ctranslate2 --collect-all sentencepiece
+python -c "import uharfbuzz" >nul 2>nul && set FONTS=%FONTS% --collect-all uharfbuzz
 cd backend
 if exist build\pyinstaller rmdir /s /q build\pyinstaller
 if exist dist-engine rmdir /s /q dist-engine

@@ -22,7 +22,7 @@ def _frames(data: bytes, name: str):
     except Exception:
         raise ValueError(f"{name} is not a picture formpdf can read (PNG, JPEG, GIF, WebP, BMP or TIFF)") from None
     is_jpeg = img.format == "JPEG"
-    frames = [img] if img.format in ("GIF", "WEBP", "PNG") or not getattr(img, "n_frames", 1) > 1 else list(ImageSequence.Iterator(img))
+    frames = [img] if img.format in ("GIF", "WEBP", "PNG") or not getattr(img, "n_frames", 1) > 1 else [f.copy() for f in ImageSequence.Iterator(img)]
     out = []
     for k, fr in enumerate(frames):
         fr = fr.copy() if k else fr

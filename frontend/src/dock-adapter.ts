@@ -258,6 +258,7 @@ export function formpdfDock(o: DockHooks): { adapter: DockAdapter<OwnKind>; desk
           window.setTimeout(() => { if (open.delete(id)) show(asked); }, 0);
           return;
         }
+        if (!o.live.connected) throw new Error('The window is not connected to the engine.');
         changed();
         open.delete(id);
         keep();

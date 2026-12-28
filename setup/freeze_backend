@@ -42,6 +42,18 @@ if [ -n "$no_ocr" ]; then
 elif python -c "import rapidocr, onnxruntime" 2>/dev/null; then
   extra+=(--collect-all rapidocr --collect-all onnxruntime --collect-all shapely --collect-all pyclipper)
 fi
+python "$FORMPDF_ROOT/setup/formtranslate.py" || [ -z "${FORMCOMPILER_VERSION:-}" ] || fp_die "a release build must ship the translation library, and it could not be installed"
+if [ -d "$FORMPDF_ROOT/backend/vendor/formtranslate" ]; then
+  vendor="$(fp_native_path "$FORMPDF_ROOT/backend/vendor")"
+  export PYTHONPATH="$vendor${PYTHONPATH:+$sep$PYTHONPATH}"
+  extra+=(--paths "$vendor" --collect-all formtranslate)
+fi
+if python -c "import ctranslate2, sentencepiece" 2>/dev/null; then
+  extra+=(--collect-all ctranslate2 --collect-all sentencepiece)
+elif [ -n "${FORMCOMPILER_VERSION:-}" ] && [ "${FORMPDF_NO_MACHINE_TRANSLATION:-}" != "1" ]; then
+  fp_die "a release build must bundle machine translation and its modules are missing; run ./formpdf install"
+fi
+if python -c "import uharfbuzz" 2>/dev/null; then extra+=(--collect-all uharfbuzz); fi
 layout=(--onefile)
 if [ "$(fp_os)" = windows ]; then layout=(--onedir --contents-directory formpdf-engine-files); fi
 rm -rf build/pyinstaller dist-engine

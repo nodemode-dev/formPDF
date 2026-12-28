@@ -27,6 +27,7 @@ export const BUILT_IN: Array<[string, string, Partial<Layout>]> = [
   ['prepress', 'Prepress', { tabs: ['print'], tab: 'print', sections: ['print-preflight', 'output-preview', 'page-boxes'], panelW: 360 }],
   ['forms', 'Forms', { tabs: ['view', 'fill', 'form'], tab: 'form' }],
   ['access', 'Accessibility', { tabs: ['view', 'access'], tab: 'access' }],
+  ['translate', 'Translate', { tabs: ['view', 'translate'], tab: 'translate', panelW: 560 }],
 ];
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, Math.round(v)));
 const slug = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'workspace';

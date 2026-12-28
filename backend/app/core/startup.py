@@ -7,6 +7,8 @@ import threading
 import time
 from pathlib import Path
 
+from app.services import outside
+
 APP = "formpdf"
 NAMES = ("formpdf", "FormPDF")
 SHELL_ENV = "FORMPDF_SHELL_PID"
@@ -313,17 +315,16 @@ def open_app(app: Path) -> bool:
     try:
         if WINDOWS:
             _kernel().SetDllDirectoryW(None)
-        subprocess.Popen(
-            [str(app)],
-            cwd=str(app.parent),
-            env=env,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            close_fds=True,
-            creationflags=(DETACHED | NEW_GROUP) if WINDOWS else 0,
-            start_new_session=not WINDOWS,
-        )
+        kept = {
+            "cwd": str(app.parent),
+            "env": env,
+            "stdin": subprocess.DEVNULL,
+            "stdout": subprocess.DEVNULL,
+            "stderr": subprocess.DEVNULL,
+            "close_fds": True,
+            "start_new_session": not WINDOWS,
+        }
+        outside.start([str(app)], (DETACHED | NEW_GROUP) if WINDOWS else 0, **kept)
     except OSError:
         return False
     return True

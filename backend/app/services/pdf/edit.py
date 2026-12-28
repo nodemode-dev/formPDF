@@ -5,10 +5,11 @@ from pathlib import Path
 
 from pypdf import PageObject, PdfReader, PdfWriter, Transformation
 from pypdf.constants import UserAccessPermissions as P
-from pypdf.generic import ArrayObject, DictionaryObject, NameObject, NumberObject, RectangleObject
+from pypdf.generic import ArrayObject, DictionaryObject, NameObject, NumberObject, RectangleObject, TextStringObject
 from reportlab.pdfgen import canvas as rlcanvas
 
-from . import annot, core
+from . import annot, appearance, colour, core, sanitize, scripttext
+from .content import own_content
 
 INHERITED = ("/Resources", "/MediaBox", "/CropBox", "/Rotate")
 PERMS = {"print": P.PRINT | P.PRINT_TO_REPRESENTATION, "copy": P.EXTRACT, "modify": P.MODIFY, "annotate": P.ADD_OR_MODIFY,
@@ -153,7 +154,106 @@ def _duplicate(w: PdfWriter, page) -> PageObject:
         if key not in ("/Annots", "/Parent"):
             copy[NameObject(key)] = value
     w._add_object(copy)
+    _copy_annots(w, page, copy)
     return copy
+
+
+def _copy_annots(w: PdfWriter, page, copy) -> None:
+    made: dict[int, object] = {}
+    fresh = []
+    for ref in page.get("/Annots") or []:
+        a = ref.get_object()
+        if a.get("/Subtype") == "/Widget":
+            continue
+        twin = DictionaryObject(a)
+        twin[NameObject("/P")] = copy.indirect_reference
+        added = w._add_object(twin)
+        made[_idnum(ref)] = added
+        fresh.append(added)
+    for added in fresh:
+        twin = added.get_object()
+        for key in ("/IRT", "/Popup", "/Parent"):
+            if key in twin and _idnum(twin.raw_get(key)) in made:
+                twin[NameObject(key)] = made[_idnum(twin.raw_get(key))]
+    if fresh:
+        copy[NameObject("/Annots")] = ArrayObject(fresh)
+
+
+def _adopt_fields(w: PdfWriter, inserted: list) -> None:
+    """Pages brought in from another PDF need their fields listed in this one's form."""
+    tops: dict[int, tuple] = {}
+    for page, source in inserted:
+        for ref in page.get("/Annots") or []:
+            if ref.get_object().get("/Subtype") != "/Widget":
+                continue
+            top = ref
+            while "/Parent" in top.get_object():
+                top = top.get_object().raw_get("/Parent")
+            tops.setdefault(_idnum(top), (top, source))
+    if not tops:
+        return
+    root = w._root_object
+    if "/AcroForm" not in root:
+        root[NameObject("/AcroForm")] = w._add_object(DictionaryObject({NameObject("/Fields"): ArrayObject()}))
+    form = root["/AcroForm"].get_object()
+    fields = ArrayObject(form["/Fields"] if "/Fields" in form else [])
+    have = {_idnum(f) for f in fields}
+    names = {str(f.get_object().get("/T")) for f in fields}
+    for num, (top, source) in tops.items():
+        if num in have:
+            continue
+        node = top.get_object()
+        if "/T" in node:
+            base = name = str(node["/T"])
+            n = 1
+            while name in names:
+                n += 1
+                name = f"{base}_{n}"
+            if name != base:
+                node[NameObject("/T")] = TextStringObject(name)
+            names.add(name)
+        fields.append(top)
+        theirs = source.trailer["/Root"].get("/AcroForm")
+        theirs = theirs.get_object() if theirs is not None else {}
+        if "/DA" in theirs and "/DA" not in form:
+            form[NameObject("/DA")] = theirs["/DA"].clone(w)
+        if "/DR" in theirs:
+            if "/DR" not in form:
+                form[NameObject("/DR")] = DictionaryObject()
+            mine = form["/DR"].get_object()
+            fonts = theirs["/DR"].get_object().get("/Font")
+            if fonts is not None:
+                if "/Font" not in mine:
+                    mine[NameObject("/Font")] = DictionaryObject()
+                own = mine["/Font"].get_object()
+                for key, value in fonts.get_object().items():
+                    if key not in own:
+                        own[NameObject(key)] = value.clone(w)
+    form[NameObject("/Fields")] = fields
+
+
+def _restore_parents(w: PdfWriter, page, source_page, made: dict) -> None:
+    """add_page leaves every /Parent behind, a widget's field included."""
+    for ref, old in zip(page.get("/Annots") or [], source_page.get("/Annots") or []):
+        child, src = ref, old.get_object()
+        if src.get("/Subtype") != "/Widget":
+            continue
+        while "/Parent" in src:
+            up = src.raw_get("/Parent")
+            key = (id(up.pdf), up.idnum)
+            seen = key in made
+            if not seen:
+                node = DictionaryObject()
+                for k, v in up.get_object().items():
+                    if k not in ("/Parent", "/Kids", "/P"):
+                        node[NameObject(k)] = v.clone(w)
+                node[NameObject("/Kids")] = ArrayObject()
+                made[key] = w._add_object(node)
+            child.get_object()[NameObject("/Parent")] = made[key]
+            made[key].get_object()["/Kids"].append(child)
+            if seen:
+                break
+            child, src = made[key], up.get_object()
 
 
 def organize(src, out, items: list[dict], resolve, *, passwords: list[str] | None = None) -> int:
@@ -170,6 +270,8 @@ def organize(src, out, items: list[dict], resolve, *, passwords: list[str] | Non
     readers: dict[str, PdfReader] = {}
     used: set[int] = set()
     refs = []
+    inserted = []
+    parents: dict = {}
     last = (612.0, 792.0)
     for item in items:
         if item.get("blank"):
@@ -196,6 +298,8 @@ def organize(src, out, items: list[dict], resolve, *, passwords: list[str] | Non
                     raise ValueError(f"Page {n} of the inserted PDF is out of range (1 to {len(r.pages)})")
                 page = w.add_page(r.pages[n - 1])
                 _materialize(page)
+                _restore_parents(w, page, r.pages[n - 1], parents)
+                inserted.append((page, r))
             first = _idnum(page.indirect_reference)
             if first in used:
                 page = _duplicate(w, page)
@@ -223,6 +327,7 @@ def organize(src, out, items: list[dict], resolve, *, passwords: list[str] | Non
     removed = {_idnum(r) for r in original} - used
     _scrub(w, removed)
     _scrub_fields(w, _widgets(r.get_object() for r in original if _idnum(r) in removed))
+    _adopt_fields(w, inserted)
     core.drop_unreachable(w)
     return _write(w, out)
 
@@ -292,11 +397,13 @@ def read_fields(path, passwords: list[str] | None = None) -> list[dict]:
                 states = [_plain(k) for k in normal.keys() if str(k) != "/Off"] if isinstance(normal, dict) else []
                 item["on"] = states[0] if states else "Yes"
             if kind == "choice":
-                opts = []
+                opts, labels = [], []
                 for o in _inherit(a, "/Opt") or []:
                     o = o.get_object() if hasattr(o, "get_object") else o
                     opts.append(str(o[0]) if isinstance(o, list) else str(o))
+                    labels.append(str(o[1]) if isinstance(o, list) and len(o) > 1 else opts[-1])
                 item["options"] = opts
+                item["labels"] = labels
             maxlen = _inherit(a, "/MaxLen")
             if maxlen is not None:
                 item["maxLen"] = int(maxlen)
@@ -349,16 +456,10 @@ def fill_fields(src, out, values: dict, *, flatten: bool = False, passwords: lis
             mapped[name] = "/Off" if v in ("", "Off", "false", "False") else "/" + v.lstrip("/")
         else:
             mapped[name] = str(value if value is not None else "")
-    current: dict[str, str] = {}
-    for name, f in known.items():
-        if f["type"] in ("checkbox", "radio"):
-            current[name] = "/" + f["value"] if f["value"] and f["value"] != "Off" else "/Off"
-        elif f["type"] not in ("button", "signature"):
-            current[name] = f["value"]
-    target = {**current, **mapped} if flatten else mapped
     w = PdfWriter(clone_from=r) if flatten else core.writer(src, passwords)
-    if target:
-        w.update_page_form_field_values(None, target, auto_regenerate=True, flatten=flatten)
+    if mapped:
+        w.update_page_form_field_values(None, mapped, auto_regenerate=True)
+    stale = flatten and bool(r.trailer["/Root"]["/AcroForm"].get_object().get("/NeedAppearances"))
     for page in w.pages:
         for ref in page.get("/Annots") or []:
             a = ref.get_object()
@@ -367,10 +468,18 @@ def fill_fields(src, out, values: dict, *, flatten: bool = False, passwords: lis
             v = node.get("/V") if node is not None else None
             if node is not None and _inherit(node, "/FT") == "/Btn" and isinstance(v, str) and str(v).startswith("/"):
                 node[NameObject("/V")] = NameObject(str(v))
+            if a.get("/Subtype") != "/Widget" or _inherit(a, "/FT") not in ("/Tx", "/Ch"):
+                continue
+            unseen = flatten and _inherit(a, "/V") is not None and (stale or "/AP" not in a)
+            if _name(a) in mapped:
+                if unseen or appearance.needs(a):
+                    appearance.draw(w, a)
+            elif unseen:
+                appearance.redraw(w, a)
+    scripttext.finish(w)
     if flatten:
-        w.remove_annotations(subtypes="/Widget")
-        if "/AcroForm" in w._root_object:
-            del w._root_object["/AcroForm"]
+        own_content(w, list(w.pages))
+        sanitize.flatten_widgets(w)
     else:
         core.keep_pages(w, set())
     return _write(w, out)
@@ -442,9 +551,11 @@ def redact(src, out, areas: list[dict], *, passwords: list[str] | None = None, d
         except Exception:
             pass
         scale = dpi / 72
-        from .redact import _rgb
+        from .redact import _rgb, after_raster, before_raster
 
         ink = tuple(round(c * 255) for c in _rgb(color))
+        before = before_raster(w, by_page)
+        own_content(w, [w.pages[p - 1] for p in by_page])
         for p, boxes in by_page.items():
             page = w.pages[p - 1]
             x0, y0, x1, y1 = core.view_box(page)
@@ -491,11 +602,12 @@ def redact(src, out, areas: list[dict], *, passwords: list[str] | None = None, d
     finally:
         doc.close()
     _scrub_fields(w, removed_widgets)
+    extra = [{**e, "page": min(by_page)} for e in after_raster(w, by_page, before)]
     core.drop_unreachable(w)
     n = _write(w, out)
     return {"pages": n, "areas": sum(len(b) for b in by_page.values()), "logMore": 0,
             "log": [{"page": p, "kind": "page", "text": "Page turned into a picture: all text, links, comments and fields on it are gone, and the marked areas are painted over",
-                     "box": None} for p in sorted(by_page)]}
+                     "box": None} for p in sorted(by_page)] + extra}
 
 
 def metadata(src, out, *, title=None, author=None, subject=None, keywords=None, strip: bool = False, passwords: list[str] | None = None) -> int:
@@ -544,6 +656,7 @@ def compress(src, out, *, quality: int = 70, passwords: list[str] | None = None)
                 if pil is None or pil.mode in ("1", "P", "RGBA", "LA") or pil.width * pil.height < 40000:
                     continue
                 before = len(obj._data) if hasattr(obj, "_data") else 0
+                pil = colour.true_picture(obj, pil)
                 pil = pil.convert("L" if pil.mode in ("L", "I", "I;16") else "RGB")
                 if max(pil.size) > limit:
                     k = limit / max(pil.size)
@@ -556,6 +669,7 @@ def compress(src, out, *, quality: int = 70, passwords: list[str] | None = None)
                 replaced += 1
             except Exception:
                 continue
+    own_content(w, list(w.pages))
     for page in w.pages:
         try:
             page.compress_content_streams(level=9)
@@ -601,6 +715,7 @@ def _stamp_pages(src, out, paint, pages=None, passwords: list[str] | None = None
         geo.append((x0, y0))
     c.save()
     ov = PdfReader(io.BytesIO(buf.getvalue()))
+    own_content(w, [w.pages[i - 1] for i in idx])
     for k, i in enumerate(idx):
         w.pages[i - 1].merge_transformed_page(ov.pages[k], Transformation().translate(*geo[k]))
     return _write(w, out)

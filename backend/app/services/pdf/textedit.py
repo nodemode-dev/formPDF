@@ -1,10 +1,11 @@
 import math
+import re
 from collections import Counter
 from dataclasses import dataclass, field
 
 from pypdf.generic import ContentStream, DecodedStreamObject, NameObject
 
-from . import core, items
+from . import core, items, spell
 from .content import interp
 from .content.fonts import FontInfo
 from .redact import _text_op
@@ -195,7 +196,18 @@ def _align(p: list[_Line]) -> str:
     return "left"
 
 
-def _join(lines_runs: list[list[dict]]) -> list[dict]:
+def _split_word(tail: str, head: str, lang: str) -> bool:
+    """Whether the hyphen at a line end only splits a word that the dictionary knows whole."""
+    have = spell.languages()
+    base = lang.replace("-", "_").split("_")[0].lower() or spell.DEFAULT_LANG.split("_")[0].lower()
+    if not any(h.split("_")[0].lower() == base for h in have):
+        return False
+    left = re.search(r"[^\W\d_]*$", tail[:-1]).group(0)
+    right = re.match(r"[^\W\d_]*", head).group(0)
+    return spell.dictionary(lang or None).known(left + right)
+
+
+def _join(lines_runs: list[list[dict]], lang: str = "") -> list[dict]:
     out: list[dict] = []
     for runs in lines_runs:
         if not runs:
@@ -204,7 +216,8 @@ def _join(lines_runs: list[list[dict]]) -> list[dict]:
             tail = out[-1]["t"]
             head = runs[0]["t"]
             if tail.endswith("-") and len(tail) > 1 and tail[-2].isalpha() and head[:1].islower():
-                out[-1]["t"] = tail[:-1]
+                if _split_word(tail, head, lang):
+                    out[-1]["t"] = tail[:-1]
             elif not tail.endswith(" "):
                 out[-1]["t"] = tail + " "
         for r in runs:
@@ -227,16 +240,18 @@ def _usable(f: FontInfo | None, text: str) -> bool:
     return f.encode("".join(ch for ch in text if not ch.isspace())) is not None
 
 
-def detect(page, w, content=None) -> list[dict]:
+def detect(page, w, content=None, flow=None) -> list[dict]:
     content = content or interp.walk(page, w, forms=False)
     fonts = {f.key: f for f in content.fonts.values()}
     from .fontreport import font_map
     mapped = font_map(w)
     gs = _prep(content.glyphs)
-    lines = _lines([x for x in gs if x.g.render != 3], walls(content.draws))
+    lines = _lines([x for x in gs if x.g.render != 3], walls(content.draws)) if flow is None else flow.lines(content, gs)
     hidden = _lines([x for x in gs if x.g.render == 3])
     order = sorted(lines, key=lambda ln: (round(ln.a, 2), -ln.v, ln.u0))
     paras: list[list[_Line]] = []
+    if flow is not None:
+        paras, order = flow.group(order, fonts), []
     for ln in order:
         for p in reversed(paras[-6:]):
             if _same_para(p, ln):
@@ -253,7 +268,7 @@ def detect(page, w, content=None) -> list[dict]:
         f = fonts.get(key_font)
         size = Counter(round(x.size, 1) for x in glyphs if x.g.text.strip()).most_common(1)[0][0]
         color = Counter(_hex(x.g.color) for x in glyphs if x.g.text.strip()).most_common(1)[0][0]
-        runs = _join([_line_runs(ln, fonts) for ln in p])
+        runs = _join([_line_runs(ln, fonts) for ln in p], str(w._root_object.get("/Lang") or "")) if flow is None else flow.runs(p, fonts)
         bullet = bool(runs) and runs[0]["t"][:1] in BULLETS and len("".join(r["t"] for r in runs).strip()) > 1
         if bullet:
             runs[0]["t"] = runs[0]["t"][1:].lstrip()
@@ -266,10 +281,11 @@ def detect(page, w, content=None) -> list[dict]:
         lh = round(max(0.8, min(4.0, (p[0].v - p[1].v) / size)), 3) if len(p) > 1 else 1.2
         if bullet:
             start = next((x.u0 for x in p[0].glyphs if x.g.text.strip() and x.g.text not in BULLETS), p[0].u0 + 1.6 * size)
-        para = {"align": _align(p), "list": "bullet" if bullet else "none", "level": 0,
+        para = {"align": _align(p) if flow is None else flow.align(p), "list": "bullet" if bullet else "none", "level": 0,
                 **({"hang": round(max(0.3, (start - p[0].u0) / size), 3)} if bullet else {}),
                 "runs": [{"t": r["t"], **({"b": True} if r["_s"][0] else {}), **({"i": True} if r["_s"][1] else {}),
-                          **({"color": r["_s"][2]} if r["_s"][2] != color else {})} for r in runs]}
+                          **({"color": r["_s"][2]} if r["_s"][2] != color else {}),
+                          **{k: True for k in r["_s"][3:] if k}} for r in runs]}
         font = {"family": swap or _family(f), "size": size, "color": color, "lineHeight": lh}
         alpha = min(x.g.alpha for x in glyphs)
         if alpha < 0.999:
@@ -297,6 +313,7 @@ def detect(page, w, content=None) -> list[dict]:
             "x": round(cx - vx0 - wd / 2, 3), "y": round(vy1 - cy - h / 2, 3), "w": round(wd, 3), "h": round(h, 3),
             "rot": round((-math.degrees(a) + 180) % 360 - 180, 3), "font": font, "paras": [para],
             "fontName": f.plain if f else "", "fit": len(p) == 1 and para["align"] == "left", "_glyphs": glyphs + shadow, "_font": key_font, "_lines": len(p),
+            **({"_p": p} if flow is not None else {}),
         })
     return out
 
@@ -312,12 +329,12 @@ def listing(pg: items.Page) -> list[dict]:
     return [public(p, pg.n) for p in detect(pg.page, pg.w, it.out)]
 
 
-def convert_many(pg: items.Page, keys: list[str]) -> tuple[dict[str, dict], dict[int, int]]:
+def convert_many(pg: items.Page, keys: list[str], flow=None) -> tuple[dict[str, dict], dict[int, int]]:
     pg.prep()
     ops, spans = pg.base_ops()
     run = interp.Interpreter(pg.w, forms=False)
     run.run(ops, pg.res, interp.IDENTITY, (), 0, set())
-    found = {p["key"]: p for p in detect(pg.page, pg.w, run.out)}
+    found = {p["key"]: p for p in detect(pg.page, pg.w, run.out, flow)}
     chosen = []
     for key in dict.fromkeys(keys):
         para = found.get(key)

@@ -15,6 +15,7 @@ mod ui_scale;
 mod win_job;
 mod window_store;
 
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
 
 use tauri::{Manager, RunEvent, WebviewUrl, WebviewWindowBuilder, WindowEvent};
@@ -65,8 +66,40 @@ fn desktop_entry_set(on: bool) -> serde_json::Value {
 
 type EngineStep = Result<CommandEvent, Option<engine_start::Wait>>;
 
+#[cfg(unix)]
+fn stop_gently(pid: u32) -> bool {
+    let id = pid.to_string();
+    let ours = || {
+        std::process::Command::new("ps")
+            .args(["-o", "ppid=", "-p", &id])
+            .output()
+            .is_ok_and(|out| String::from_utf8_lossy(&out.stdout).trim() == std::process::id().to_string())
+    };
+    if !ours() {
+        return false;
+    }
+    let asked = std::process::Command::new("kill")
+        .args(["-TERM", &id])
+        .status()
+        .is_ok_and(|status| status.success());
+    if !asked {
+        return false;
+    }
+    for _ in 0..60 {
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        if !ours() {
+            return true;
+        }
+    }
+    false
+}
+
 fn kill_backend(handle: &tauri::AppHandle) {
     if let Some(child) = handle.state::<Backend>().0.lock().unwrap().take() {
+        #[cfg(unix)]
+        if stop_gently(child.pid()) {
+            return;
+        }
         #[cfg(windows)]
         win_job::end();
         let _ = child.kill();
@@ -99,6 +132,25 @@ fn engine_failed(handle: &tauri::AppHandle, failure: engine_start::Failure, tail
     close_splash(handle);
     kill_backend(handle);
     std::process::exit(1);
+}
+
+const ENGINE_GONE: &str = "The FormPDF engine stopped while the app was running, so the window can no longer open, change or save PDFs. FormPDF will close now. Saved files are as they were, and opening a PDF again offers the comments, field values and marks you had not applied.";
+
+fn engine_gone(handle: tauri::AppHandle) {
+    if handle.state::<Backend>().0.lock().unwrap().is_none() {
+        return;
+    }
+    std::thread::spawn(move || {
+        eprintln!("formpdf: {ENGINE_GONE}");
+        let _ = handle
+            .dialog()
+            .message(ENGINE_GONE)
+            .title(engine_start::APP)
+            .kind(tauri_plugin_dialog::MessageDialogKind::Error)
+            .blocking_show();
+        kill_backend(&handle);
+        handle.exit(1);
+    });
 }
 
 fn openable(path: &std::path::Path) -> bool {
@@ -154,6 +206,53 @@ fn check_for_updates(handle: tauri::AppHandle) {
     });
 }
 
+const CLOSE_WAIT: std::time::Duration = std::time::Duration::from_secs(4);
+static CLOSE_ASKED: AtomicU64 = AtomicU64::new(0);
+static CLOSE_HEARD: AtomicU64 = AtomicU64::new(0);
+static CLOSE_ASKING: AtomicBool = AtomicBool::new(false);
+
+#[tauri::command]
+fn close_heard() {
+    CLOSE_HEARD.store(CLOSE_ASKED.load(Ordering::SeqCst), Ordering::SeqCst);
+}
+
+fn watch_close(handle: tauri::AppHandle) {
+    let asked = CLOSE_ASKED.fetch_add(1, Ordering::SeqCst) + 1;
+    std::thread::spawn(move || {
+        std::thread::sleep(CLOSE_WAIT);
+        if CLOSE_HEARD.load(Ordering::SeqCst) >= asked || handle.get_webview_window("main").is_none() {
+            return;
+        }
+        if CLOSE_ASKING.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        let close = handle
+            .dialog()
+            .message("The window is not answering. Close it anyway? Comments, field values and marks you have not applied are offered again when you open the PDF, except any made in the last moment.")
+            .title(engine_start::APP)
+            .buttons(MessageDialogButtons::OkCancelCustom("Close anyway".into(), "Wait".into()))
+            .blocking_show();
+        close_heard();
+        CLOSE_ASKING.store(false, Ordering::SeqCst);
+        if close {
+            if let Some(window) = handle.get_webview_window("main") {
+                let _ = window.destroy();
+            }
+        }
+    });
+}
+
+const QUIT: &str = "app-quit";
+
+fn quit(app: &tauri::AppHandle) {
+    match app.get_webview_window("main") {
+        Some(window) => {
+            let _ = window.close();
+        }
+        None => app.exit(0),
+    }
+}
+
 #[tauri::command]
 async fn print_window(app: tauri::AppHandle, label: String) -> Result<(), String> {
     let window = app
@@ -168,6 +267,9 @@ fn main() {
     reveal::mark_launch();
     let app = tauri::Builder::default()
         .on_window_event(|window, event| {
+            if window.label() == "main" && matches!(event, WindowEvent::CloseRequested { .. }) {
+                watch_close(window.app_handle().clone());
+            }
             if window.label() == "main"
                 && matches!(
                     event,
@@ -178,6 +280,11 @@ fn main() {
                 )
             {
                 traffic_lights::place(window);
+            }
+        })
+        .on_menu_event(|app, event| {
+            if event.id().as_ref() == QUIT {
+                quit(app);
             }
         })
         .plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
@@ -197,7 +304,7 @@ fn main() {
                 let _ = window.set_focus();
             }
         }))
-        .invoke_handler(tauri::generate_handler![print_window, traffic_lights::set_window_title, reveal::app_ready, text_edit::text_edit, desktop_entry_status, desktop_entry_set, ui_scale::ui_scale_get, ui_scale::ui_scale_set, titlebar::titlebar_set, window_store::window_store_set])
+        .invoke_handler(tauri::generate_handler![print_window, traffic_lights::set_window_title, reveal::app_ready, text_edit::text_edit, desktop_entry_status, desktop_entry_set, ui_scale::ui_scale_get, ui_scale::ui_scale_set, titlebar::titlebar_set, window_store::window_store_set, close_heard])
         .on_page_load(|webview, _payload| {
             if webview.label() != "splash" {
                 ui_scale::apply(webview);
@@ -248,10 +355,12 @@ fn main() {
                 let key_pattern = regex::Regex::new(r"formpdf-window-key: ([A-Za-z0-9_-]{32,})").unwrap();
                 let (tx, mut events) = tauri::async_runtime::channel::<EngineStep>(64);
                 let late = tx.clone();
+                let watched = handle.clone();
                 tauri::async_runtime::spawn(async move {
                     while let Some(event) = rx.recv().await {
-                        if tx.send(Ok(event)).await.is_err() {
-                            break;
+                        let ended = matches!(event, CommandEvent::Terminated(_));
+                        if tx.send(Ok(event)).await.is_err() && ended {
+                            engine_gone(watched.clone());
                         }
                     }
                     let _ = tx.send(Err(None)).await;

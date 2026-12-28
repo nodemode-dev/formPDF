@@ -28,6 +28,12 @@ Help, Keyboard shortcuts (Mod+/) lists every key in the app. Mod is Cmd on macOS
 | Window | Show agent dock and terminal | Mod+J |
 | | Claude Code in the dock | Shift+Mod+J |
 | | Chat with Claude about this PDF | Alt+Mod+J |
+| Translate | Next, previous segment | Alt+Down, Alt+Up |
+| | Next segment to translate, Next problem | Alt+Shift+Down, Alt+Shift+P |
+| | Confirm and go on | Mod+Enter |
+| | Insert suggestion 1 to 5 | Alt+1 to Alt+5 |
+| | Copy source, Insert term, Add term | Alt+Shift+C, Alt+Shift+I, Alt+Shift+A |
+| | Lock segment, Note, Search segments | Alt+Shift+L, Alt+Shift+N, Alt+Shift+S |
 | Assistant | Ask | Mod+Enter |
 | Help | Find a command or tool | Mod+K |
 | | formpdf Help | F1 |

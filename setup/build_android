@@ -59,6 +59,8 @@ mkdir -p "$STAGE/wheels" "$STAGE/python"
 
 say "3 of 5: the engine and the window, staged for Chaquopy"
 tar -C backend --exclude='__pycache__' --exclude='*.pyc' -cf - app formpdf_android.py | tar -C "$STAGE/python" -xf -
+python3 setup/formtranslate.py
+tar -C backend/vendor --exclude='__pycache__' --exclude='*.pyc' -cf - formtranslate | tar -C "$STAGE/python" -xf -
 mkdir -p "$STAGE/python/formpdf_dist"
 tar -C frontend/dist --exclude='*.map' -cf - . | tar -C "$STAGE/python/formpdf_dist" -xf -
 

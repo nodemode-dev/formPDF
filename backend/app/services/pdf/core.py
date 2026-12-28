@@ -6,7 +6,7 @@ import zipfile
 from pathlib import Path
 
 from pypdf import PdfReader, PdfWriter
-from pypdf.generic import RectangleObject
+from pypdf.generic import NameObject, RectangleObject
 
 MAX_IMAGES = 400
 PDFIUM = threading.RLock()
@@ -67,6 +67,29 @@ def drop_unreachable(w: PdfWriter) -> int:
             w._objects[k] = None
             dropped += 1
     return dropped
+
+
+def own_resources(w: PdfWriter) -> None:
+    """Gives every page its own /Resources and takes them off the page tree, where removed content would stay reachable."""
+    from pypdf.generic import NameObject
+
+    pages = list(w.pages)
+    for page in pages:
+        node = page.get("/Parent")
+        while "/Resources" not in page and node is not None:
+            node = node.get_object()
+            if "/Resources" in node:
+                page[NameObject("/Resources")] = node.raw_get("/Resources")
+            node = node.get("/Parent")
+    stack, seen = [w.root_object["/Pages"]], set()
+    while stack:
+        node = stack.pop().get_object()
+        if id(node) in seen or node.get("/Type") != "/Pages":
+            continue
+        seen.add(id(node))
+        if "/Resources" in node:
+            del node["/Resources"]
+        stack.extend(node.get("/Kids") or [])
 
 
 def reader(path, passwords: list[str] | None = None) -> PdfReader:
@@ -141,7 +164,12 @@ def pdfium_doc(path, passwords: list[str] | None = None):
 
 
 def view_box(page) -> tuple[float, float, float, float]:
-    m = page.mediabox
+    try:
+        m = page.mediabox
+        float(m.left), float(m.right), float(m.bottom), float(m.top)
+    except (TypeError, ValueError, IndexError, KeyError):
+        m = RectangleObject([0, 0, 612, 792])
+        page[NameObject("/MediaBox")] = m
     c = RectangleObject(page["/CropBox"]) if "/CropBox" in page else m
     mx0, mx1 = sorted((float(m.left), float(m.right)))
     my0, my1 = sorted((float(m.bottom), float(m.top)))
@@ -294,7 +322,6 @@ def page_count(path, passwords: list[str] | None = None) -> int:
         return 0
 
 
-@serial
 def _rtl_lines(text: str) -> str:
     """pdfium gives each right-to-left run its letters in reading order but leaves the runs, and the words, as they sit
     on the page from left to right, so a Hebrew or Arabic line reads backwards; this turns those lines around."""
@@ -310,6 +337,7 @@ def _rtl_lines(text: str) -> str:
     return "\n".join(out)
 
 
+@serial
 def extract_text(path, pages=None, passwords: list[str] | None = None) -> list[dict]:
     doc = pdfium_doc(path, passwords)
     try:
@@ -409,7 +437,7 @@ def extract_images(path, pages=None, passwords: list[str] | None = None, min_px:
 
 
 def _cell(v) -> str:
-    return re.sub(r"\s+", " ", str(v or "")).strip()
+    return re.sub(r"[\x00-\x08\x0b-\x1f]", "", re.sub(r"\s+", " ", str(v or ""))).strip()
 
 
 def extract_tables(path, pages=None, passwords: list[str] | None = None) -> list[dict]:
@@ -449,6 +477,10 @@ def tables_xlsx(tables: list[dict]) -> bytes:
             c.font = Font(bold=True)
         for row in t["rows"]:
             ws.append(row)
+        for cells in ws.iter_rows():
+            for c in cells:
+                if c.data_type == "f":
+                    c.data_type = "s"
     if not wb.worksheets:
         wb.create_sheet("No tables")
     buf = io.BytesIO()
@@ -466,6 +498,8 @@ def merge(paths, out, passwords: list[str] | None = None) -> dict:
 
 
 def split(path, ranges: list[str], out_dir, passwords: list[str] | None = None) -> list[str]:
+    from . import edit
+
     r = reader(path, passwords)
     n = len(r.pages)
     out_dir = Path(out_dir)
@@ -475,12 +509,8 @@ def split(path, ranges: list[str], out_dir, passwords: list[str] | None = None) 
     plans = [(spec, parse_pages(spec, n, unique=False)) for spec in ranges]
     paths = []
     for k, (spec, idx) in enumerate(plans, 1):
-        w = PdfWriter()
-        for i in idx:
-            w.add_page(r.pages[i - 1])
         dest = out_dir / f"{Path(path).stem}-part{k}-{re.sub(r'[^0-9a-z-]+', '_', str(spec).lower())}.pdf"
-        with open(dest, "wb") as fh:
-            w.write(fh)
+        edit.organize(path, dest, [{"page": i} for i in idx], None, passwords=passwords)
         paths.append(str(dest))
     return paths
 

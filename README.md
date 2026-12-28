@@ -11,12 +11,12 @@
 </p>
 
 <p align="center">
-  <img alt="version 0.74.1" src="https://img.shields.io/badge/version-0.74.1-eef0f4?style=flat-square">
+  <img alt="version 0.75.0" src="https://img.shields.io/badge/version-0.75.0-eef0f4?style=flat-square">
   <img alt="Python" src="https://img.shields.io/badge/python-3.12%2B-3776ab?style=flat-square&logo=python&logoColor=white">
   <img alt="TypeScript" src="https://img.shields.io/badge/typescript-vite-3178c6?style=flat-square">
   <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
   <img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Status: Live - v0.74.1" src="https://img.shields.io/badge/status-Live%20--%20v0.74.1-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.75.0" src="https://img.shields.io/badge/status-Live%20--%20v0.75.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -90,7 +90,7 @@ AI providers: the Assistant tab, alternate text, presentations and pictures use 
 
 ## Built for agents
 
-90 PDF actions sit in one registry; the window, the command line and the MCP server call the same ones.
+98 PDF actions sit in one registry; the window, the command line and the MCP server call the same ones.
 
 ```sh
 ./formpdf run actions                                          # list every action
@@ -160,6 +160,8 @@ cd formpdf
 ./formpdf install   # backend venv and frontend packages
 ./formpdf           # web UI at http://localhost:5198
 ```
+
+On an Intel Mac, `./formpdf install` downloads the two packages that have no public Intel build and checks them; text recognition needs macOS 14 or newer and Python 3.12 or 3.14.
 
 `./formpdf desktop dev` opens the desktop window instead. On Windows use `formpdf.bat install` then `formpdf.bat`. The engine listens on http://127.0.0.1:8198 (`FORMPDF_PORT` moves it).
 

@@ -36,7 +36,7 @@ class Engine(private val context: Context) {
                 EngineProvider.clear()
             }
             main.post {
-                outcome = result
+                outcome = result.takeIf { it.isSuccess }
                 starting = false
                 val calls = waiting.toList()
                 waiting.clear()

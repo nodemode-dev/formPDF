@@ -19,6 +19,7 @@ const calc = (v: number): string => `calc(var(--k) * ${Math.round(v * 100) / 100
 export interface FormHooks { changed(): void; select(): void; toolDone(): void }
 interface Drag { kind: 'draw' | 'move' | 'resize'; pv: PageView; x0: number; y0: number; id?: string; base?: { x: number; y: number; w: number; h: number }; node: HTMLElement; moved: boolean }
 interface Item { key: string; draft?: NewField; field?: Field }
+type Payload = ReturnType<FormBuilder['payload']>;
 
 export class FormBuilder {
   drafts: NewField[] = [];
@@ -65,6 +66,38 @@ export class FormBuilder {
     this.selected = null;
     this.lastRadio = '';
     this.renderAll();
+  }
+
+  settle(sent: Payload, drafts: Set<string>): void {
+    const renames = new Map(this.renames);
+    const deletes = new Set(this.deletes);
+    for (const [from, to] of Object.entries(sent.rename)) {
+      const now = renames.get(from) ?? from;
+      renames.delete(from);
+      if (now !== to) renames.set(to, now);
+      if (deletes.delete(from)) deletes.add(to);
+    }
+    for (const name of sent.delete) { deletes.delete(name); renames.delete(name); }
+    const left = this.drafts.filter((d) => !drafts.has(d.id));
+    this.reset();
+    this.drafts = left;
+    this.renames = renames;
+    this.deletes = deletes;
+    this.hooks.changed();
+    this.hooks.select();
+  }
+
+  keep(): { drafts: NewField[]; renames: Array<[string, string]>; deletes: string[] } {
+    return { drafts: this.drafts, renames: [...this.renames], deletes: [...this.deletes] };
+  }
+
+  restore(kept: { drafts: NewField[]; renames: Array<[string, string]>; deletes: string[] }): void {
+    this.reset();
+    this.drafts = kept.drafts.map((d) => ({ ...d, id: uid('f') }));
+    this.renames = new Map(kept.renames);
+    this.deletes = new Set(kept.deletes);
+    this.hooks.changed();
+    this.hooks.select();
   }
 
   discard(): void {

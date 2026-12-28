@@ -1,10 +1,11 @@
+import io
 import math
 
-from pypdf import PdfWriter
+from pypdf import PdfReader, PdfWriter
 from pypdf.generic import (ArrayObject, DecodedStreamObject, DictionaryObject, FloatObject, IndirectObject, NameObject, NumberObject,
                            StreamObject)
 
-from . import actions, colour, core
+from . import actions, appearance, colour, core
 from .content import interp
 
 PAPER = {"letter": (612.0, 792.0), "legal": (612.0, 1008.0), "tabloid": (792.0, 1224.0), "a3": (842.0, 1191.0), "a4": (595.0, 842.0),
@@ -338,6 +339,12 @@ def build(src, out, *, args: dict | None = None, pages=None, passwords: list[str
     r = core.reader(src, passwords)
     _check(r)
     o = options(args)
+    if o["content"] != "document" and "/AcroForm" in r.trailer["/Root"]:
+        filled = PdfWriter(clone_from=r)
+        if appearance.settle(filled):
+            drawn = io.BytesIO()
+            filled.write(drawn)
+            r = PdfReader(drawn)
     sheets = plan(sizes_for(r, pages or (args or {}).get("pages")), o)
     if not sheets:
         raise ValueError("There are no pages to print")

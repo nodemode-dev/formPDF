@@ -88,6 +88,49 @@ def _page_bytes(page) -> bytes:
         return b""
 
 
+def _forms(res, seen: set, depth: int = 0):
+    """Every form XObject reachable from these resources, with the resources it draws with."""
+    res = _obj(res)
+    xo = _obj(res.get("/XObject")) if isinstance(res, DictionaryObject) else None
+    if not isinstance(xo, DictionaryObject) or depth > 8:
+        return
+    for name in list(xo):
+        form = _obj(xo[name])
+        ref = getattr(form, "indirect_reference", None)
+        if not isinstance(form, DictionaryObject) or str(form.get("/Subtype")) != "/Form" or ref is None or ref.idnum in seen:
+            continue
+        seen.add(ref.idnum)
+        own = form.get("/Resources", res)
+        yield form, own
+        yield from _forms(own, seen, depth + 1)
+
+
+class _FormPage:
+    def __init__(self, w: PdfWriter, form, res):
+        self.w, self.form, self.res = w, form, res
+
+    def get(self, key, default=None):
+        return self.res if key == "/Resources" else default
+
+    def get_contents(self):
+        return ContentStream(self.form, self.w)
+
+    def replace_contents(self, cs) -> None:
+        out = DecodedStreamObject()
+        for k, v in self.form.items():
+            if k not in ("/Length", "/Filter", "/DecodeParms"):
+                out[NameObject(k)] = v
+        out.set_data(cs.get_data())
+        self.w._replace_object(self.form.indirect_reference, out.flate_encode())
+
+
+def _form_bytes(form) -> bytes:
+    try:
+        return form.get_data()
+    except Exception:
+        return b""
+
+
 def scan(path, passwords: list[str] | None = None) -> list[dict]:
     r = core.reader(path, passwords)
     root = r.trailer["/Root"]
@@ -130,7 +173,7 @@ def scan(path, passwords: list[str] | None = None) -> list[dict]:
                 counts["attachments"] += 1
             elif sub not in ("/Widget", "/Popup"):
                 counts["comments"] += 1
-        if TR3.search(_page_bytes(page)):
+        if TR3.search(_page_bytes(page)) or any(TR3.search(_form_bytes(f)) for f, _ in _forms(page.get("/Resources"), set())):
             hidden_pages += 1
     counts["hidden_text"] = hidden_pages
     if hidden_pages:
@@ -398,6 +441,22 @@ def text_places(path, passwords: list[str] | None = None) -> list[tuple[str, str
         fields = {}
     for f in fields.values():
         found.append(("form fields", "", _text(f.get("/V"))))
+    tags = _obj(root.get("/StructTreeRoot"))
+    stack, seen = [tags.raw_get("/K")] if isinstance(tags, DictionaryObject) and "/K" in tags else [], set()
+    while stack:
+        ref = stack.pop()
+        idn = getattr(ref, "idnum", None)
+        if idn is not None:
+            if idn in seen:
+                continue
+            seen.add(idn)
+        node = _obj(ref)
+        if isinstance(node, ArrayObject):
+            stack.extend(node)
+        elif isinstance(node, DictionaryObject) and str(node.get("/Type")) not in ("/OBJR", "/MCR"):
+            found += [("tags", "", _text(node.get(k))) for k in ("/ActualText", "/Alt", "/E", "/T")]
+            if "/K" in node:
+                stack.append(node.raw_get("/K"))
     for page in r.pages:
         for a in _annots(page):
             sub = str(a.get("/Subtype"))
@@ -429,8 +488,11 @@ def sanitize(src, out, *, remove: list[str], passwords: list[str] | None = None)
     root = w._root_object
     _, off = _off_layers(root)
     if "layers" in want or "hidden_text" in want:
+        done: set[int] = set()
         for page in w.pages:
             _filter_ops(w, page, off if "layers" in want else set(), "hidden_text" in want)
+            for form, res in list(_forms(page.get("/Resources"), done)):
+                _filter_ops(w, _FormPage(w, form, res), off if "layers" in want else set(), "hidden_text" in want)
         if "layers" in want:
             if "/OCProperties" in root:
                 del root["/OCProperties"]

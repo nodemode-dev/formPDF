@@ -2,14 +2,17 @@ import { anyDialogOpen } from './dialogs';
 import { el, q, setClass, setDisabled, setText } from './dom';
 import { icon } from './icons';
 import type { Commands } from './commands';
+import { rootZoom } from './ui-scale';
 
 export type MenuItem = string | '-' | SubMenu;
 export interface SubMenu { label: string; items: MenuItem[] }
 const isSub = (i: MenuItem): i is SubMenu => typeof i === 'object';
 const MENU_SHARE = 0.75, MENU_PAD = 4, TYPE_MS = 700;
 const onMac = (): boolean => /Mac/.test(navigator.platform);
-const menuCap = (top: number): number => Math.max(0, Math.min(Math.floor(window.innerHeight * MENU_SHARE), Math.floor(window.innerHeight - top - MENU_PAD)));
-const barFloor = (): number => { const r = document.querySelector('.fs-menubar')?.getBoundingClientRect(); return r && r.height > 0 ? r.bottom + MENU_PAD : MENU_PAD; };
+const viewWide = (): number => window.innerWidth / rootZoom();
+const viewTall = (): number => window.innerHeight / rootZoom();
+const menuCap = (top: number): number => Math.max(0, Math.min(Math.floor(viewTall() * MENU_SHARE), Math.floor(viewTall() - top - MENU_PAD)));
+const barFloor = (): number => { const r = document.querySelector('.fs-menubar')?.getBoundingClientRect(); return r && r.height > 0 ? r.bottom / rootZoom() + MENU_PAD : MENU_PAD; };
 
 export class PopupMenu {
   readonly panel: HTMLElement;
@@ -157,16 +160,18 @@ export class PopupMenu {
     this.panel.style.maxHeight = `${menuCap(this.floor)}px`;
     this.list.scrollTop = 0;
     const w = this.panel.offsetWidth, h = this.panel.offsetHeight;
-    const fitsRight = x + w <= window.innerWidth - 4, fitsBelow = y + h <= window.innerHeight - 4;
-    const left = Math.max(4, Math.min(fitsRight ? x : x - w, window.innerWidth - w - 4));
-    const top = Math.max(this.floor, Math.min(fitsBelow ? y : y - h, window.innerHeight - h - 4));
+    const z = rootZoom(), px = x / z, py = y / z;
+    const fitsRight = px + w <= viewWide() - 4, fitsBelow = py + h <= viewTall() - 4;
+    const left = Math.max(4, Math.min(fitsRight ? px : px - w, viewWide() - w - 4));
+    const top = Math.max(this.floor, Math.min(fitsBelow ? py : py - h, viewTall() - h - 4));
     this.panel.style.left = `${Math.round(left)}px`;
     this.panel.style.top = `${Math.round(top)}px`;
     this.showMore(true);
     this.panel.style.visibility = '';
   }
 
-  openUnder(x: number, y: number): void {
+  openUnder(clientX: number, clientY: number): void {
+    const x = clientX / rootZoom(), y = clientY / rootZoom();
     this.floor = y;
     this.refresh();
     this.panel.style.visibility = 'hidden';
@@ -174,7 +179,7 @@ export class PopupMenu {
     this.panel.style.maxHeight = `${menuCap(y)}px`;
     this.list.scrollTop = 0;
     const w = this.panel.offsetWidth;
-    const left = Math.max(MENU_PAD, Math.min(x, window.innerWidth - w - MENU_PAD));
+    const left = Math.max(MENU_PAD, Math.min(x, viewWide() - w - MENU_PAD));
     this.panel.style.left = `${Math.round(left)}px`;
     this.panel.style.top = `${Math.round(y)}px`;
     this.showMore(true);
@@ -189,9 +194,9 @@ export class PopupMenu {
     this.panel.style.maxHeight = floor === null ? '' : `${menuCap(floor)}px`;
     this.list.scrollTop = 0;
     const w = this.panel.offsetWidth, h = this.panel.offsetHeight;
-    const right = row.right - 2, left = row.left - w + 2;
-    const x = right + w <= window.innerWidth - pad ? right : Math.max(pad, left);
-    const y = Math.max(floor ?? pad, Math.min(row.top - pad, window.innerHeight - h - pad));
+    const z = rootZoom(), right = row.right / z - 2, left = row.left / z - w + 2;
+    const x = right + w <= viewWide() - pad ? right : Math.max(pad, left);
+    const y = Math.max(floor ?? pad, Math.min(row.top / z - pad, viewTall() - h - pad));
     this.panel.style.left = `${Math.round(x)}px`;
     this.panel.style.top = `${Math.round(y)}px`;
     this.showMore(true);

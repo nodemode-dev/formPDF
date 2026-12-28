@@ -42,6 +42,17 @@ def convert_values(kind: str, vals: list[float], target: str) -> list[float]:
     return [round(r, 4), round(g, 4), round(b, 4)]
 
 
+def true_picture(obj, pil):
+    """pypdf reads a CMYK JPEG that carries /Decode the wrong way round."""
+    names = _o(obj.get("/Filter"))
+    last = str(names[-1] if isinstance(names, ArrayObject) and names else names)
+    if pil.mode == "CMYK" and "/Decode" in obj and last in ("/DCTDecode", "/JPXDecode"):
+        from PIL import ImageChops
+
+        return ImageChops.invert(pil)
+    return pil
+
+
 def space_kind(cs, resources) -> str | None:
     cs = _o(cs)
     if isinstance(cs, NameObject):
@@ -209,6 +220,7 @@ class Converter:
             self.left["image"] += 1
             return
         mode = "L" if self.target == "gray" else "RGB"
+        pil = true_picture(obj, pil)
         if pil.mode in ("RGBA", "LA", "PA"):
             pil = pil.convert(mode)
         pil = pil.convert(mode)

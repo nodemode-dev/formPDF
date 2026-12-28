@@ -46,6 +46,8 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements.txt
       - run: pip install -r requirements.txt
+      - name: formtranslate, fetched from formai-binaries and checked against backend/formtranslate.json
+        run: python ../setup/formtranslate.py
       - run: python -m compileall -q app formpdf_engine.py
       - run: python formpdf_engine.py --selfcheck
       - name: Boot the engine and probe it
@@ -69,6 +71,8 @@ jobs:
             backend/requirements-test.txt
       - name: Engine and test dependencies
         run: pip install -r backend/requirements.txt -r backend/requirements-test.txt
+      - name: formtranslate, fetched from formai-binaries and checked against backend/formtranslate.json
+        run: python setup/formtranslate.py
       - name: Family layers, redaction, sanitize, signatures, forms, pages, writes and turns
         working-directory: backend
         run: python -m pytest tests -q -p no:cacheprovider
@@ -89,6 +93,8 @@ jobs:
             backend/requirements-test.txt
       - name: The Android app's package set, on Linux at the same versions
         run: pip install -r backend/requirements_android.txt -r backend/requirements-test.txt
+      - name: formtranslate, fetched from formai-binaries and checked against backend/formtranslate.json
+        run: python setup/formtranslate.py
       - name: Selfcheck, the Android entry and the engine suite
         working-directory: backend
         run: |
@@ -125,6 +131,7 @@ jobs:
         run: |
           pip install -r backend/requirements.txt pytest==9.1.1 playwright==1.63.0
           python -m playwright install --with-deps chromium
+          python setup/formtranslate.py
       - name: Window smoke (F7)
         run: python -m pytest frontend/tests/window -q -p no:cacheprovider
 
