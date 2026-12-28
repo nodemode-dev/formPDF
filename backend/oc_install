@@ -2,7 +2,13 @@
 set -e
 cd "$(dirname "$0")"
 PY=""
-for c in python3.14 python3.13 python3.12 python3 python; do
+intel=""
+tries="python3.14 python3.13 python3.12 python3 python"
+if [[ "$OSTYPE" == "darwin"* ]] && [ "$(uname -m)" = "x86_64" ]; then
+  intel=1
+  tries="python3.14 python3.12 python3.13 python3 python"
+fi
+for c in $tries; do
   if command -v "$c" >/dev/null 2>&1 && "$c" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 12) else 1)' 2>/dev/null; then PY="$c"; break; fi
 done
 [ -n "$PY" ] || { echo "[formpdf] Python 3.12 or newer is required" >&2; exit 1; }
@@ -12,6 +18,21 @@ act=venv/bin/activate
 # shellcheck disable=SC1090
 source "$act"
 python -m pip install --upgrade pip
+if [ -n "$intel" ] && [ -z "${PIP_FIND_LINKS:-}" ]; then
+  wheels="$PWD/venv/wheels-macos-x64"
+  mkdir -p "$wheels"
+  while read -r sum name; do
+    [ -f "$wheels/$name" ] || curl -fsSL -o "$wheels/$name" "https://storage.googleapis.com/formai-dl/deps/macos-x64/$name" ||
+      { echo "[formpdf] error: could not download $name, which an Intel Mac needs" >&2; rm -f "$wheels/$name"; exit 1; }
+    echo "$sum  $wheels/$name" | shasum -a 256 -c - >/dev/null ||
+      { echo "[formpdf] error: $name does not match its checksum" >&2; rm -f "$wheels/$name"; exit 1; }
+  done <<'WHEELS'
+5e3021034c0cdf609a192682f4b4757a99fb06175f1c5fcff0811ec6ab41976e cryptography-50.0.2-cp312-abi3-macosx_14_0_x86_64.whl
+ca23a80e222c4c3c7cc33a91acd9e06b94ceb63608c8a67d938443fab42d82ba onnxruntime-1.31.0-cp312-cp312-macosx_14_0_x86_64.whl
+c8f0b1fdff5d9aaa29674bafe84f6781d8672d39eb492d1dd888e3d87fd47834 onnxruntime-1.31.0-cp314-cp314-macosx_14_0_x86_64.whl
+WHEELS
+  export PIP_FIND_LINKS="file://${wheels// /%20}"
+fi
 if [[ "$OSTYPE" == "darwin"* ]]; then
   pip install -r requirements_macos.txt
 else
@@ -24,6 +45,7 @@ if [ "${FORMPDF_NO_OCR:-}" != "1" ]; then
       exit 1
     fi
     echo "[formpdf] Text recognition (OCR) could not be installed; everything else works. Run ./formpdf install again to retry." >&2
+    if [ -n "$intel" ]; then echo "[formpdf] On an Intel Mac it needs macOS 14 or newer and Python 3.12 or 3.14; delete backend/venv before retrying with another Python." >&2; fi
   fi
 fi
 if ! python ../setup/formtranslate.py; then

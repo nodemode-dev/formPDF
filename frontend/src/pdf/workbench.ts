@@ -1,6 +1,6 @@
 import { brandMark } from '../ui/brand';
 import { comboOf, Commands } from '../ui/commands';
-import { anyDialogOpen } from '../ui/dialogs';
+import { anyDialogOpen, Dialog } from '../ui/dialogs';
 import { delayedIndicator, el, escapeHtml, patchList, q, setClass, setDisabled, setHidden, setText, setValue } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { MenuBar, PopupMenu, type MenuDef } from '../ui/menu';
@@ -10,7 +10,7 @@ import { CaptionButtons, desktopTitlebar, onLinux, setDesktopTitlebar, wantsCust
 import { onLanguage, tf } from '../ui/i18n';
 import { NativeMenus, wantsNativeMenus } from '../ui/native-menu';
 import { Annotator, DRAW_TOOLS, MARKUP_TOOLS, type Tool } from './annotate';
-import { chooseSave, deliver, isTauri, pdfApi, Quiet, writeTo, type SaveTarget, type Annot, type Derived, type NewFieldType, type Opened, type PdfInfo, type RecentItem } from './api';
+import { chooseSave, Conflict, deliver, isTauri, pdfApi, Quiet, writeTo, type SaveTarget, type Annot, type Derived, type Draft, type DraftWork, type NewFieldType, type Opened, type PdfInfo, type RecentItem } from './api';
 import { onAndroid } from '../io/android';
 import { Comparer, ComparePanel } from './compare';
 import { askCreate } from './create';
@@ -188,10 +188,17 @@ class Workbench {
   private busyOff: (() => void) | null = null;
   private readonly status: StatusInfo;
   private loadSeq = 0;
+  private readonly draftSlot = Array.from(crypto.getRandomValues(new Uint8Array(12)), (n) => (n % 36).toString(36)).join('');
+  private draft: { name: string; key: string } | null = null;
+  private draftSent = '';
+  private draftTimer = 0;
+  private draftQueue: Promise<void> = Promise.resolve();
 
   constructor() {
     this.root = el(SHELL);
     (document.getElementById('overlay-root') ?? document.body).appendChild(this.root);
+    this.holdClose();
+    this.root.addEventListener('input', () => this.laterDraft());
     this.status = new StatusInfo(this.root, {
       pageSize: () => this.viewer?.sizes[this.page() - 1] ?? null,
       edit: () => (this.doc ? { label: this.history[this.hi]?.label ?? '', count: Math.max(0, this.hi) } : null),
@@ -213,7 +220,7 @@ class Workbench {
     this.annot = new Annotator(this.viewer, {
       changed: (label) => this.pushState(label),
       select: () => { this.panes.syncAnnots(); this.syncPalette(); },
-      areas: () => this.panes.syncAreas(),
+      areas: () => { this.panes.syncAreas(); this.laterDraft(); },
       toolDone: () => this.setTool('select'),
       crop: () => this.panes.syncCrop('draw'),
     });
@@ -934,6 +941,91 @@ class Workbench {
     this.forms.discard();
     this.organizer.dirty = false;
     this.savedId = this.doc?.id ?? '';
+    void this.syncDraft();
+  }
+
+  private staged(): DraftWork | null {
+    const d = this.doc;
+    if (!d) return null;
+    const from = this.organizer.docId;
+    const work: DraftWork = {
+      annots: this.annot.typed, areas: this.annot.areas, fields: this.fields.pending(),
+      forms: this.forms.dirty ? this.forms.keep() : null,
+      pages: this.organizer.dirty ? this.organizer.items.map(({ key: _key, ...it }) => (it.src === from ? { ...it, src: d.id } : it)) : null,
+    };
+    return work.annots.length || work.areas.length || Object.keys(work.fields).length || work.forms || work.pages ? work : null;
+  }
+
+  private laterDraft(): void {
+    this.draftTimer ||= window.setTimeout(() => {
+      this.draftTimer = 0;
+      if (this.busy) this.laterDraft(); else void this.syncDraft();
+    }, 700);
+  }
+
+  private syncDraft(): Promise<void> {
+    const d = this.doc;
+    if (!d) return this.draftQueue;
+    const work = this.staged();
+    const sig = work ? `${d.id}${JSON.stringify(work)}` : '';
+    this.draftQueue = this.draftQueue.then(async () => {
+      if (work) {
+        if (sig === this.draftSent) return;
+        const { name } = await pdfApi.keepDraft(d.id, this.draftSlot, work);
+        this.draft = { name, key: d.key };
+        this.draftSent = sig;
+      } else if (this.draft?.key === d.key) {
+        await pdfApi.dropDraft(this.draft.name);
+        this.draft = null;
+        this.draftSent = '';
+      }
+    }).catch((err: unknown) => console.error(err));
+    return this.draftQueue;
+  }
+
+  private async offerDraft(): Promise<void> {
+    const d = this.doc;
+    if (!d) return;
+    const found = await pdfApi.findDraft(d.id, this.draftSlot).then((r) => r.draft).catch(() => null);
+    if (!found || this.doc?.key !== d.key) return;
+    const dialog = new Dialog('Restore unapplied changes');
+    const line = el('<p></p>');
+    setText(line, tf('Comments, field values or marks in {0} were not applied when formpdf last had it open. Restore them?', d.name));
+    dialog.body.appendChild(line);
+    dialog.button('Discard', 'ghost', () => { dialog.close(); void pdfApi.dropDraft(found.name).catch((err: unknown) => console.error(err)); });
+    dialog.button('Restore', 'primary', () => { dialog.close(); void this.restoreDraft(found); });
+    dialog.onClose = () => dialog.scrim.remove();
+    dialog.open();
+  }
+
+  private async restoreDraft(found: Draft): Promise<void> {
+    await this.run('Restoring', async () => {
+      const d = this.doc;
+      if (!d) return;
+      const w = found.work, same = found.id === d.id;
+      const info = same ? d.info : { ...(await pdfApi.info(found.id)), path: d.info.path };
+      this.history = this.history.slice(0, this.hi + 1);
+      this.history.push({ id: found.id, annots: w.annots.slice(), label: 'Restore unapplied changes', layout: same ? this.history[this.hi]?.layout ?? 0 : ++this.layoutSeq });
+      this.hi = this.history.length - 1;
+      if (!same) await this.show(found.id, d.name, info, false);
+      if (this.doc?.id !== found.id) return;
+      this.annot.setItems(w.annots);
+      this.annot.setAreas(w.areas);
+      if (Object.keys(w.fields).length) {
+        this.fields.reset(w.fields);
+        await this.fields.load(found.id);
+      }
+      if (w.forms) {
+        this.forms.restore(w.forms);
+        if (this.tab === 'form') await this.forms.load(found.id);
+      }
+      if (w.pages) this.organizer.restore(found.id, w.pages);
+      this.panes.syncAnnots();
+      this.panes.syncOrganize();
+      this.syncChrome();
+      await this.syncDraft();
+      if (this.draft) await pdfApi.dropDraft(found.name);
+    });
   }
 
   private async pick(multiple: boolean): Promise<File[]> {
@@ -973,6 +1065,12 @@ class Workbench {
 
   private async openRecent(id: string): Promise<void> {
     await this.run('Opening', async () => {
+      const { path } = await pdfApi.newerOnDisk(id);
+      if (path) {
+        await this.adopt(await pdfApi.openPath(path));
+        await pdfApi.forget(id);
+        return;
+      }
       const info = await pdfApi.info(id);
       await this.adopt({ id, name: info.name ?? 'document.pdf', pages: info.pages, info, key: info.key ?? id, path: info.path });
       const back = this.opts.restore;
@@ -998,6 +1096,7 @@ class Workbench {
       await this.adopt({ id: res.id, name: o.name, pages: info.pages, info, key: o.key });
       return;
     }
+    await this.syncDraft();
     this.closeFind();
     this.annot.setItems([]);
     this.annot.setAreas([]);
@@ -1009,6 +1108,7 @@ class Workbench {
     this.hi = 0;
     this.savedId = o.id;
     await this.show(o.id, o.name, o.info, false);
+    void this.offerDraft();
   }
 
   private async show(id: string, name: string, info: PdfInfo, keep: boolean): Promise<void> {
@@ -1145,12 +1245,13 @@ class Workbench {
     this.syncChrome();
   }
 
-  private async commit(res: Pick<Derived, 'id'>, label: string, turn?: string, agent?: string, pages?: Map<number, number[]> | 'moved'): Promise<void> {
+  private async commit(res: Pick<Derived, 'id' | 'from'>,label: string, turn?: string, agent?: string, pages?: Map<number, number[]> | 'moved'): Promise<void> {
     const d = this.doc;
     if (!d) return;
     const pw = this.passwords.get(d.id);
     if (pw && !this.passwords.has(res.id) && label !== 'Remove password') this.passwords.set(res.id, pw);
     const info = await pdfApi.info(res.id);
+    if (res.from && this.doc?.id !== res.from) throw new Error('The PDF changed while this was running, so the result was not applied. Run it again.');
     const keep = this.annot.items.filter((a) => a.page <= info.pages);
     const shape = (s: PdfInfo): string => s.sizes.map((z) => `${Math.round(z.w)}x${Math.round(z.h)}r${z.rotate}`).join(',');
     const same = !pages && !turn && shape(info) === shape(d.info);
@@ -1296,21 +1397,25 @@ class Workbench {
     if (!d) return null;
     this.annot.commitEdit();
     if (this.annot.items.length) {
+      const sent = new Set(this.annot.items.map((a) => JSON.stringify(a)));
       const res = await pdfApi.annotate(d.id, this.annot.items, false);
       this.annot.select(null);
-      this.annot.setItems([]);
+      if (res.from === this.doc?.id) this.annot.setItems(this.annot.items.filter((a) => !sent.has(JSON.stringify(a))));
       await this.commit(res, 'Apply comments');
     }
     if (this.fields.dirty && this.doc) {
-      const res = await pdfApi.fill(this.doc.id, this.fields.pending(), false);
-      this.fields.discard();
+      const sent = this.fields.pending();
+      const res = await pdfApi.fill(this.doc.id, sent, false);
+      if (res.from === this.doc?.id) this.fields.discard(sent);
       await this.commit(res, 'Fill form');
     }
     if (this.forms.dirty && this.doc) {
       const problem = this.forms.problems();
       if (problem) throw new Error(problem);
-      const res = await pdfApi.form(this.doc.id, this.forms.payload());
-      this.forms.reset();
+      const sent = this.forms.payload();
+      const drafts = new Set(this.forms.drafts.map((f) => f.id));
+      const res = await pdfApi.form(this.doc.id, sent);
+      if (res.from === this.doc?.id) this.forms.settle(sent, drafts);
       await this.commit(res, 'Prepare form');
     }
     return this.doc?.id ?? null;
@@ -1373,24 +1478,25 @@ class Workbench {
     }
   }
 
-  private async deliver(data: Blob | string | (() => Promise<Blob | string>), name: string): Promise<void> {
+  private async deliver(data: Blob | string | (() => Promise<Blob | string>), name: string): Promise<boolean> {
     let path: string | null = null;
     try {
       path = await deliver(data, name);
     } catch (err) {
       if (!(err instanceof Quiet)) toast(err instanceof Error ? err.message : String(err), 'error');
-      return;
+      return false;
     }
     if (path) toast(path === name ? `Saved ${name}` : `Saved to ${path}`);
+    return !!path;
   }
 
-  private async save(as = false): Promise<boolean> {
+  private async save(as = false, over?: SaveTarget): Promise<boolean> {
     if (!this.doc) return false;
     if (this.annot.areas.length) { toast('Apply or clear the redaction marks first.', 'error'); return false; }
     const d = this.doc;
     const orig = d.info.path ?? '';
     const dir = orig.replace(/[\\/][^\\/]*$/, '');
-    let target: SaveTarget | null = !as && this.saveTo?.key === d.key ? this.saveTo.target : null;
+    let target: SaveTarget | null = over ?? (!as && this.saveTo?.key === d.key ? this.saveTo.target : null);
     if (!target && !as && isTauri() && orig) target = { kind: 'path', path: orig };
     if (!target) target = await chooseSave(d.name.toLowerCase().endsWith('.pdf') ? d.name : `${d.name}.pdf`, dir);
     if (!target) return false;
@@ -1399,11 +1505,27 @@ class Workbench {
     if (this.organizer.dirty) return false;
     const id = await this.run('Saving', () => this.flush());
     if (!id || !this.doc) return false;
-    const where = await this.run('Saving', async () => (chosen.kind === 'path' ? (await pdfApi.save(id, chosen.path)).path : writeTo(chosen, pdfApi.fileUrl(id, true), d.name)));
+    const where = await this.run('Saving', async () => {
+      if (chosen.kind !== 'path') return writeTo(chosen, pdfApi.fileUrl(id, true), d.name);
+      try { return (await pdfApi.save(id, chosen.path, !!over)).path; } catch (err) {
+        if (!(err instanceof Conflict)) throw err;
+        this.bar({
+          text: err.message,
+          actions: [
+            { label: 'Replace', kind: 'danger', run: () => { this.hideBar(); void this.save(false, chosen); } },
+            { label: 'Save as', kind: 'primary', run: () => { this.hideBar(); void this.save(true); } },
+            { label: 'Cancel', kind: 'ghost', run: () => this.hideBar() },
+          ],
+        });
+        return undefined;
+      }
+    });
     if (where === undefined) return false;
+    if (chosen.kind !== 'path') void pdfApi.kept(id).catch(() => undefined);
     if (chosen.kind !== 'download') this.saveTo = { key: d.key, target: chosen };
     this.savedId = id;
     this.syncChrome();
+    await this.syncDraft();
     toast(chosen.kind === 'download' && !onAndroid() ? `Downloaded ${d.name}` : `Saved to ${where}`);
     return true;
   }
@@ -1417,8 +1539,10 @@ class Workbench {
     const id = await this.run('Saving', () => this.flush());
     if (!id || !this.doc) return false;
     if (!(await this.run('Saving', () => send(id, name)))) return false;
+    void pdfApi.kept(id).catch(() => undefined);
     this.savedId = id;
     this.syncChrome();
+    await this.syncDraft();
     return true;
   }
 
@@ -1467,14 +1591,36 @@ class Workbench {
     q<HTMLButtonElement>(this.panes.root, '[data-section="print-layout"] [data-p="print"]').focus();
   }
 
-  private close(): void {
+  private holdClose(): void {
+    window.addEventListener('beforeunload', (e) => { if (!isTauri() && this.dirty()) e.preventDefault(); });
+    if (!isTauri()) return;
+    void Promise.all([import('@tauri-apps/api/window'), import('@tauri-apps/api/core')]).then(([{ getCurrentWindow }, core]) => {
+      const win = getCurrentWindow();
+      return win.onCloseRequested((e) => {
+        void core.invoke('close_heard').catch((err: unknown) => console.error(err));
+        try { this.annot.commitEdit(); } catch (err) { console.error(err); }
+        let unsaved = false;
+        try { unsaved = this.dirty(); } catch (err) { console.error(err); }
+        if (!unsaved) return;
+        e.preventDefault();
+        if (this.root.hidden) { setHidden(this.root, false); this.opts.app.shown(); }
+        this.close(() => void win.destroy());
+      });
+    }).catch(() => undefined);
+  }
+
+  private close(then: () => void = () => this.finishClose()): void {
     this.annot.commitEdit();
-    if (!this.dirty()) { this.finishClose(); return; }
+    if (!this.dirty()) { then(); return; }
     this.bar({
       text: `Save the changes to ${this.doc?.name ?? 'this PDF'} before closing?`,
       actions: [
-        { label: 'Save', kind: 'primary', run: () => { this.hideBar(); void this.save().then((ok) => { if (ok && !this.dirty()) this.finishClose(); }); } },
-        { label: 'Close without saving', kind: 'danger', run: () => { this.hideBar(); this.finishClose(); } },
+        { label: 'Save', kind: 'primary', run: () => { this.hideBar(); void this.save().then((ok) => { if (ok && !this.dirty()) then(); }); } },
+        { label: 'Close without saving', kind: 'danger', run: () => {
+          this.hideBar();
+          this.discardStaged();
+          void Promise.race([this.draftQueue, new Promise((done) => window.setTimeout(done, 1500))]).then(then);
+        } },
         { label: 'Cancel', kind: 'ghost', run: () => this.hideBar() },
       ],
     });
@@ -1604,6 +1750,7 @@ class Workbench {
       redo.title = next ? `Redo ${next.label}` : 'Redo';
     }
     this.status.sync();
+    this.laterDraft();
     for (const a of ['print', 'save']) setDisabled(q<HTMLButtonElement>(this.root, `.fs-pdfwb-actions [data-a="${a}"]`), !has);
     setClass(q(this.root, '.fs-pdfwb-edited'), 'is-off', !this.dirty());
     for (const s of Array.from(this.root.querySelectorAll<HTMLButtonElement>('.fs-pdfwb-tab'))) setDisabled(s, !has && s.dataset.tab !== 'view' && s.dataset.tab !== 'extensions');

@@ -1356,3 +1356,45 @@ FormPDF talks to FormCite over its cite service only, as host `formpdf`; FormCit
 
 `find` walks the item list and compares DOIs, then file hashes, then titles, because FormCite's search does not cover DOIs. A write token cannot attach a file, so `add` makes the record only, by DOI or arXiv id when the first two pages have one, else from the PDF's title and author.
 
+## 166. Redaction takes content out of every place the file keeps it · _v0.74.2, logged 2026-12-25 (services/pdf/redact.py; core.py own_resources)
+
+kind: fix · logged: v0.74.2 · 2026-12-25
+
+Removed content could stay behind in soft and stencil masks, in resources inherited by or shared between pages, in the spoken and replacement text of tags, in the item data of linked text boxes and in the XFA copy of a form. Soft and stencil masks are now painted over and written as new streams (the old copy of /SMask and /Mask by reference is gone), and a picture or mask that cannot be decoded is removed whole. Any redaction of a document with XFA deletes the XFA part, so a dynamic XFA-only form then shows its placeholder page. A curve or slanted line partly under a box stops the redaction and offers Scanned pages mode; level and upright edges do not, and stay in the file hidden by the clip.
+
+## 167. Signature verdicts and the visible stamp · _v0.74.2, logged 2026-12-25 (services/pdf/sign.py)
+
+kind: fix · logged: v0.74.2 · 2026-12-25
+
+A changed appearance of anything present at signing is now invalid for every kind of signature, so a program that redraws existing comments or unchanged fields after signing reads as invalid. Changes to /Info and the XMP metadata are allowed. The byte range is read through pyHanko's raw accessor and later revisions are opened with the passwords. The stamp follows the page's rotation.
+
+## 168. Saving: the latest version, the password, and changes made outside · _v0.74.2, logged 2026-12-25 (routers/pdf.py; routers/mcp.py; services/guard.py)
+
+kind: fix · logged: v0.74.2 · 2026-12-25
+
+Recent PDFs kept the version as first opened; every save now records the saved one and the path follows Save As. Saving asks before it drops a file's protection or replaces a file that changed on disk (an agent's save with overwrite true does not ask about protection). Passwords of protected PDFs are sealed; an old plain entry is sealed when first read, one never read again stays plain. The notes files keep the default mode. A result made from an older version than the one on screen is refused. Merge keeps the first file's protection.
+
+## 169. Forms, pages, pictures and text · _v0.74.2, logged 2026-12-25 (services/pdf appearance.py, edit.py, content/streams.py, colour.py, sanitize.py, core.py, create.py, textedit.py)
+
+kind: fix · logged: v0.74.2 · 2026-12-25
+
+Field text outside cp1252, long and labelled values are drawn with an embedded font. Arabic is not shaped; where no system font covers CJK, a non-embedded CID font is used, which PDF/A does not accept. Flatten draws each widget's own appearance; removed: the merge of all values by name, update_page_form_field_values(flatten=True) and remove_annotations(/Widget). A page whose content or resources are shared gets its own copy before a change. Inserted and split pages keep their field parents. CMYK JPEG with /Decode is read the right way. Hidden text is looked for inside form objects. A duplicated page keeps comments and links, not form fields. extract_text is serialised again.
+
+## 170. Agents, terminals, providers and start scripts · _v0.74.2, logged 2026-12-25 (services/terminal.py, providers.py, ai.py, agent_lookup.py; engine_mcp.py; formpdf_engine.py; ../setup, ../build_app)
+
+kind: fix · logged: v0.74.2 · 2026-12-25
+
+Each terminal tab has one input writer thread, so a long paste does not stall the engine. Model provider requests do not follow redirects. Agent programs started from the AppImage do not get the bundle environment (plain shell tabs still see APPDIR and its PATH entries). The MCP bridge opens the AppImage file, not the mounted folder, and its start log moved to Logs/formpdf-mcp-start.log in the data folder. build_app no longer skips the engine rebuild when something is already installed. uvicorn stops with a one second graceful limit, so SIGTERM from the shell ends it. The Windows install scripts stop at a half-made venv or a missing Tauri CLI.
+
+## 171. Field text in every script, and signed forms stay valid · _v0.74.2, logged 2026-12-25 (services/pdf/scripttext.py, appearance.py, edit.py, forms.py, printing.py, pdfa.py, fontreport.py, sign.py; ../setup/notices.py)
+
+kind: fix · logged: v0.74.2 · 2026-12-25
+
+Supersedes the field-text lines of entry 169. The app lays field text out itself: right-to-left order, HarfBuzz shaping through uharfbuzz, a font per character from the kit and then the system (Android's /system/fonts included), always embedded as a subset. Android has no uharfbuzz wheel, so Arabic is joined from presentation forms there and scripts that need shaping are refused with a message, as is a letter no font has. The HarfBuzz licence that ships inside the wheel is in the notices. In a signed form the existing appearance stream object is rewritten in place, because a new object made the signature read invalid. Editing a signed protected PDF rewrites the file; listing its signatures now says so instead of failing. The Android pin of pyHanko (0.25.1, the newest that accepts Chaquopy's cryptography 42.0.8) failed on every filled signed form with a tick box; signatures() now applies the later pyHanko rule that skips buttons when it looks for appearance streams rewritten in place. Drop the backport once the pin moves past 0.25.1.
+
+## 172. Drafts, ports, openers and the last agent cases · _v0.74.2, logged 2026-12-25 (services/drafts.py, outside.py; routers/pdf.py, mcp.py; formpdf_engine.py; services/terminal.py, agent_lookup.py; ../backend/oc_install, ../build_app.bat)
+
+kind: fix · logged: v0.74.2 · 2026-12-25
+
+Drafts of unapplied work are kept in the data folder, readable by the person only; for a protected document the contents are sealed with the providers key. The window is served on the port of the last start when that port is free and above 1023, else another. Programs opened on Windows leave the engine's job. Shell tabs and the PATH lookup get the environment without the bundle (agent tabs keep APPDIR and APPIMAGE). On an Intel Mac oc_install takes two wheels from formcompiler's list by name and checksum, which must follow the pin in requirements_ocr.txt. build_app.bat always refreshes the install. An agent's save does not replace a protected file with an open copy, and an agent that duplicates a page is told the form fields were not copied.
+

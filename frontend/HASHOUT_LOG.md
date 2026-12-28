@@ -1334,4 +1334,28 @@ A click outside the page editor ends the edit, and the panel shows one section a
 
 Preferences and Connect to FormCite use the same account block. FormCite's sentences are written in both the engine and `CITE_SAYS`, so that the page translator has them as keys. The engine's citation actions are not recorded into action lists: their items belong to one library.
 
+## 171. Closing asks to save, and slow actions keep your changes · _v0.74.2, logged 2026-12-25 (pdf/workbench.ts holdClose, commit; pdf/panels.ts; pdf/fill.ts; ui/native-menu.ts; ../../src-tauri capabilities/default.json)
+
+kind: fix · logged: v0.74.2 · 2026-12-25
+
+The window closed with unsaved work. onCloseRequested now asks Save, Close without saving or Cancel; the app menu's Quit is our own item that closes the window (PredefinedMenuItem Quit removed). If the page's code fails during the check, a document that reads as unchanged still closes. There is no time limit for a hung page, Quit from the macOS Dock and logout do not ask, and Android back is not covered. A slow result made from an older version is refused and only the comments and values that were sent are cleared; flush still clears form-editor changes made during the request. Dropdowns show the file's option names and store the codes.
+
+## 172. Dock 2.4.1, menus in a zoomed tab, reload and shutdown · _v0.74.2, logged 2026-12-25 (dock/; ui/menu.ts, dropdown.ts, ui-scale.ts; ../../src-tauri window_store.rs, win_job.rs, desktop_entry.rs, main.rs)
+
+kind: fix · logged: v0.74.2 · 2026-12-25
+
+The dock folder is at 2.4.1 and recovers from dropped connections and failed installs; its MANIFEST.json was edited by hand, the repo has no writer for it. Menu positions divide client coordinates by the root zoom. The window settings script keeps changes through a reload. The Windows job allows breakaway. The Linux menu entry quotes odd folder names. On unix the shell sends the engine SIGTERM and waits three seconds before the kill; it uses ps to tell that the pid is still our child, since CommandChild has no try_wait.
+
+## 173. A close the page does not answer, drafts, Quit and a stopped engine · _v0.74.2, logged 2026-12-25 (pdf/workbench.ts, form.ts, organize.ts, annotate.ts; ui/native-menu.ts; ../../src-tauri/src/main.rs close_heard, watch_close, quit, engine_gone)
+
+kind: fix · logged: v0.74.2 · 2026-12-25
+
+Supersedes the limits named in entry 171. The shell waits four seconds for the page to say it heard a close, then asks natively "Close anyway" or "Wait". Quit is the native menu item app-quit, handled by the shell, so a hung page can still be quit. Unapplied work is kept about 0.7 s after each change and offered again when that PDF is opened; Quit from the macOS Dock and logout rely on it. If the engine ends while the shell did not stop it, the shell says so and closes. Prepare form clears only what was sent, so changes made during the request stay.
+
+## 174. Right-click on selected text, right-to-left fields and dock 2.4.2 · _v0.74.2, logged 2026-12-25 (ui/browser-menu.ts; pdf/fill.ts; dock/)
+
+kind: fix · logged: v0.74.2 · 2026-12-25
+
+Selected text gets the system menu again. Form inputs use dir=auto. The dock folder is at 2.4.2, the same bytes as in the other apps.
+
 

@@ -4,5 +4,7 @@
     <string name="engine_failed">FormPDF could not start its engine: %1$s</string>
     <string name="webview_old">FormPDF needs a newer Android System WebView. Update it from the Play Store, then open FormPDF again.</string>
     <string name="open_failed">FormPDF could not read that file.</string>
+    <string name="save_failed">FormPDF could not save the file.</string>
+    <string name="saved">Saved %1$s</string>
     <string name="share_title">Share</string>
 </resources>

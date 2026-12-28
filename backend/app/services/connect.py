@@ -11,14 +11,13 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
-import webbrowser
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Callable
 
 from app.core import config
-from app.services import connect_ids, providers
+from app.services import connect_ids, outside, providers
 
 KEYCHAIN = "formpdf-connect"
 WAIT_SECONDS = 600
@@ -363,7 +362,7 @@ def begin(name: str, extra: dict | None = None, open_browser: bool = True) -> di
     opened = False
     if open_browser:
         try:
-            opened = webbrowser.open(url)
+            opened = outside.open_url(url)
         except Exception:
             opened = False
     return {"state": state, "url": url, "opened": opened}

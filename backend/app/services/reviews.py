@@ -1,5 +1,6 @@
 import threading
 
+from app.services import guard
 from app.services.pdf import annot, docs
 
 RESOLVED = ("accepted", "rejected", "completed", "cancelled")
@@ -8,8 +9,7 @@ _lock = threading.Lock()
 
 
 def _passwords(doc_id: str) -> list[str]:
-    prot = docs.meta(doc_id).get("protect") or {}
-    return [p for p in (prot.get("owner"), prot.get("password")) if p]
+    return guard.passwords(doc_id)
 
 
 def summary(doc_id: str) -> dict:

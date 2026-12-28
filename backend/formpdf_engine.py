@@ -14,6 +14,7 @@ if sys.stdout is None:
 if sys.stderr is None:
     sys.stderr = open(os.devnull, "w", encoding="utf-8")
 
+LAST_PORT_FILE = "window.port"
 MODULES = ("PIL", "fastapi", "uvicorn", "pptx", "pypdf", "pypdfium2", "pdfplumber", "docx", "openpyxl", "reportlab", "pyhanko")
 
 
@@ -64,6 +65,51 @@ def watch_shell(data) -> None:
     startup.watch(shell, leave)
 
 
+def free_port(wanted: int = 0) -> int:
+    import socket
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        if os.name == "posix":
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        probe.bind(("127.0.0.1", wanted))
+        return probe.getsockname()[1]
+
+
+def window_port(data: Path) -> int:
+    kept = data / LAST_PORT_FILE
+    try:
+        last = int(kept.read_text(encoding="utf-8").strip())
+    except (OSError, ValueError):
+        last = 0
+    port = 0
+    if 1024 <= last <= 65535:
+        try:
+            port = free_port(last)
+        except OSError:
+            pass
+    port = port or free_port()
+    try:
+        kept.write_text(str(port), encoding="utf-8")
+    except OSError:
+        pass
+    return port
+
+
+def fresh_pages(app):
+    async def served(scope, receive, send):
+        async def marked(message):
+            if message["type"] == "http.response.start":
+                headers = list(message.get("headers") or [])
+                page = any(name.lower() == b"content-type" and value.startswith(b"text/html") for name, value in headers)
+                if page and not any(name.lower() == b"cache-control" for name, _ in headers):
+                    message = {**message, "headers": [*headers, (b"cache-control", b"no-cache")]}
+            await send(message)
+
+        await app(scope, receive, marked if scope["type"] == "http" else send)
+
+    return served
+
+
 def run(data, starting) -> int:
     import signal
 
@@ -72,12 +118,7 @@ def run(data, starting) -> int:
     from app.core import runtime
     from app.main import app as fastapi_app
 
-    port = int(os.environ.get("FORMPDF_PORT", "0") or 0)
-    if port == 0:
-        import socket
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
-            probe.bind(("127.0.0.1", 0))
-            port = probe.getsockname()[1]
+    port = int(os.environ.get("FORMPDF_PORT", "0") or 0) or window_port(data)
     os.environ["FORMPDF_PORT"] = str(port)
     from app.core import window_key
 
@@ -90,7 +131,7 @@ def run(data, starting) -> int:
 
     signal.signal(signal.SIGTERM, leave)
     starting.set()
-    uvicorn.run(fastapi_app, host="127.0.0.1", port=port, log_level="info")
+    uvicorn.run(fresh_pages(fastapi_app), host="127.0.0.1", port=port, log_level="info", timeout_graceful_shutdown=1)
     return 0
 
 

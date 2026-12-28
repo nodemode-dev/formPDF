@@ -30,7 +30,7 @@ export function textFieldFocused(): boolean {
   return a instanceof HTMLElement && a.isContentEditable;
 }
 
-interface Live { id: string; text: string; item: { setEnabled(on: boolean): Promise<void>; setChecked?(on: boolean): Promise<void>; setText?(text: string): Promise<void> } }
+interface Live { id: string; text: string; enabled?: boolean; checked?: boolean; item: { setEnabled(on: boolean): Promise<void>; setChecked?(on: boolean): Promise<void>; setText?(text: string): Promise<void> } }
 
 export class NativeMenus {
   private items: Live[] = [];
@@ -55,6 +55,7 @@ export class NativeMenus {
         if (!cmd) return null;
         const text = t(this.commands.label(cmd)), acc = accelerator(cmd.keys?.[0]);
         const opts = { text, enabled: this.enabled(spec), action: () => {
+          for (const live of this.items) if (live.id === spec) delete live.checked;
           const edit = TEXT_EDITS[spec];
           if (edit && textFieldFocused()) void import('@tauri-apps/api/core').then((m) => m.invoke('text_edit', { action: edit })).catch(() => { document.execCommand(edit); });
           else this.commands.run(spec);
@@ -77,7 +78,7 @@ export class NativeMenus {
         ...(this.commands.get('pdf-preferences') ? [await make('pdf-preferences')] : []),
         await api.PredefinedMenuItem.new({ item: 'Separator' }),
         await api.PredefinedMenuItem.new({ item: 'Hide' }),
-        await api.PredefinedMenuItem.new({ item: 'Quit' }),
+        await api.MenuItem.new({ id: 'app-quit', text: 'Quit formpdf', accelerator: 'CmdOrCtrl+Q' }),
       ] as never[] }));
       for (const def of this.menus()) {
         const list = typeof def.items === 'function' ? def.items() : def.items;
@@ -110,8 +111,16 @@ export class NativeMenus {
       for (const live of this.items) {
         const cmd = this.commands.get(live.id);
         if (!cmd) continue;
-        void live.item.setEnabled(this.enabled(live.id)).catch(() => undefined);
-        if (cmd.checked && live.item.setChecked) void live.item.setChecked(!!cmd.checked()).catch(() => undefined);
+        const enabled = this.enabled(live.id);
+        if (live.enabled !== enabled) {
+          live.enabled = enabled;
+          void live.item.setEnabled(enabled).catch(() => { delete live.enabled; });
+        }
+        const checked = cmd.checked ? !!cmd.checked() : undefined;
+        if (checked !== undefined && live.item.setChecked && live.checked !== checked) {
+          live.checked = checked;
+          void live.item.setChecked(checked).catch(() => { delete live.checked; });
+        }
         const text = t(this.commands.label(cmd));
         if (text !== live.text && live.item.setText) { live.text = text; void live.item.setText(text).catch(() => undefined); }
       }

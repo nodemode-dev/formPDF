@@ -19,6 +19,24 @@ FormPDF translates a PDF into a copy that keeps its layout, and cites from your 
 
 There is no machine translation on Android, and the translated copy has been tried on Linux only. A scan needs Make searchable (OCR) before it can be translated. Words inside a nested drawing, or in a font that does not say which characters it draws, keep their own language, and the notes under the copy name the page.
 
+## 0.74.2
+
+A fix release for redaction, saving, signatures and forms.
+
+### Fixed
+
+- Redaction also removes content from picture transparency, pages that share resources, screen reader descriptions, linked text boxes and the XFA copy of a form. A curve or signature only partly under a box now stops the redaction and says so.
+- Recent PDFs opens the version you last saved. Saving asks before it removes a password or replaces a file that changed outside the app, merged PDFs keep the password, and an agent cannot replace a protected file with an open copy.
+- Closing with unsaved work asks first, and a change made while a slow action runs is kept.
+- Unapplied work is offered again after a quit that could not ask, and a window that stops answering can still be closed. You are told if the engine stops.
+- A signed file whose comment was altered reads as invalid; a comment added elsewhere no longer breaks a good signature.
+- Form text prints, flattens and converts to PDF/A as typed, including Arabic, Hebrew and Japanese. Flatten keeps every field as it looked, and dropdowns show option names.
+- Inserted and split pages keep their form fields, split files keep their bookmarks, and duplicated pages keep their comments and links.
+- CMYK pictures keep their colours, every TIFF page is kept, and editing a paragraph keeps real hyphens.
+- The terminal panel recovers from dropped connections, long pastes no longer freeze the app, and shell tabs in the Linux app use your own libraries.
+- Right-clicking selected text offers the system menu again, and menus open in place in a zoomed browser tab.
+- On Windows, programs you open from FormPDF stay open after you quit it. On an Intel Mac, installing from source includes text recognition.
+
 ## 0.74.1
 
 A small fix release.

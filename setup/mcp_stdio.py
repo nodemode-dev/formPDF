@@ -3,7 +3,6 @@ import json
 import os
 import subprocess
 import sys
-import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -82,8 +81,12 @@ def start_engine() -> bool:
     dist = ROOT / "frontend" / "dist"
     if (dist / "index.html").is_file():
         env.setdefault("FORMPDF_DIST", str(dist))
-    log = open(Path(tempfile.gettempdir()) / "formpdf-engine.log", "ab")
-    say(f"starting the engine on port {port()}; log: {log.name}")
+    try:
+        (data_dir() / "Logs").mkdir(parents=True, exist_ok=True)
+        log = open(data_dir() / "Logs" / "formpdf-mcp-start.log", "ab")
+    except OSError:
+        log = subprocess.DEVNULL
+    say(f"starting the engine on port {port()}; log: {getattr(log, 'name', 'none')}")
     kw = {"creationflags": 0x00000008 | 0x00000200} if os.name == "nt" else {"start_new_session": True}
     subprocess.Popen(cmd[0], cwd=cmd[1], env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=log, **kw)
     deadline = time.time() + 20

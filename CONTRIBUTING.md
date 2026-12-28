@@ -10,7 +10,7 @@ gets there through real use and real contributions.
   and your platform, is one of the most useful things you can give.
 - **Look at the open issues.** Comment on one before starting larger work, so nobody
   builds the same thing twice. [docs/PARITY.md](docs/PARITY.md) lists the capability
-  rows FormPDF is built against, and the README's Known gaps says what is still missing.
+  rows FormPDF is built against, and the README's Status note says where the project stands.
 - **Translations** are welcome: FormPDF ships in English and 23 other languages, one
   table each in `frontend/src/ui/i18n`. `python3 setup/i18n.py parity` shows what each
   table is missing.

@@ -13,7 +13,7 @@ The formpdf MCP server is configured in .mcp.json (http://127.0.0.1:8198/mcp). S
 5. save {path} only when the person asked for a file; otherwise leave the edited working copy for them to review and save.
 6. Anything else the window can do (zoom, go to a page, switch tab, open a tool): list_commands, describe_command, run_command or run_commands. `./formpdf cli list` shows the same catalogue.
 
-Inside the app, Ctrl or Cmd+J opens the agent dock: terminals, Claude Code connected to formpdf without the consent prompt, and a Chat tab running `claude -p`.
+Inside the app, Ctrl or Cmd+J opens the agent dock: terminals, Claude Code connected to formpdf without the consent prompt, and a Chat tab running `claude -p`. The dock is the family's shared module in `frontend/src/dock/`, checked against its `MANIFEST.json`; version 2.4.2 was made here and FormVis still has to take it.
 
 Load `.claude/skills/formpdf-harness` for the full loop, every action with its arguments, verification by rendering, and handoff. The MCP resource formpdf://guide is the short version. For work on the codebase itself, load `.claude/skills/formpdf-skillset`.
 

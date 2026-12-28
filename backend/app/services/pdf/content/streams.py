@@ -1,6 +1,30 @@
-from pypdf.generic import ContentStream, DecodedStreamObject, NameObject
+from collections import Counter
+
+from pypdf.generic import ArrayObject, ContentStream, DecodedStreamObject, NameObject
 
 from .interp import Stream
+
+
+def _content_ids(page) -> set[int]:
+    if "/Contents" not in page:
+        return set()
+    ref = page.raw_get("/Contents")
+    obj = ref.get_object()
+    refs = [ref, *obj] if isinstance(obj, ArrayObject) else [ref]
+    return {r.idnum for r in refs if hasattr(r, "idnum")}
+
+
+def own_content(writer, pages) -> None:
+    """Call before changing a page's content in place: pages may share one stream."""
+    users = Counter(i for page in writer.pages for i in _content_ids(page))
+    for page in pages:
+        mine = _content_ids(page)
+        if not any(users[i] > 1 for i in mine):
+            continue
+        fresh = DecodedStreamObject()
+        fresh.set_data(page.get_contents().get_data())
+        page[NameObject("/Contents")] = writer._add_object(fresh.flate_encode())
+        users.subtract(mine)
 
 
 def write_page(page, writer, operations: list) -> None:

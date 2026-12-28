@@ -14,7 +14,8 @@ export interface PdfInfo {
   version?: string; id?: string; name?: string; key?: string; path?: string | null; protected?: boolean; savePath?: string; signed?: boolean;
 }
 export interface Opened { id: string; name: string; pages: number; info: PdfInfo; key: string; path?: string | null }
-export interface Derived { id: string; pages: number; bytes: number; images?: number; before?: number; after?: number }
+export class Conflict extends Error {}
+export interface Derived { from?: string; id: string; pages: number;bytes: number; images?: number; before?: number; after?: number }
 export interface Identity { id?: string; label?: string; name: string; email: string; org: string; issuer: string; selfSigned: boolean; from: string; to: string; fingerprint: string; der?: string }
 export interface SigEntry {
   index: number; field: string; verdict: 'valid' | 'unknown' | 'invalid'; says: string[]; signer?: Identity; time?: string; timestamped?: boolean;
@@ -27,7 +28,7 @@ export interface ScanCaps { device: string; name: string; sources: string[]; dpi
 export interface ScanRequest { device?: string; address?: string; source: string; dpi: number; color: boolean; ocr: boolean; into?: string; name?: string }
 export interface RecentItem { key: string; id: string; name: string; pages: number; opened: number; path?: string }
 export type FieldType = 'text' | 'checkbox' | 'radio' | 'choice' | 'button' | 'signature';
-export interface Field { name: string; type: FieldType; page: number; x: number; y: number; w: number; h: number; value: string; readonly: boolean; required: boolean; multiline: boolean; on?: string; options?: string[]; maxLen?: number; tooltip?: string; format?: string; scripts?: { calculate?: string; format?: string; keystroke?: string; validate?: string }; calcOrder?: number }
+export interface Field { name: string; type: FieldType; page: number; x: number; y: number; w: number; h: number; value: string; readonly: boolean; required: boolean; multiline: boolean; on?: string; options?: string[]; labels?: string[]; maxLen?: number; tooltip?: string; format?: string; scripts?: { calculate?: string; format?: string; keystroke?: string; validate?: string }; calcOrder?: number }
 export type NewFieldType = 'text' | 'multiline' | 'checkbox' | 'radio' | 'dropdown' | 'listbox' | 'date' | 'signature';
 export interface NewField {
   id: string; type: NewFieldType; page: number; x: number; y: number; w: number; h: number; name: string; tooltip: string; required: boolean; readonly: boolean;
@@ -75,6 +76,12 @@ export type Preset = 'email' | 'phone' | 'card' | 'date';
 export interface FindBody { query?: string; regex?: boolean; preset?: Preset; caseSensitive?: boolean; wholeWord?: boolean; pages?: string }
 export interface Match { page: number; text: string; before: string; after: string; context: string; rects: Rect[] }
 export type OrganizePage = { src: string; page: number; rotate: number } | { blank: true; w?: number; h?: number };
+export interface DraftWork {
+  annots: Annot[]; areas: Area[]; fields: Record<string, string>;
+  forms: { drafts: NewField[]; renames: Array<[string, string]>; deletes: string[] } | null;
+  pages: Array<{ src: string; page: number; rotate: number; blank?: boolean; w: number; h: number; base: number; from?: string }> | null;
+}
+export interface Draft { id: string; name: string; at: number; work: DraftWork }
 
 const base = (id: string): string => `/api/pdf/${encodeURIComponent(id)}`;
 const q = (pages?: string): string => (pages && pages.trim() ? `?pages=${encodeURIComponent(pages.trim())}` : '');
@@ -99,6 +106,9 @@ export const pdfApi = {
   info: (id: string) => api.get<PdfInfo>(`${base(id)}/info`),
   recent: () => api.get<{ items: RecentItem[] }>('/api/pdf/recent'),
   forget: (key: string) => api.post<{ ok: boolean }>('/api/pdf/recent/forget', { key }),
+  keepDraft: (id: string, slot: string, work: DraftWork) => api.post<{ name: string }>(`${base(id)}/draft`, { slot, work }),
+  findDraft: (id: string, slot: string) => api.post<{ draft: Draft | null }>(`${base(id)}/draft/find`, { slot }),
+  dropDraft: (name: string) => api.post<{ ok: boolean }>('/api/pdf/draft/drop', { name }),
   fileUrl: (id: string, download = false) => signedUrl(`${base(id)}/file${download ? '?download=1' : ''}`),
   async act<T>(id: string, name: string, body: Record<string, unknown> = {}): Promise<T> {
     const res = await fetch(`${base(id)}/act/${encodeURIComponent(name)}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...keyHeaders() }, body: JSON.stringify(body) });
@@ -160,7 +170,13 @@ export const pdfApi = {
   scanCaps: (body: { device?: string; address?: string }) => api.post<ScanCaps>('/api/scan/capabilities', body),
   scan: <T = Opened | Derived>(body: ScanRequest) => api.post<T & { scanned: number }>('/api/scan/run', body),
   pptxUrl: (id: string, pages?: string, text = true) => `${base(id)}/pptx?text=${text ? 1 : 0}${pages && pages.trim() ? `&pages=${encodeURIComponent(pages.trim())}` : ''}`,
-  save: (id: string, path: string) => api.post<{ path: string; bytes: number }>(`${base(id)}/save`, { path }),
+  async save(id: string, path: string, replace = false): Promise<{ path: string; bytes: number }> {
+    const res = await fetch(`${base(id)}/save`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...keyHeaders() }, body: JSON.stringify({ path, replace }) });
+    if (!res.ok) { let d = res.statusText; try { d = ((await res.json()) as { detail?: string }).detail ?? d; } catch { d = `${res.status} ${res.statusText}`; } throw res.status === 409 ? new Conflict(d) : new Error(d); }
+    return res.json() as Promise<{ path: string; bytes: number }>;
+  },
+  kept: (id: string) => api.post<{ ok: boolean }>(`${base(id)}/kept`, {}),
+  newerOnDisk: (id: string) => api.post<{ path: string | null }>('/api/pdf/recent/newer', { id }),
   reflow: (id: string, pages: string) => api.get<{ pages: ReflowPage[]; total: number; body: number }>(`${base(id)}/reflow${q(pages)}`),
   docxUrl: (id: string, pages?: string) => `${base(id)}/docx${q(pages)}`,
   hidden: (id: string) => api.get<{ items: HiddenItem[] }>(`${base(id)}/hidden`),

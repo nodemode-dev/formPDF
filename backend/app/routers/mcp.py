@@ -16,7 +16,7 @@ from app.core import config, ids
 from app.routers import commands as cmdcat
 from app.routers import pdf as routes
 from app.routers.live import local_origin
-from app.services import agent_paths, bridge, claude_code, office
+from app.services import agent_paths, bridge, claude_code, guard, office
 from app.services import pdf as pdfsvc
 from app.services.pdf import actions, docs
 from app.services.pdf.sanitize import leftover as text_left
@@ -763,6 +763,10 @@ async def _change(a: Agent, src: Source, action: str, args: dict, pages, land: b
     elif action == "organize":
         n = await asyncio.to_thread(pdfsvc.page_count, src.path, pw)
         items = _organize_items(args, n)
+        copied = [i["page"] for i in items if "page" in i]
+        twice = {p for p in copied if copied.count(p) > 1}
+        if twice and any(f["page"] in twice for f in await asyncio.to_thread(pdfsvc.read_fields, src.path, pw)):
+            extra["left"] = "form fields were not copied to the duplicated pages"
         fn, kw = pdfsvc.organize, dict(items=items, resolve=docs.path_of, passwords=pw)
     elif action == "protect":
         if not args.get("password") and not args.get("owner"):
@@ -805,7 +809,7 @@ async def _change(a: Agent, src: Source, action: str, args: dict, pages, land: b
         if action == "redact" and extra.get("matches"):
             extra["left"] = await _after_redact(docs.path_of(res["id"]), args, pages, pw)
         if action == "protect":
-            docs.update_meta(res["id"], protect={"password": kw["password"], "owner": kw.get("owner") or "", "permissions": kw.get("permissions")})
+            guard.keep_protection(res["id"], {"password": kw["password"], "owner": kw.get("owner") or "", "permissions": kw.get("permissions")})
         detail = _detail(res, extra)
         if not land:
             return {"id": res["id"], "label": label, "detail": detail}
@@ -1198,9 +1202,13 @@ def _save_file(args: dict) -> Path:
 async def t_save(a: Agent, args: dict) -> dict:
     src = _source({k: v for k, v in args.items() if k != "path"})
     dest = _planned(args, "out", lambda: _target(_save_file(args), args))
+    if dest.final.is_file() and await asyncio.to_thread(guard.encrypted, dest.final) and not guard.encrypted(docs.path_of(src.id)):
+        raise ToolError(f"{dest.final.name} is protected, and this copy has no password or restrictions. Save it under another "
+                        "name, or use protect first.")
     out = await asyncio.to_thread(_write, docs.path_of(src.id), dest)
     res = {"path": str(out), "bytes": os.path.getsize(docs.path_of(src.id))}
     docs.update_meta(src.id, saved=str(out))
+    await asyncio.to_thread(guard.saw, src.id, Path(out))
     if src.window:
         await bridge.window_call("saved", {"id": src.id}, 20)
     return _ok(f"Saved {src.name} to {res['path']} ({res['bytes'] // 1024} KB).", res)
