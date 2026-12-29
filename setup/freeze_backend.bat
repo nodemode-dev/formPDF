@@ -19,6 +19,7 @@ python -c "import rapidocr, onnxruntime" >nul 2>nul && set FONTS=%FONTS% --colle
 python "%ROOT%\setup\formtranslate.py" || ( if defined FORMCOMPILER_VERSION exit /b 1 )
 if exist "%ROOT%\backend\vendor\formtranslate" set "PYTHONPATH=%ROOT%\backend\vendor;%PYTHONPATH%"
 if exist "%ROOT%\backend\vendor\formtranslate" set FONTS=%FONTS% --paths "%ROOT%\backend\vendor" --collect-all formtranslate
+python "%ROOT%\setup\check_engine_libraries.py" || ( echo [formpdf] machine translation needs the engine without Intel's libraries, run formpdf.bat install-desktop with Python 3.12 & exit /b 1 )
 python -c "import ctranslate2, sentencepiece" >nul 2>nul && set FONTS=%FONTS% --collect-all ctranslate2 --collect-all sentencepiece
 python -c "import uharfbuzz" >nul 2>nul && set FONTS=%FONTS% --collect-all uharfbuzz
 cd backend
