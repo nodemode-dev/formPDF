@@ -1398,3 +1398,10 @@ kind: fix · logged: v0.74.2 · 2026-12-25
 
 Drafts of unapplied work are kept in the data folder, readable by the person only; for a protected document the contents are sealed with the providers key. The window is served on the port of the last start when that port is free and above 1023, else another. Programs opened on Windows leave the engine's job. Shell tabs and the PATH lookup get the environment without the bundle (agent tabs keep APPDIR and APPIMAGE). On an Intel Mac oc_install takes two wheels from formcompiler's list by name and checksum, which must follow the pin in requirements_ocr.txt. build_app.bat always refreshes the install. An agent's save does not replace a protected file with an open copy, and an agent that duplicates a page is told the form fields were not copied.
 
+## 173. The translation engine without Intel's libraries · _v0.75.0, logged 2026-12-29 (backend/requirements_desktop.txt, requirements_desktop_macos.txt; setup/check_engine_libraries.py, freeze_backend, freeze_backend.bat)
+
+kind: rationale · logged: v0.75.0 · 2026-12-29
+
+ctranslate2's own wheels for x86_64 hold Intel's Math Kernel Library, and on Windows and Intel Macs Intel's OpenMP library, under Intel's own licences. formai-binaries builds the same source with oneDNN. The last line of both desktop requirement files is that release's own list: one line per system with the wheel's address, its SHA-256 and a marker for Python 3.12. pip puts it in place of PyPI's 4.9.2, which `oc_install` installed before, and refuses a file that does not match. A published release there is never replaced; a new engine means a new tag in that address. A source checkout keeps PyPI's wheel.
+
+The freeze refuses an engine that holds a file named after Intel's libraries or their words, which catches a build with another Python, where the list's markers do not apply. `--collect-all ctranslate2` packs the wheel's licence texts too. Tried on Linux with pip and a stand-in for the release.
