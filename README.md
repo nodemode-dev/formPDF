@@ -117,6 +117,21 @@ formpdf loads Form family extensions (API 1): FormPortal installs them, form.ext
 - **Local data:** everything stays in `~/Formpdf`; override it with `FORMPDF_DATA_DIR`.
 - **Tested:** the backend tests in `backend/tests`, run in CI.
 
+<!-- formbench:start -->
+## FormBench
+
+<p>
+  <a href="https://formai.tools/benchmarks/formpdf/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://formai.tools/benchmarks/formpdf/score-dark.svg">
+      <img src="https://formai.tools/benchmarks/formpdf/score.svg" alt="FormPDF's current FormBench scores: Parity and Beyond" width="720">
+    </picture>
+  </a>
+</p>
+
+How FormPDF compares with what it replaces and with its open rivals, check by check: [formai.tools/benchmarks/formpdf](https://formai.tools/benchmarks/formpdf/). The picture always shows the newest scores.
+<!-- formbench:end -->
+
 ## Download
 
 | Platform | Download | Release |
