@@ -2,6 +2,14 @@
 
 FormPDF's releases from 0.70.0 on. Earlier releases are described in their release commits and in `backend/HASHOUT_LOG.md` and `frontend/HASHOUT_LOG.md`.
 
+## 0.75.1
+
+A small fix for building the app.
+
+### Fixed
+
+- The desktop app builds on an Intel Mac that has a newer Python beside 3.12. On Intel and AMD processors the install scripts take Python 3.12 when it is there, the one the translation engine is made for.
+
 ## 0.75.0
 
 FormPDF translates a PDF into a copy that keeps its layout, and cites from your FormCite library.
