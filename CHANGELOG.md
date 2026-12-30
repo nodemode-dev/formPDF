@@ -2,6 +2,15 @@
 
 FormPDF's releases from 0.70.0 on. Earlier releases are described in their release commits and in `backend/HASHOUT_LOG.md` and `frontend/HASHOUT_LOG.md`.
 
+## 0.75.2
+
+A small fix for building the app.
+
+### Fixed
+
+- The Intel Mac app carries one OpenSSL that fits signing and encryption. Before, two versions with the same name met while the app was packed, and the build stopped at its self-check.
+- A build that stops at the self-check now says which part is missing.
+
 ## 0.75.1
 
 A small fix for building the app.

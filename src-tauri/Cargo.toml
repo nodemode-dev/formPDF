@@ -1,6 +1,6 @@
 [package]
 name = "formpdf"
-version = "0.75.1"
+version = "0.75.2"
 description = "formpdf desktop shell"
 authors = ["NodeAgentc, Inc."]
 license = "Apache-2.0"
