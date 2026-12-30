@@ -1405,3 +1405,9 @@ kind: rationale · logged: v0.75.0 · 2026-12-29
 ctranslate2's own wheels for x86_64 hold Intel's Math Kernel Library, and on Windows and Intel Macs Intel's OpenMP library, under Intel's own licences. formai-binaries builds the same source with oneDNN. The last line of both desktop requirement files is that release's own list: one line per system with the wheel's address, its SHA-256 and a marker for Python 3.12. pip puts it in place of PyPI's 4.9.2, which `oc_install` installed before, and refuses a file that does not match. A published release there is never replaced; a new engine means a new tag in that address. A source checkout keeps PyPI's wheel.
 
 The freeze refuses an engine that holds a file named after Intel's libraries or their words, which catches a build with another Python, where the list's markers do not apply. `--collect-all ctranslate2` packs the wheel's licence texts too. Tried on Linux with pip and a stand-in for the release.
+
+## 174. Python 3.12 first on Intel and AMD processors · _v0.75.1, logged 2026-12-29 (backend/oc_install; setup/lib.sh fp_python; setup/check_engine_libraries.py)
+
+kind: rationale · logged: v0.75.1 · 2026-12-29
+
+`oc_install` took the newest Python it found. The Intel Mac runner has 3.14 beside the 3.12 the release asks for, so pip passed over the engine of 173, whose markers name 3.12, and the freeze stopped the 0.75.0 build as it should. On x86_64 `python3.12` is now tried first, then 3.14: formcompiler's onnxruntime wheels for Intel Macs exist for those two. An Arm processor keeps the newest, since PyPI's ctranslate2 holds nothing of Intel's there. An existing `backend/venv` keeps its Python, which the check's message now says.

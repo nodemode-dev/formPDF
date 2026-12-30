@@ -4,9 +4,9 @@ cd "$(dirname "$0")"
 PY=""
 intel=""
 tries="python3.14 python3.13 python3.12 python3 python"
-if [[ "$OSTYPE" == "darwin"* ]] && [ "$(uname -m)" = "x86_64" ]; then
-  intel=1
-  tries="python3.14 python3.12 python3.13 python3 python"
+if [ "$(uname -m)" = x86_64 ]; then
+  tries="python3.12 python3.14 python3.13 python3 python"
+  if [[ "$OSTYPE" == "darwin"* ]]; then intel=1; fi
 fi
 for c in $tries; do
   if command -v "$c" >/dev/null 2>&1 && "$c" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 12) else 1)' 2>/dev/null; then PY="$c"; break; fi

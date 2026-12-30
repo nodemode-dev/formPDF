@@ -36,7 +36,7 @@ if __name__ == "__main__":
     held = found()
     if held:
         print("The translation and speech engine installed here holds Intel's libraries, which this app does not carry:", *held, sep="\n  ", file=sys.stderr)
-        print("Run install-desktop again with Python 3.12, which puts in the build without them.", file=sys.stderr)
+        print("The build without them needs Python 3.12. Install it, delete backend/venv, then run install and install-desktop again.", file=sys.stderr)
         sys.exit(1)
     if folders():
         print("the translation and speech engine holds nothing of Intel's")
