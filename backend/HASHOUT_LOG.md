@@ -1411,3 +1411,11 @@ The freeze refuses an engine that holds a file named after Intel's libraries or 
 kind: rationale · logged: v0.75.1 · 2026-12-29
 
 `oc_install` took the newest Python it found. The Intel Mac runner has 3.14 beside the 3.12 the release asks for, so pip passed over the engine of 173, whose markers name 3.12, and the freeze stopped the 0.75.0 build as it should. On x86_64 `python3.12` is now tried first, then 3.14: formcompiler's onnxruntime wheels for Intel Macs exist for those two. An Arm processor keeps the newest, since PyPI's ctranslate2 holds nothing of Intel's there. An existing `backend/venv` keeps its Python, which the check's message now says.
+
+## 175. cryptography with its own OpenSSL on Intel Macs · _v0.75.2, logged 2026-12-30 (backend/requirements_macos.txt; setup/freeze_backend)
+
+kind: rationale · logged: v0.75.2 · 2026-12-30
+
+pyHanko and pdfplumber need cryptography, which no list here named. After 48.0.1 PyPI has no wheel for Intel Macs, and formcompiler's wheels go up to 50.0.2, so with 51.0.1 out pip compiled the newer source against Homebrew's OpenSSL. python.org's 3.12, which the release uses since 174, holds OpenSSL 3.0.16 in a library of the same name. PyInstaller keeps one file of a name, the older one won, and `import pdfplumber` failed in the frozen engine only. Homebrew's 3.14 used the same OpenSSL as the compile, so it did not show before. `requirements_macos.txt` now names 50.0.2 for x86_64: formcompiler's wheel holds OpenSSL 3.6.2 inside and needs no other. An Arm Mac keeps PyPI's newest wheel. Raise the number only together with a wheel in formcompiler's `deps-macos-x64.json`.
+
+`check="$(... --selfcheck)"` under `set -e` ended the script before its output was printed, so the release log named no reason. Both places now print it and say that the self-check failed. Tried on Linux with GitHub's Python 3.12, whose OpenSSL is 3.0.13, and cryptography compiled against 3.6.0: the same self-check fails on pdfplumber when packed, and passes with a wheel that holds its OpenSSL.
