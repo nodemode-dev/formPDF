@@ -71,13 +71,13 @@ mkdir -p "$FORMPDF_ROOT/src-tauri/binaries"
 out="$FORMPDF_ROOT/src-tauri/binaries/formpdf-engine-${triple}${ext}"
 if [ "$(fp_os)" = windows ]; then
   built="dist-engine/formpdf-engine"
-  check="$("$built/formpdf-engine${ext}" --selfcheck)"
+  check="$("$built/formpdf-engine${ext}" --selfcheck)" || { printf '%s\n' "$check" >&2; fp_die "the frozen engine failed its self-check; the line above names what is missing"; }
   rm -rf "$FORMPDF_ROOT/src-tauri/binaries/formpdf-engine-files"
   cp -r "$built/formpdf-engine-files" "$FORMPDF_ROOT/src-tauri/binaries/formpdf-engine-files"
   cp "$built/formpdf-engine${ext}" "$out"
 else
   cp "dist-engine/formpdf-engine${ext}" "$out"
-  check="$("$out" --selfcheck)"
+  check="$("$out" --selfcheck)" || { printf '%s\n' "$check" >&2; fp_die "the frozen engine failed its self-check; the line above names what is missing"; }
 fi
 printf '%s\n' "$check"
 if [ -n "$release_ocr" ]; then
